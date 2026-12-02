@@ -1,0 +1,50 @@
+# ==============================================================================
+# ✒ Metadata
+#     - Title: Physics Playground Manifest (digiSpace Edition - v1.0)
+#     - File Name: catalog.toml
+#     - Relative Path: catalog.toml
+#     - Artifact Type: config
+#     - Version: 1.0.0
+#     - Date: 11/28/2026
+#     - Update: Saturday, November 28, 2026
+#     - Author: Dennis 'dendogg' Smaltz
+#     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
+#     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
+#
+# ✒ Changelog:
+#     - 1.0.0 (11/28/2026) [dendogg + Anthropic - Claude Opus 5.5] — First
+#       version, written from the code-project template for Phase 3's gate:
+#       physics-playground is wave 4a's pilot, and catalog doctor clean on it
+#       closes Phase 3 (ADR-0033).
+#
+# ✒ Description:
+#     The catalog manifest of physics-playground: what it is, how it is
+#     classified and who owns it, read by catalog doctor and catalog build.
+#
+# ✒ Key Features:
+#     - The nine fields every manifest needs (MF-1)
+#     - The version read from package.json, never written here (MF-2)
+#
+# ✒ Usage Instructions:
+#     py -3.14 -B <tools>\catalog\catalog.py validate <this folder>
+#
+# ✒ Other Important Information:
+#     - Dependencies: dd1\tools\catalog\schema\catalog.schema.json 1.2.0
+#     - Compatible platforms: any TOML 1.0 reader
+# ==============================================================================
+
+# Never write what tooling can read: no version, path, dates or consumers (MF-2).
+
+schema = 1
+id = "physics-playground"
+name = "Physics Playground"
+kind = "project"
+subkind = "code"
+summary = "Interactive physics playground: seven live labs in a bento workspace, in 2D and 3D, plain ES modules with no build step."
+lifecycle = "active"
+confidentiality = "public"          # the GitHub repository is public, Apache-2.0
+protection = "PC-2"                 # source that is still changing, with a remote (CL-2)
+owner = "dendogg"
+
+version_from = "package.json"
+tags = ["web", "physics", "simulation", "education"]
