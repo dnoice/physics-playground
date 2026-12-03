@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.21)
+    - Title: Changelog (digiSpace Edition - v2.22)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.22.0: a gravity well that cradles the sun and the worlds, with a dent
+      for each world, fine patches and light on the cloth; Collisions with a
+      divider, Maxwell's demon, Newton's cradle and the mean free path; and a
+      Math page that opens on the run as it is.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.21.1: late modules stamped with the release, spaced mass units, an
       easier This machine, short tooltips, Chase, a deck that shows parts
@@ -99,6 +104,251 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.22.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Two of Dennis's calls in one round. The first was the gravity well where
+the sun and the worlds meet the mesh. His screenshots showed the sun caged
+in the funnel, the sheet slicing through it and the throat poking out
+below. The second was to make Collisions, the next lab in line, "a bit
+more involved".
+
+### The gravity well: a sheet that holds what rests on it
+
+**The cradle.** Inside a star's radius the sheet followed the shell
+theorem's bowl. That bowl runs through the ball, so the sheet cut the star
+in two and the throat showed underneath. Now the sheet wraps the underside
+of each ball resting on the orbital plane, `CRADLE_GAP` (2 %) of its radius
+below it, as cloth would. `sheetAt()` in `js/labs/well.js` gives that height,
+and the scene's vertex shader uses the same formula. A ball above or below
+the plane floats clear and is not wrapped. `pickY3` marches down the sheet
+as drawn, so a click lands where the cloth is seen.
+
+**Dents.** A world's own well is a few thousandths of its star's, so an
+Earth's would never show on the sheet. This was Dennis's suggestion, held
+over from 2.21.1. **Dents** is a new switch under Display, on by default
+and in the Gravity well scene. With it on, each body with mass presses a
+dimple shaped like its own ball potential. The dimple's depth constant is
+D = R²(0.8 + 0.25 log₁₀(m/m⊕)):
+
+- 0.8 R² for an Earth;
+- about 1.4 R² for a Jupiter;
+- 2 R² at most.
+
+The dimple fades out smoothly between 2 and `DENT_REACH` (8) of the world's
+radii, so it never tilts the sheet further out. Where a body's true well is
+the deeper, its dent adds nothing. Each world sits down in its dent:
+
+- an Earth rests in its bowl about a fifth of its radius under the sheet's
+  level;
+- a Jupiter is seated in a throat of its own nearly a radius down.
+
+Dents are drawn, not felt: the orbits come from the masses alone. The Math
+page gives the formula and a D / R² row for the heaviest world. The switch
+is off duty, with a note, while Well is off.
+
+**Fine patches.** The square mesh spans the whole system, far too coarse
+for a world a few units wide: a dent or a cradle came out as a few facets.
+Each source now gets a round patch of its own, with 72 sides and 24 to 48
+rings by tier. The rings crowd toward the centre (r ~ u^1.5), so a world's
+underside gets about a dozen. A patch reaches as far as its dent, or three
+radii for a star. The square leaves a hole for each patch, and where two
+patches overlap the first keeps the overlap, so no piece of sheet is drawn
+twice. The lines are drawn analytically, so they run on across every seam.
+
+**Light on the cloth.** The stars light the sheet as fabric, on both faces
+and warmest close in.
+
+- **Shadows.** The worlds between a star and the sheet cast shadows on it,
+  as soft as the star is wide seen from them. A resting world darkens the
+  cloth it presses on.
+- **Near a star.** Close to a star the cloth thins to a glowing gauze. It
+  all but vanishes where it crosses in front of the star's disc, so the
+  star is seen whole, and it burns gold where it meets the star.
+- **A world's dent.** A world keeps its dent's lines lit, out where the
+  banner's lines have faded.
+- **The sheet's own light.** The sheet faintly lights the worlds'
+  undersides and limbs in its own colours, amber near the star and cyan out
+  on the walls. The portrait in Details has its own material, which the
+  sheet does not light.
+
+### Collisions: the divider and the demon
+
+**Divider**, a new group in Controls, raises a wall across the middle of
+the box. It has three settings:
+
+- **None**: no wall.
+- **Gap**: a wall with an opening.
+- **Demon**: the opening has a door, run by Maxwell's demon.
+
+**Opening in the divider** sets the opening, from 0 to 240 px. The wall is
+3 px thick on each side of the centre line (`DIV_T`). Its ends at the
+opening are round caps that balls bounce off as off a post. The wall meets
+balls in every contact pass, as the box's walls do, with the same
+restitution and friction.
+
+**Nothing tunnels.** Each ball remembers which side it is on. A ball found
+on the far side is checked where its path crossed the centre line. If that
+point was not at least a radius inside the opening, the ball is put back
+and bounced. Balls at fourteen times the gas's speed, over 5000 px/s, used
+to cross a sealed wall between two steps; none do now.
+
+**Maxwell's demon.** As a ball nears the door, the demon decides once. It
+opens the door for a ball with more than the mean kinetic energy heading
+right, or less heading left, and keeps it shut for any other.
+
+- **It does no work.** No ball's speed changes, yet the right side warms
+  and the left cools: after 40 s the right is nearly twice as hot.
+- **What it costs.** The readouts count the demon's decisions and the gas's
+  entropy change against an even gas, ΔS/k = Σ N_s [ln(N/2N_s) +
+  ln(kT_s/kT₀)]. The Math page sets that beside Landauer's bill for erasing
+  the demon's memory, at least k ln 2 a decision, which outweighs the
+  sorting many times over.
+
+**The two sides.**
+
+- **kT, left side** and **kT, right side** read each side's temperature.
+- **Mixing of the two sides** is the entropy of mixing of the two starting
+  sides over the two halves, as a share of its most: 0 sorted, 1 fully
+  mixed.
+- **Colour balls by Side** shows where each ball started, coral on the
+  left and cyan on the right (`SIDE_RGB`).
+- **The speed chart** draws each side's bars and its own Maxwell–Boltzmann
+  curve while the divider is up.
+- **Pressure** reads only with no divider, since the wall takes momentum
+  too. The Math page's gas check says to set Divider to None.
+
+**Four new scenes:**
+
+| Scene | Set-up |
+| --- | --- |
+| Newton's cradle | Five equal balls in a row, struck by a sixth at 700 px/s. No gravity, e = 1, no drag or friction. One ball leaves the far end at the striker's speed. Its count is fixed by the row, and the count's note says so. |
+| Two temperatures | 300 balls, the left at 270 px/s and the right at 85 (about ten times the kT), and an opening of 160 px. |
+| Two gases mixing | An opening of 110 px, with each ball coloured by its side. |
+| Maxwell's demon | The demon at a door of 80 px. |
+
+**The mean free path.** Every scene reads its mean free path. It is
+measured each second from the mean speed and the collision rate per ball,
+λ = ⟨v⟩ / (2 × hits per second / N). The Math page checks it against
+Enskog's hard-disc formula, λ = 1/(2√2 n σ g(σ)). Here σ = 2r, and the
+contact value g(σ) = (1 − 7φ/16)/(1 − φ)² is the one Henderson's equation of
+state rests on. In the Ideal gas scene the two agree within 3 %.
+
+**Around the lab.**
+
+- **Insights** tells four new moments, with their own glyphs:
+  - **One in, one out** for the cradle;
+  - **The two sides share one temperature**;
+  - **The two gases have mixed**;
+  - **The demon has sorted the gas**, with Landauer's bill.
+- **Experiments**: Let heat flow until the sides agree, and Sort the gas
+  with a demon.
+- **Diagnostics**: a sealed divider, with a fix that opens it to 80 px; the
+  demon at work; heat flowing through the gap.
+- **The director's camera** can find the demon's door.
+- **Inspect** says which side a ball started on.
+- **Datasets** gain five columns: `mean_free_path`, `kT_left`, `kT_right`,
+  `mixing` and `demon_decisions`. Tracks gain `side`, and the context gains
+  the Divider.
+- **Saved states** keep each ball's starting side and the demon's count. A
+  state saved before this release loads with no divider.
+
+**On the 3D table**, the divider is drawn in metal. Balls glint off the
+rail and off a shut door that refused them, and take the Side colours.
+
+- **The rails** are blackened steel and run from the liner to brass posts
+  at the opening's ends.
+- **The demon's door** is brass, under a lintel between the posts. It lifts
+  and glows amber while it lets a ball through, then settles back, or snaps
+  back with reduced motion.
+
+### The Math page opens on the run as it is now
+
+Collisions' `collisions_speed_check_agrees` in `notebook.py` failed some
+runs: 5.0 % apart on 2.21.1's first run, and 4.0 % and 3.7 % on this
+round's. 2.21.1 put it down to chance. It was not chance:
+sampled every frame for six minutes, the gas never strays past 3.3 %.
+
+The live panels are filled once when they are built, as the lab is chosen.
+After that the readout tick refreshes them, four times a second, and only
+while the Math page shows. So the page opened on the numbers from when the
+lab was chosen, and kept them until the next tick. The test advances 8 s
+before it opens the page. On a busy machine its read could beat the tick
+and find the gas as it was at the start, all at one speed: 13 % apart on
+main, read at once.
+
+`js/shell/livemath.js` now watches the page's `hidden` attribute and
+refreshes the panels the moment it shows, by a click, a key or at start-up.
+The same read gives 0.3 %. A user who opens the Math page sees the run as
+it is, never a stale reading for a moment.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | A sealed divider holds the two gases apart, and holds at fourteen times their speed. The demon sorts the gas (right over left above 1.4, after more than 50 decisions) without doing work (energy held to 1e-9), and its Landauer bill outweighs the entropy it takes. Heat flows from ten times apart until the sides agree. The two gases mix past 0.7. The cradle sends the last ball out at 700 ± 7 px/s with the rest still. The mean free path matches Enskog's within 8 %. |
+| `interact.py` | The opening's control is off duty until Gap or Demon raises the divider, and the cradle's count notes the row. |
+| `notebook.py` | The Math page's mean free path panel agrees. The Math page opens on the run as it is now: read at once after an 8 s advance, its mean speed check is ok (main reads 13 % apart there). |
+| `world.py` | The sheet cradles the star a hair under its underside. Dents presses each world deeper and sits it lower, and is off duty without Well. Collisions' divider stands on the 3D table: with the demon's door shut, two rails, the lintel and the door, none lit; lifted, the door lit; with a gap, two rails; with no divider, nothing. |
+| `shell.py` | The check that a dial's note carries a tooltip only while cut off takes the first lab showing a cut note beside a whole one. It read Gravity's alone, where every note is cut in 2D, and on a page that opens in 2D the suite stopped there, on main as well. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset, and the staged site with its twelve stamps at `?v=2.22.0`.
+
+**These pass in full:**
+
+- world 130 (126 before)
+- check 81 (65 before)
+- notebook 25 (23 before)
+- interact 19 (17 before)
+- labs3 41
+- workspace 108
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+
+**Fail the same way on main:**
+
+- **shell**, 179 of 180: `settings_phone_fills_the_screen`. On a 390 px
+  phone, Graphics runs 41 px wider than the dialog. The Quality row's tier
+  names and the headings above it are what reach past. Main does the same
+  in this container, which cannot load the web fonts, so the text falls
+  back to a wider face. It passed on 2.21.1's run and is left for a look
+  on a real phone.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`.
+- **solar**, 41 of 43: `sol_earth_inspect` ("365 days" where the check
+  expects "1.00 yr") and `sol_tilts_to_the_ecliptic` (the Moon at 5.3°
+  against 5.24°).
+
+**Found on the first runs, and run again:**
+
+- **notebook**: `collisions_speed_check_agrees` read 3.7 % apart. That led
+  to the Math page fix above, and the suite passes in full on the rerun,
+  with its new check.
+- **world**: two of the new checks read the scene wrongly, and the tests
+  were corrected.
+  - **The Dents note.** It looked for a note element that switches do not
+    have; a switch's reason sits in its `.switch-note`.
+  - **The divider's glow.** It counted the rails as lit, because three.js
+    keeps a material's emissive intensity at 1 when its emissive colour is
+    black. It now weighs the colour too.
+  - **The demon's door.** The demon had let a ball through just before the
+    pause, and a paused door stays as it was. The check now shuts the door
+    before it starts.
+- **shell**: the suite stopped at the dial-note check, as it does on main;
+  the check is fixed as above. The full run then found four of the new
+  Math rows' tooltips over 80 characters. They were shortened, as was the
+  opening's note, which becomes a tooltip when cut off.
+- **solar**: `sol_pluto_orbit_holds_through_charon_turn` failed once, with
+  Inspect's orbit size flicking between 39.4 and 39.5 AU. Pluto's orbit
+  sits on that rounding edge, while the orbit itself held to 2 parts in
+  100,000. It passes on the rerun. Making the check compare numbers rather
+  than text is left as a follow-up.
+
 
 ## 2.21.1 (12/03/2026)
 

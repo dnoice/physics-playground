@@ -1,17 +1,23 @@
 /*
 ✒ Metadata
-    - Title: Collisions Scene (digiSpace Edition - v2.1)
+    - Title: Collisions Scene (digiSpace Edition - v2.22)
     - File Name: collisions.js
     - Relative Path: js/render/world/scenes/collisions.js
     - Artifact Type: javascript
-    - Version: 2.1.0
-    - Date: 11/06/2026
-    - Update: Friday, November 06, 2026
+    - Version: 2.22.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: the divider stands on the table as
+      blackened steel rails between brass posts, and the demon's door is a
+      brass gate under a lintel that lifts and glows amber as it lets a ball
+      through; balls glint off the rail and a shut door, and take the Side
+      colours.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       for the 3D mode: the collisions lab as a tilting laboratory air table.
     Earlier entries: see CHANGELOG.md
@@ -34,6 +40,12 @@
     - Where the tier has reflections, the balls mirror in the bed at any tilt.
     - Wall hits glint on the steel liner, read from each ball's position and
       velocity, and the heat and cool brushes warm or chill the bed.
+    - The divider from the lab's fence(): blackened steel rails from the
+      liner to brass posts at the opening, and with the demon a lintel over a
+      brass door that lifts and glows amber while it lets a ball through,
+      eased toward the lab's gate and snapped with reduced motion.
+    - Balls glint off the rail and off a shut door that refused them, and
+      colour by Side takes the lab's own coral and cyan.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -45,7 +57,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reduceMotion } from '../../../core/util.js';
-import { COLL_CAP, COLL_RGB } from '../../../labs/collisions.js';
+import { COLL_CAP, COLL_RGB, DIV_T, SIDE_RGB } from '../../../labs/collisions.js';
 import { canvasTexture } from '../materials.js';
 import { createRibbons } from '../ribbons.js';
 import { ringFrame, roundedBox, turned } from '../shapes.js';
@@ -55,6 +67,8 @@ import { createStudio } from '../studio.js';
 const LINER = 0.05, RAIL = 0.42, STEP = 0.12, TOP = 0.18, SKIRT = 0.3, CORNER = 0.06, OUT = LINER + RAIL + STEP;
 const TRAIL_POINTS = 910, DECAL_REACH = 1.8, GLINTS = 96, GLINT_LIFE = 0.24;
 const LINER_TOP = TOP - 0.03;
+/* The divider stands as tall as the liner; the demon's posts rise above it to carry the lintel its door hangs from. */
+const FENCE_H = LINER_TOP, POST_H = 2.3 * FENCE_H, DOOR_HOLD = 0.12;
 const LOD = [6, 8, 10, 12, 16, 20, 24, 32];
 
 const place = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
@@ -372,7 +386,7 @@ export function createScene(E, lab) {
     sparkAt = (sparkAt + 1) % GLINTS;
   };
   function syncGlints(P, dt) {
-    const n = lab.n, X = lab.x, Y = lab.y, R = lab.r, VX = lab.vx, VY = lab.vy, k = P.k, w = lab.w, h = lab.h, step = lab.t - simT;
+    const n = lab.n, X = lab.x, Y = lab.y, R = lab.r, VX = lab.vx, VY = lab.vy, k = P.k, w = lab.w, h = lab.h, step = lab.t - simT, F = lab.fence(), fx = F ? (F.x - P.cx) * k : 0;
     simT = lab.t;
     if (!reduceMotion && step > 0 && step < 0.2) {
       let vs = 0;
@@ -385,6 +399,13 @@ export function createScene(E, lab) {
         else if (-vx > floor && w - X[i] - r < -vx * step) emit(hw, z, false, Math.min(1, -vx / ref));
         if (vy > floor && Y[i] - r < vy * step) emit(x, -hh, true, Math.min(1, vy / ref));
         else if (-vy > floor && h - Y[i] - r < -vy * step) emit(x, hh, true, Math.min(1, -vy / ref));
+        // Off the divider's rail, or off the demon's door when it turned the ball away.
+        if (F) {
+          const dx = X[i] - F.x;
+          if (Y[i] > F.y1 && Y[i] < F.y2 && !(F.demon && lab.gate[i] === 2)) continue;
+          if (dx > 0 && vx > floor && dx - r - DIV_T < vx * step) emit(fx + DIV_T * k, z, false, Math.min(1, vx / ref));
+          else if (dx < 0 && -vx > floor && -dx - r - DIV_T < -vx * step) emit(fx - DIV_T * k, z, false, Math.min(1, -vx / ref));
+        }
       }
     }
     const m = glints.instanceMatrix.array, c = glints.instanceColor.array;
@@ -412,10 +433,42 @@ export function createScene(E, lab) {
 
   const trail = createRibbons(TRAIL_POINTS, { width: 1.7 }); trail.mesh.renderOrder = 2; table.add(trail.mesh);
 
+  /* ---------- the divider ---------- */
+  // Two lengths of blackened rail across the bed, brass posts at the opening's ends, and for the demon a lintel and a
+  // brass door that lifts like a guillotine while a ball it chose goes through. Unit pieces, scaled to the lab's
+  // divider every frame, so the opening can be widened or closed live.
+  const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), unitPost = new THREE.CylinderGeometry(1, 1, 1, 20).translate(0, 0.5, 0);
+  const doorBrass = trimBrass.clone(); doorBrass.emissive.set(0xf2a541); doorBrass.emissiveIntensity = 0;
+  const railA = solid(new THREE.Mesh(unitBox, blacked)), railB = solid(new THREE.Mesh(unitBox, blacked));
+  const postA = solid(new THREE.Mesh(unitPost, trimBrass)), postB = solid(new THREE.Mesh(unitPost, trimBrass));
+  const lintel = solid(new THREE.Mesh(unitBox, trimBrass)), door = solid(new THREE.Mesh(unitBox, doorBrass));
+  const fenceParts = [railA, railB, postA, postB, lintel, door];
+  for (const m of fenceParts) { m.visible = false; table.add(m); }
+  let lift = 0;
+  /* A box from z0 to z1 along the sim's y, w wide, from y0 up h tall, centred on x. */
+  const span = (m, x, z0, z1, w, y0, h) => { m.visible = z1 - z0 > 1e-4; m.position.set(x, y0, (z0 + z1) / 2); m.scale.set(w, h, Math.max(1e-4, z1 - z0)); };
+  function syncFence(P, dt) {
+    const F = lab.fence();
+    if (!F) { for (const m of fenceParts) m.visible = false; return; }
+    const k = P.k, x = (F.x - P.cx) * k, t = DIV_T * k, z1 = (F.y1 - P.cy) * k, z2 = (F.y2 - P.cy) * k;
+    span(railA, x, -P.hh, z1, 2 * t, 0, FENCE_H); span(railB, x, z2, P.hh, 2 * t, 0, FENCE_H);
+    const ph = F.demon ? POST_H : FENCE_H * 1.12;
+    for (const [m, z] of [[postA, z1], [postB, z2]]) { m.visible = true; m.position.set(x, 0, z); m.scale.set(t * 1.15, ph, t * 1.15); }
+    // The door is up while a ball the demon let through is passing, and drops behind it.
+    const want = F.demon && lab.gateT >= 0 && lab.t - lab.gateT < DOOR_HOLD ? 1 : 0;
+    lift = reduceMotion ? want : lift + (want - lift) * (1 - Math.exp(-dt * (want > lift ? 40 : 14)));
+    if (F.demon) {
+      span(lintel, x, z1, z2, 2.2 * t, ph - 0.2 * FENCE_H, 0.2 * FENCE_H);
+      span(door, x, z1 + t, z2 - t, 1.3 * t, lift * (ph - 1.2 * FENCE_H), FENCE_H);
+      doorBrass.emissiveIntensity = 0.12 + 0.9 * lift;
+    } else lintel.visible = door.visible = false;
+  }
+
   /* The lab's 24 heat bins as linear colours, and the bins themselves: draw() is not called here, so nothing it writes can be read. */
   const BINS = COLL_RGB.length, rampL = new Float32Array(BINS * 3), c0 = new THREE.Color();
   COLL_RGB.forEach((c, i) => { c0.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); rampL[i * 3] = c0.r; rampL[i * 3 + 1] = c0.g; rampL[i * 3 + 2] = c0.b; });
   const heroL = c0.setRGB(242 / 255, 165 / 255, 65 / 255, THREE.SRGBColorSpace).toArray([]);
+  const sideL = SIDE_RGB.map(c => c0.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).toArray([]));
   let seg = 0, reflective = false;
   function pickDetail(n, rmax) {
     const want = (rmax * 0.6 + 7.5) * (0.4 + 0.75 * E.tier.detail), cap = Math.sqrt(300000 * E.tier.detail / Math.max(40, n) / 4);
@@ -441,7 +494,8 @@ export function createScene(E, lab) {
     for (let i = 0; i < n; i++) {
       const r = R[i] * k, x = (X[i] - cx) * k, z = (Y[i] - cy) * k, sp = Math.hypot(VX[i], VY[i]);
       const t = mode === 'speed' ? sp / vref : mode === 'spin' ? Math.abs(OM[i] * R[i]) / sref : (rmax > rmin ? (R[i] - rmin) / (rmax - rmin) : 0.5);
-      const b = Math.min(BINS - 1, (t * BINS) | 0) * 3, hot = i === tr, cr = hot ? heroL[0] : rampL[b], cg = hot ? heroL[1] : rampL[b + 1], cl = hot ? heroL[2] : rampL[b + 2];
+      const b = Math.min(BINS - 1, (t * BINS) | 0) * 3, hot = i === tr, sc = mode === 'side' ? sideL[lab.kind[i]] : null;
+      const cr = hot ? heroL[0] : sc ? sc[0] : rampL[b], cg = hot ? heroL[1] : sc ? sc[1] : rampL[b + 1], cl = hot ? heroL[2] : sc ? sc[2] : rampL[b + 2];
       const q = i * 16, s = r * DECAL_REACH;
       md[q] = s; md[q + 5] = 1; md[q + 10] = s; md[q + 12] = x - 0.1 * r; md[q + 13] = 0.004; md[q + 14] = z + 0.06 * r; md[q + 15] = 1;
       cd[i * 3] = cr; cd[i * 3 + 1] = cg; cd[i * 3 + 2] = cl;
@@ -484,14 +538,14 @@ export function createScene(E, lab) {
       table.position.set(P.o[0], P.o[1], P.o[2]); table.rotation.x = P.a; table.updateMatrixWorld();
       eye.copy(view.camera.position); table.worldToLocal(eye); ghostMat.uniforms.uEye.value.copy(eye);
       ghosts.visible = heroGhost.visible = reflective && eye.y > 0.05;
-      syncBalls(P); syncGlints(P, view.dt); syncTrail(view, P);
+      syncBalls(P); syncGlints(P, view.dt); syncTrail(view, P); syncFence(P, view.dt);
     },
     onTier(tier) { reflective = tier.reflect > 0; decalMat.uniforms.uBleed.value = reflective ? 0.22 : 0.14; },
     dispose() {
       studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
       for (const g of spheres.values()) g.dispose();
       for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass]) if (m.geometry !== none) m.geometry.dispose();
-      heroGeo.dispose(); decalGeo.dispose(); poolGeo.dispose(); none.dispose();
+      heroGeo.dispose(); decalGeo.dispose(); poolGeo.dispose(); none.dispose(); unitBox.dispose(); unitPost.dispose(); doorBrass.dispose();
       if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
       heroGhost.dispose(); balls.dispose(); decals.dispose(); glints.dispose();
     },

@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Live Math (digiSpace Edition - v2.11)
+    - Title: Live Math (digiSpace Edition - v2.22)
     - File Name: livemath.js
     - Relative Path: js/shell/livemath.js
     - Artifact Type: javascript
-    - Version: 2.11.0
-    - Date: 11/14/2026
-    - Update: Saturday, November 14, 2026
+    - Version: 2.22.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Opening
+      the Math page refreshes its panels at once, where it showed the numbers
+      from when the lab was chosen until the next readout tick; found when
+      Collisions' mean speed check failed a run on a stale reading.
     - 2.11.0 (11/14/2026) [dendogg + Anthropic - Claude Opus 5.5] — Parameter
       dials show their value through the wheel's text(), unit set back, and
       sit in equal cells side by side, each its symbol over its wheel.
@@ -21,11 +25,6 @@
       focuses its own dial. A check whose theory can be zero, such as an
       angle, names a scale: near zero the gap is judged against it and given
       in the quantity's own units.
-    - 2.5.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created on
-      Dennis's call for a Math page wired to the simulations: each formula can
-      carry the running numbers, sliders for its parameters, a check of theory
-      against the run and a plot of both. Its parameters are compact
-      thumbwheel dials, the same control as on the Controls page.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -38,7 +37,8 @@
 
 ✒ Key Features:
     - Symbols with live values, refreshed with the readouts while the Math
-      page is open, and paused otherwise.
+      page is open, and paused otherwise; opening the page refreshes them at
+      once.
     - Parameter dials that change the run as the Controls page does, through
       setParam, so both stay in step; only parameters that do not restart the
       run are offered. They sit as the Controls page's do, in equal cells
@@ -66,7 +66,17 @@ import { setParam } from './lifecycle.js';
 import { controlFormat, rangeMap } from './panel.js';
 import { announce } from './state.js';
 
-let panels = [], shownLab = null;
+let panels = [], shownLab = null, watched = null;
+
+/* Opening the Math page shows the run as it is now. The panels are filled when they are built, as the lab is chosen,
+   and the readout tick refreshes them only while the page shows, so without this the page would open on numbers from
+   the moment the lab was chosen until the next tick. */
+function watchPage() {
+  const page = $('#np-math');
+  if (!page || page === watched) return;
+  watched = page;
+  new MutationObserver(() => { if (!page.hidden) updateLiveMath(shownLab, true); }).observe(page, { attributes: true, attributeFilter: ['hidden'] });
+}
 
 /* One dial for a parameter the formula contains, a compact twin of the one on the Controls page. The symbol is
    given, or the label's last word when that is a symbol (Restitution e), or else the whole label. */
@@ -94,7 +104,7 @@ function param(lab, spec, ids) {
 
 /* Build a panel under every formula the lab wires up; formulas without a binding stay as they are. */
 export function buildLiveMath(lab, root = $('#math')) {
-  panels = []; shownLab = lab;
+  panels = []; shownLab = lab; watchPage();
   const spec = lab.mathLive || {}, ids = new Map();
   for (const f of root.querySelectorAll('[data-live]')) {
     const s = spec[f.dataset.live]; if (!s) continue;

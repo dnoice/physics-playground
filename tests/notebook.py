@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.21)
+    - Title: Notebook Tests (digiSpace Edition - v2.22)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.21.0
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: the Math page's mean free path
+      panel agrees with Enskog's formula. The Math page opens on the run as it
+      is now, read at once after an 8 s advance; the stale opening it guards
+      against was why the mean speed check failed some runs.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Gravity's
       Math page has six live panels, the gravity well's among them, made on
       Dennis's call for a gravity well scene; the check reports the count.
@@ -40,7 +45,8 @@
     Inspect pane follows a figure over time.
 
 ✒ Key Features:
-    - Every lab's Math page builds live panels without errors.
+    - Every lab's Math page builds live panels without errors, and opens on
+      the run as it is now.
     - A live slider changes the parameter and the Controls value with it.
     - Collisions: the speed check and the ideal-gas check agree with the run.
     - Gravity: the circular-speed check agrees for a planet of the Star
@@ -96,10 +102,15 @@ with sync_playwright() as p:
     pg.click("#tab-collisions"); pg.wait_for_timeout(300)
     pg.evaluate(ADVANCE % 8)
     pg.click("#nt-math")
+    # The page opens on the run as it is now, not on the numbers from when the lab was chosen, 8 s of run before:
+    # read at once, with no wait for the readout tick.
+    first = [c for c in pg.evaluate(CHECKS) if "Mean speed" in c[1]]
+    ok("math_opens_on_the_run_now", len(first) == 1 and first[0][0] == "ok", first)
     settle(pg, "document.querySelectorAll('#math .fl-check[data-state=ok]').length >= 2", 10000)
     checks = pg.evaluate(CHECKS)
     ok("collisions_speed_check_agrees", any(s == "ok" and "Mean speed" in t for s, t in checks), checks)
     ok("collisions_gas_check_agrees", any(s in ("ok", "warn") and "PA / NkT" in t for s, t in checks), checks)
+    ok("collisions_free_path_check_agrees", any(s == "ok" and "Mean free path" in t for s, t in checks), checks)
     ok("live_values_shown", pg.locator("#math .fl-var").count() >= 8)
     slider = pg.locator("#fl-collisions-e")
     slider.focus(); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(300)

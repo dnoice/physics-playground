@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.21)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.22)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a better-looking well and a more involved Collisions
+      lab: the release badge at 2.22.0; Dents and the star's cradle in the
+      well section; Collisions' four new scenes in the labs table and a
+      section on its divider, the demon, the mean free path and its two
+      experiments; the narrator, director and dataset rows name what they
+      now cover.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       release badge at 2.21.1; This machine reads each part as a value over a
       quieter line, the GPU by its model and backend. On Dennis's calls this
@@ -176,8 +183,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.21.1-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.21.1">
+    <img src="https://img.shields.io/badge/release-v2.22.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.22.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -322,7 +329,7 @@ pictured below; each image is a 3D capture from the playground.
 | Key | Lab | What it simulates | Scenes |
 | --- | --- | --- | --- |
 | 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Gravity well, Empty sky |
-| 2 | Collisions | Hard discs with restitution and contact friction | Ideal gas, Gravity pile, Billiard break, Brownian motion |
+| 2 | Collisions | Hard discs with restitution and contact friction, and a divider with a gap or Maxwell's demon | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source |
 | 5 | Chaos | Double pendulums and their phase map | Sensitive start, Near inverted, Small swing, Normal mode |
@@ -334,6 +341,44 @@ run, diagnostics with suggested fixes, and a Math page that connects its
 formulas to the simulation. Each also has
 guided experiments with live progress checks. All labs except Cloth have
 a running chart.
+
+### Collisions: the divider and the demon
+
+**Divider**, in its own group of Controls, raises a steel rail across the
+middle of the box.
+
+- **Gap** leaves an opening you can widen or close with **Opening in the
+  divider**. Balls cross it both ways, so heat flows from the hot side until
+  the two agree, and balls that started on either side mix. **Two
+  temperatures** starts the left about ten times hotter than the right;
+  **Two gases mixing** colours each ball by the side it started on.
+- **Demon** puts a door in the opening. Maxwell's demon opens it only for a
+  ball with more than the mean energy heading right, or less heading left.
+  No ball changes speed, yet the right side warms and the left cools. The
+  readouts count the demon's decisions and the entropy it takes from the
+  gas, and the Math page sets that beside Landauer's bill for erasing the
+  demon's memory: at least k ln 2 a decision, far more than the sorting
+  saves.
+- **Nothing tunnels.** A ball thrown hard enough to cross the rail between
+  two steps is sent back to the side it came from; only the opening lets
+  balls through.
+- **Colour balls by Side** shows where each ball started, in coral for the
+  left and cyan for the right. With the divider up, the speed chart draws
+  each side's bars and its own Maxwell–Boltzmann curve.
+- **On the 3D table** the divider is a blackened rail with brass posts at
+  the opening's ends. The demon's door hangs from a lintel and lifts while a
+  ball it chose goes through.
+
+**Newton's cradle** lays five equal balls in a row and sends a sixth into
+the end: one ball leaves the far end at the striker's speed, because only
+that keeps both momentum and energy. The walls swing it back, as a
+cradle's strings would. Every scene also reads the **mean free path**,
+measured from the collision rate, and the Math page checks it against the
+hard-disc prediction λ = 1/(2√2 n σ g(σ)).
+
+Two experiments go with the divider: **Let heat flow until the sides
+agree** in Two temperatures, and **Sort the gas with a demon**, which runs
+until the right side is half as hot again as the left.
 
 ## Our Solar System
 
@@ -588,9 +633,21 @@ the walls, fading toward the edge of the system.
   radius the well falls as 1/r; inside, it follows the shell theorem's
   bowl. A star of one solar mass at 1× gravity sinks three of its own
   radii at its surface, and **Well depth** scales that.
-- **Bodies sit on the sheet.** A star sits in its own throat, touching it
-  on a ring. A lighter body rides the surface, and its trail and orbit
-  lie on the sheet with it.
+- **Bodies sit on the sheet.** A star sits in its own throat, cradled: the
+  sheet curves under it a hair below its surface instead of passing through
+  it, and glows where they meet. A lighter body rides the surface, and its
+  trail and orbit lie on the sheet with it.
+- **Each world presses its own dent.** With **Dents** on (the default),
+  each world among the sixteen heaviest bodies presses a dimple, from
+  0.8 R² deep for an Earth to about 1.4 R² for a Jupiter, fading out
+  between 2 and 8 of the world's radii, and sit down in it. A world's true
+  well is far too shallow to see; the dent is drawn, not felt, and the
+  orbits never notice it.
+- **The sheet is lit by its stars.** Starlight falls on the cloth from both
+  sides and fades with distance, planets cast soft shadows across it, and
+  resting worlds darken the cloth under them. Near a star the sheet thins
+  and clears where it passes in front of the star's face, and the worlds
+  take the sheet's amber or cyan glow from below.
 - **Everything works on it.** Throwing, following, Inspect, tracks and the
   Story work as they do on the flat plane, and a click lands on the sheet
   where you see it.
@@ -823,7 +880,7 @@ a capture or a warning, is also announced to screen readers.
 | Lab | What its narrator tells |
 | --- | --- |
 | Gravity | Each throw or drop and the orbit it starts, measured against the escape speed; a giant pulling the barycentre out of the star, the star's wobble speed and period, and how little that tide disturbs the planets close in; orbits that drift, naming the likely perturber by its tide; passes through a Hill sphere with their slingshot, flybys and their bending angle; captured and lost moons, binaries forming; mergers and what they formed, falls into the star, ejections; mean-motion resonances, crossing orbits and pairs packed closer than 2√3 mutual Hill radii; ellipses turning; first orbits timed against Kepler's law; a disk clearing; energy holding; and, once a scene, why the drawn sizes are larger than life |
-| Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the wall pressure against Henderson's hard-disc equation; the break; the tracer's random walk |
+| Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the wall pressure against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
 | Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; the liquid settling |
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes; damping |
@@ -946,7 +1003,7 @@ view the way a camera crew would:
 | Lab | What the director films |
 | --- | --- |
 | Gravity | Close encounters, mergers, the fastest body, a body being ejected, the heaviest body and its system; in Our Solar System, each world with its moons |
-| Collisions | The Brownian tracer, the densest cluster, the fastest ball |
+| Collisions | The Brownian tracer, the densest cluster, the fastest ball, the demon's door |
 | Fluid | The splash front and the fastest flow |
 | Waves | The sources, the interference pattern, the detector line, the brightest spot |
 | Chaos | The pendulum tips, where the copies part, the copies on the phase map |
@@ -1009,7 +1066,7 @@ What each lab tracks, every object with a stable number:
 | Lab | Tracks | The scene in the README |
 | --- | --- | --- |
 | Gravity | Every body: position, velocity, mass, name, class, what it orbits, temperature and starlight | The bodies at the start, G, softening |
-| Collisions | Every ball: position, velocity, radius, mass, spin, and whether it is the tracer | The box, the radii, gravity, e and μ |
+| Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ and the divider |
 | Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post |
 | Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source |
 | Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread, every copy's start |
@@ -1203,7 +1260,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.21.1-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.22.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

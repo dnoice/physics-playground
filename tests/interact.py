@@ -1,17 +1,21 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.19)
+    - Title: Interaction Test (digiSpace Edition - v2.22)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.22.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: the opening's control is off duty
+      until Gap or Demon raises the divider, and Newton's cradle notes that
+      its row fixes the count.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — Gravity's
       zoom is the rail's alone: the wheel's zoom shows in the rail's reading,
       and Controls has no Zoom dial.
@@ -91,6 +95,14 @@ with sync_playwright() as p:
     ok("collisions_spawned", r == 1, r)
     r = pg.evaluate("(() => { const c = PhysicsPlayground.labs.collisions, i = c.n - 1; return Math.round(Math.hypot(c.vx[i], c.vy[i])) })()")
     ok("thrown_ball_has_speed", r > 100, r)
+    # The divider: its opening is off duty with no divider up, and choosing Gap brings it in.
+    scene(pg, "#preset-collisions-gas"); pg.wait_for_timeout(100)
+    idle, note = pg.evaluate("document.getElementById('ctl-collisions-gap').disabled"), pg.inner_text("#ctl-collisions-gap-note")
+    pg.evaluate("document.getElementById('ctl-collisions-divider-gap').click()"); pg.wait_for_timeout(100)
+    live = not pg.evaluate("document.getElementById('ctl-collisions-gap').disabled")
+    ok("divider_controls_follow", idle and "Gap or Demon" in note and live and pg.evaluate("PhysicsPlayground.labs.collisions.p.divider") == "gap", (idle, note, live))
+    scene(pg, "#preset-collisions-cradle"); pg.wait_for_timeout(100)
+    ok("cradle_count_note", "five-ball row" in pg.inner_text("#ctl-collisions-count-note"), pg.inner_text("#ctl-collisions-count-note"))
     # waves: source tool adds a source, enabling f
     pg.keyboard.press("4"); pg.wait_for_timeout(200)
     scene(pg, "#preset-waves-ripple"); pg.wait_for_timeout(100)

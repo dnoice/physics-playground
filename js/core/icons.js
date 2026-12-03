@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Icon Glyphs (digiSpace Edition - v2.21)
+    - Title: Icon Glyphs (digiSpace Edition - v2.22)
     - File Name: icons.js
     - Relative Path: js/core/icons.js
     - Artifact Type: javascript
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Story
+      glyphs for the Collisions lab's new moments: the cradle, the two sides
+      equal, the gases mixed and the demon's sorting.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a camera that can hold still: ICON.chase,
       videocam, for Gravity's Chase in the view controls.
@@ -20,10 +23,6 @@
       subset with it. Found in the survey of every glyph for docs/ICONS.md,
       made on Dennis's request; dice stays, as the Guide's Random row reads
       it through a variable.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for a duplication sweep: the pan entry, left over from
-      Gravity's removed Pan tool, is gone; the view controls' hand keeps its
-      glyph.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -86,4 +85,5 @@ export const STORY_ICON = {
   lyapunov: 'show_chart', parted: 'vertical_split', flip: 'cyclone', regular: 'linear_scale', mode: 'airwave', damped: 'monitoring',
   tear: 'content_cut', rip: 'content_cut', flutter: 'flag', lean: 'arrow_outward', fall: 'keep',
   gyration: 'orbit', drift: 'arrow_outward', absorbed: 'radio_button_checked', trapped: 'my_location', deflect: 'electric_bolt',
+  cradle: 'linear_scale', equal: 'balance', mixed: 'blur_on', sorted: 'vertical_split',
 };

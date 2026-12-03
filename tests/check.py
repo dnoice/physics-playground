@@ -1,17 +1,24 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.12)
+    - Title: Physics Check (digiSpace Edition - v2.22)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.12.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.22.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: a sealed divider holds the two
+      gases apart, even at fourteen times their speed; the demon sorts the
+      gas without doing work and its Landauer bill outweighs the entropy it
+      takes; heat flows until the sides agree; the two gases mix; the cradle
+      sends one ball out at the striker's speed; and the mean free path
+      matches Enskog's within 8 %.
     - 2.12.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The Star
       system's 30 s run accounts for twelve bodies, and its star, seven
       planets and three moons survive.
@@ -24,9 +31,10 @@
 
 ✒ Description:
     Runs named scenes headless and checks their physics: figure-eight
-    energy, the Kepler period, gas and pile statistics, fluid density, the
-    wave Mach cone, chaos, the normal mode and the cloth flag, plus keyboard
-    lab switching.
+    energy, the Kepler period, gas and pile statistics, the divider, the
+    demon, the cradle and the mean free path, fluid density, the wave Mach
+    cone, chaos, the normal mode and the cloth flag, plus keyboard lab
+    switching.
 
 ✒ Key Features:
     - Limits drawn from the physics: conservation, Maxwell thermalisation,
@@ -127,6 +135,40 @@ with sync_playwright() as p:
     ok("pile_ball_count", r["n"] == 200, r["n"])
     ok("pile_settles", r["rms"] < 60, round(r["rms"], 1))
     ok("pile_overlap_small", r["max_overlap_px"] < 3, round(r["max_overlap_px"], 2))
+
+    # ---- collisions: the divider, Maxwell's demon, Newton's cradle and the mean free path
+    LEAKS = """() => { const c = PhysicsPlayground.labs.collisions; let bad = 0;
+      for (let i = 0; i < c.n; i++) if ((c.kind[i] === 0) !== (c.x[i] < c.w / 2)) bad++; return bad }"""
+    run("sealed", "collisions", "mix", 10, {"gap": 0})
+    ok("divider_sealed_holds", pg.evaluate(LEAKS) == 0, pg.evaluate(LEAKS))
+    # Fourteen times the gas's speed, thousands of px/s: a ball crosses the 6 px rail within one step, and is sent back.
+    pg.evaluate("""() => { const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('mix'); const c = P.active; c.p.gap = 0;
+      for (let i = 0; i < c.n; i++) { c.vx[i] *= 14; c.vy[i] *= 14; } }""")
+    run("sealed_fast", "collisions", None, 6)
+    ok("divider_holds_fast_balls", pg.evaluate(LEAKS) == 0, (pg.evaluate(LEAKS), round(pg.evaluate("PhysicsPlayground.labs.collisions.stats().vmax"))))
+    SIDES = """() => { const c = PhysicsPlayground.labs.collisions, s = c.sides(); return { ratio: s.kTR / s.kTL, mix: s.mix, dS: s.dS, dec: c.dec, e: c.stats().etot } }"""
+    pg.evaluate("() => { const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('demon'); }")
+    e0 = pg.evaluate(SIDES)["e"]
+    run("demon", "collisions", None, 40)
+    r = pg.evaluate(SIDES)
+    ok("demon_sorts_the_gas", r["ratio"] > 1.4 and r["dec"] > 50, (round(r["ratio"], 2), r["dec"]))
+    ok("demon_does_no_work", abs(r["e"] / e0 - 1) < 1e-9, r["e"] / e0 - 1)
+    ok("demon_pays_landauer", r["dS"] < 0 and r["dec"] * math.log(2) > -r["dS"], (round(r["dS"], 1), round(r["dec"] * math.log(2))))
+    pg.evaluate("() => { const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('heat'); }")
+    h0 = pg.evaluate(SIDES)
+    run("heat", "collisions", None, 60)
+    r = pg.evaluate(SIDES)
+    ok("heat_flows_until_the_sides_agree", math.log(1 / h0["ratio"]) > 2 and abs(math.log(r["ratio"])) < 0.3 and abs(r["e"] / h0["e"] - 1) < 1e-9, (round(1 / h0["ratio"], 2), round(1 / r["ratio"], 2)))
+    run("mix", "collisions", "mix", 40)
+    r = pg.evaluate(SIDES)
+    ok("two_gases_mix", r["mix"] > 0.7, round(r["mix"], 3))
+    run("cradle", "collisions", "cradle", 0.6)
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions, v = {}; for (let i = 0; i < c.n; i++) v[c.uid[i]] = Math.hypot(c.vx[i], c.vy[i]); return v }""")
+    ok("cradle_one_in_one_out", abs(r["5"] - 700) < 7 and all(r[k] < 7 for k in r if k != "5"), {k: round(v) for k, v in r.items()})
+    run("free_path", "collisions", "gas", 30)
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions, phi = c.stats().phi, n = c.n / (c.w * c.h), g = (1 - 7 * phi / 16) / (1 - phi) ** 2;
+      return { sim: c.mfp, theory: 1 / (2 * Math.SQRT2 * n * 2 * c.r[0] * g) } }""")
+    ok("free_path_matches_enskog", abs(r["sim"] / r["theory"] - 1) < 0.08, (round(r["sim"], 1), round(r["theory"], 1)))
 
     # ---- waves: stability + fringes
     run("double", "waves", "double", 15)
