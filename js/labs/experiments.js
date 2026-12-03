@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.22)
+    - Title: Guided Experiments (digiSpace Edition - v2.23)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,25 +12,25 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: Float one three-quarters
+      under, and Watch the energy spread.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: Let heat flow until the sides
       agree, and Sort the gas with a demon.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Climb
       out of the well, Gravity's third experiment, for the Gravity well scene
       made on Dennis's call: throw a body from the sheet until it escapes.
-    - 2.6.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — The virial
-      experiment averages K and U separately, as its goal states, rather than
-      their ratio at each instant. K is taken in the centre-of-mass frame; the
-      Fields experiments give their distances in the chosen units.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
-    The curriculum: two or three guided experiments per lab, each with a
+    The curriculum: two to four guided experiments per lab, each with a
     scene, a goal, steps and a live check against the lab's own state.
 
 ✒ Key Features:
-    - 18 experiments across the seven labs, from the virial theorem,
-      climbing out of a gravity well and Maxwell's demon to E × B drift.
+    - 20 experiments across the seven labs, from the virial theorem,
+      climbing out of a gravity well, Maxwell's demon and Archimedes'
+      principle to E × B drift.
     - Checks read lab state (energy, peaks, counts), never formatted
       readouts.
     - Each check returns progress and a one-line reading for the banner and
@@ -176,6 +176,37 @@ export const EXPERIMENTS = {
         }
         const k = lab.obs.filter(o => c.wet.has(o)).length;
         return { p: clamp01(k / 3), note: `${Math.min(k, 3)} of 3 obstacles in the flow · ${lab.obs.length} placed` };
+      },
+    },
+    {
+      id: 'archimedes', title: 'Float one three-quarters under', scene: 'floats',
+      goal: 'A float settles where the liquid it pushes aside weighs as much as it does (Archimedes). So its density against water sets how much of it rides under the surface.',
+      steps: ['Pick the Float tool and choose the Density of new floats under Controls.', 'Click the pool to set a float on the water, and let it settle.', 'Find the density that rides three-quarters under the surface.'],
+      // Only floats set during the experiment count, not the scene's own.
+      init: lab => ({ old: new Set(lab.obs.map(o => o.id)) }),
+      check(lab, c) {
+        let best = null;
+        for (const o of lab.obs) {
+          if (o.rho == null || c.old.has(o.id)) continue;
+          const a = lab.archimedes(o);
+          if (a && !a.sunk && a.speed < 15 && (!best || Math.abs(a.sim - 0.75) < Math.abs(best.a.sim - 0.75))) best = { o, a };
+        }
+        if (!best) return { p: 0, note: lab.obs.some(o => o.rho != null && !c.old.has(o.id)) ? 'Waiting for a new float to settle afloat' : 'Set a float on the pool with the Float tool' };
+        const d = Math.abs(best.a.sim - 0.75);
+        return { p: d <= 0.05 ? 1 : clamp01(1 - (d - 0.05) / 0.4) * 0.95, note: `A ${best.o.rho.toFixed(2)}× float rides ${(best.a.sim * 100).toFixed(0)} % under` };
+      },
+    },
+    {
+      id: 'spread', title: 'Watch the energy spread', scene: 'dam',
+      goal: 'A breaking dam packs its kinetic energy into the surge. As the surge breaks and sloshes, the energy spreads through the liquid before viscosity turns it into heat.',
+      steps: ['Keep Energy map on, under Display, to see the profile on the back of the tank.', 'Let the dam break; leave the liquid alone.', 'Run until the busiest tenth of the liquid holds under 30 % of the energy.'],
+      init: () => ({ max: 0 }),
+      check(lab, c) {
+        const k = lab.conc;
+        if (!Number.isFinite(k)) return { p: c.max > 0.35 ? 0.95 : 0, note: 'The liquid is at rest; Reset to break the dam again' };
+        c.max = Math.max(c.max, k);
+        if (c.max < 0.35) return { p: 0, note: `Busiest tenth holds ${(k * 100).toFixed(0)} %; waiting for the surge` };
+        return { p: k < 0.3 ? 1 : clamp01((c.max - k) / (c.max - 0.3)) * 0.95, note: `Busiest tenth holds ${(k * 100).toFixed(0)} %, from ${(c.max * 100).toFixed(0)} % at the surge` };
       },
     },
   ],

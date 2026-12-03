@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Fluid Lab (digiSpace Edition - v2.21)
+    - Title: Fluid Lab (digiSpace Edition - v2.23)
     - File Name: fluid.js
     - Relative Path: js/labs/fluid.js
     - Artifact Type: javascript
-    - Version: 2.21.1
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: floats, set on the water with
+      the Float tool, that ride as Archimedes says, with drag so they settle
+      and a sinker that squeezes the last film from under it; the Floats
+      scene; Start a slosh; and, on his call for an energy readout on the
+      tank's back, the energy map and profile, with Math, data and the
+      readout.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Math page's mean density
       line is shorter.
@@ -20,10 +27,6 @@
       selection follows a post by its number through rebuilds, rewinds and
       saved states; the selection contract, and a list of posts with their
       radius, the liquid touching them and the flow past them.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for recordings shot like a film: interest() names the
-      splash front and the fastest flow for the director, weighted by their
-      speed.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -31,8 +34,15 @@
     and pointer tools, drawn as a GPU liquid surface.
 
 ✒ Key Features:
-    - Dam break, obstacle course, droplet, twin columns and zero-g scenes.
-    - Stir, push, pull, pour, obstacle and drain tools.
+    - Dam break, obstacle course, droplet, twin columns, floats and zero-g
+      scenes, each with its own particle count.
+    - Stir, push, pull, pour, obstacle, float and drain tools.
+    - Floats of a set density and radius, coupled to the liquid by inverse
+      mass, riding by Archimedes against a measured share under; sinkers
+      reach the floor.
+    - An energy map behind the liquid and a column profile across the top,
+      with the share in the busiest tenth as a readout and a data column.
+    - Start a slosh puts the whole pool into its first sloshing mode.
     - Posts of a chosen radius, or of a random size with Random posts; the
       ring under the pointer shows the next post.
     - Posts placed by hand outlast a change of Particles; a scene load or
@@ -70,6 +80,39 @@ import { announce } from '../shell/state.js';
 /* ================================================================== */
 /*  Lab 3 · Fluid (SPH, double-density relaxation)                     */
 /* ================================================================== */
+/* The energy map's scale, in px/s: a cell full of liquid moving this fast shows at 63 % of full glow (2.5 m/s). */
+const HEAT_V = 2.5 / PX_M;
+/* The band of the tank's back that holds the energy profile, from its foot to its top, as shares of the height. */
+export const HEAT_BAND = [0.64, 0.93];
+/* A float's colour by its density: pale cork, pine, dark oak, then slate for anything heavier than water. */
+const FLOAT_TONES = [[0.2, [226, 200, 152]], [0.5, [198, 146, 86]], [0.95, [124, 80, 44]], [1.05, [104, 110, 118]], [2, [70, 76, 88]]];
+export function floatTone(rho) {
+  let k = 1; while (k < FLOAT_TONES.length - 1 && rho > FLOAT_TONES[k][0]) k++;
+  const [a, A] = FLOAT_TONES[k - 1], [b, B] = FLOAT_TONES[k], t = clamp((rho - a) / (b - a), 0, 1), rgb = A.map((v, i) => Math.round(v + (B[i] - v) * t));
+  return { rgb, css: `rgb(${rgb.join(',')})` };
+}
+/* The energy map's colour at a level of 0 to 255: the heat ramp from cyan up, and how opaque it lies on the tank. */
+/* Particles per unit area in settled water at the default stiffness, against the starting lattice's one per AREA. */
+const WATER_N = 0.9;
+/* The rate, per second, at which a float wholly wet comes to the speed of the liquid round it: about critical damping
+   for the bob of a float of the default size. */
+const FLOAT_DRAG = 6;
+/* The density a particle near a float's hull would get from the liquid the hull stands in for, as if the liquid ran
+   on through it: a table over its distance d from the hull, 0 to 1, of Σ(1 − q)² and Σ(1 − q)³ over settled liquid
+   beyond the hull, the ghost rows starting half a row past it. Without it the hull reads as a free surface, and the
+   cohesion that makes surface tension holds a float up as if it were waxed. */
+const GHOST_N = 64;
+function ghostTables(s) {
+  const g = new Float32Array(GHOST_N + 1), gn = new Float32Array(GHOST_N + 1), n = WATER_N / (s * s * Math.sqrt(3) / 2), h = 0.01, off = s * Math.sqrt(3) / 4;
+  for (let k = 0; k <= GHOST_N; k++) {
+    const d = k / GHOST_N + off;
+    let a = 0, b = 0;
+    for (let y = d + h / 2; y < 1; y += h) for (let x = -1 + h / 2; x < 1; x += h) { const r = Math.hypot(x, y); if (r < 1) { const q = 1 - r; a += q * q; b += q * q * q; } }
+    g[k] = a * n * h * h; gn[k] = b * n * h * h;
+  }
+  return { g, gn };
+}
+export function heatTone(level) { const L = level / 255; return { i: Math.round(87 + 168 * L), a: Math.pow(L, 0.85) }; }
 export function latticeDensity(s) {
   let rho = 0;
   const rs = s * Math.sqrt(3) / 2;
@@ -91,33 +134,38 @@ export const fluid = {
     '<b>Stir</b> drags the liquid along. <b>Push</b> and <b>Pull</b> blow it apart or draw it in. <b>Pour</b> adds liquid and <b>Drain</b> removes it.',
     '<b>Obstacle</b> places a fixed post where you click; click a post again to remove it. Tilt gravity to slosh the tank.',
     'Set the size of new posts under Controls, or turn on <b>Random</b>, under the tools, for a random size each time; the ring under the pointer shows the next post.',
+    '<b>Float</b> sets a free disc of the density set under Controls on the water where you click: lighter than water it floats, heavier it sinks. Click one with Stir to see how deep it rides against Archimedes.',
+    'With <b>Energy map</b> on, the back of the tank glows where the liquid\'s motion is: hot where the energy is packed into a surge, fading as it spreads out and viscosity turns it to heat.',
   ],
   dock: { key: 'tool', label: 'Pointer tool', options: [
     { id: 'stir', label: 'Stir', key: 's', icon: 'stir', hint: 'Drag to stir the liquid along with the pointer · click a post to inspect it' },
     { id: 'push', label: 'Push', key: 'p', icon: 'push', hint: 'Hold to blow the liquid away from the pointer' },
     { id: 'pull', label: 'Pull', key: 'l', icon: 'pull', hint: 'Hold to draw the liquid toward the pointer' },
     { id: 'pour', label: 'Pour', key: 'o', icon: 'pour', hint: 'Hold to pour new liquid at the pointer' },
-    { id: 'obstacle', label: 'Obstacle', key: 'b', icon: 'obstacle', hint: 'Click to place a post · click a post to remove it' },
+    { id: 'obstacle', label: 'Obstacle', key: 'b', icon: 'obstacle', hint: 'Click to place a post · click a post or float to remove it' },
+    { id: 'float', label: 'Float', key: 'k', icon: 'float', hint: 'Click to set a float of the set density on the water · click a float or post to remove it' },
     { id: 'drain', label: 'Drain', key: 'x', icon: 'drain', hint: 'Hold to remove liquid under the pointer' },
   ] },
-  p: { tool: 'stir', colorBy: 'water', count: 1400, gravity: 900, tilt: 0, k: 0.08, kNear: 0.05, visc: 0.08, surface: true, postR: 1.5, rand: false },
-  random: { key: 'rand', label: 'Random posts', tip: 'Random posts: each post you place gets a random size' },
+  p: { tool: 'stir', colorBy: 'water', count: 1400, gravity: 900, tilt: 0, k: 0.08, kNear: 0.05, visc: 0.08, surface: true, energy: true, postR: 1.5, floatR: 2.4, floatRho: 0.6, rand: false },
+  random: { key: 'rand', label: 'Random posts', tip: 'Random sizes: each post or float you place gets a random size' },
   presetId: 'dam',
   presets: [
-    { id: 'dam', label: 'Dam break', params: { gravity: 900, tilt: 0 } },
-    { id: 'posts', label: 'Obstacle course', params: { gravity: 900, tilt: 0 } },
-    { id: 'drop', label: 'Droplet splash', params: { gravity: 900, tilt: 0 } },
-    { id: 'twin', label: 'Twin columns', params: { gravity: 900, tilt: 0 } },
-    { id: 'zerog', label: 'Zero-g collision', params: { gravity: 0, tilt: 0 } },
+    { id: 'dam', label: 'Dam break', params: { gravity: 900, tilt: 0, count: 1400 } },
+    { id: 'posts', label: 'Obstacle course', params: { gravity: 900, tilt: 0, count: 1400 } },
+    { id: 'drop', label: 'Droplet splash', params: { gravity: 900, tilt: 0, count: 1400 } },
+    { id: 'twin', label: 'Twin columns', params: { gravity: 900, tilt: 0, count: 1400 } },
+    { id: 'zerog', label: 'Zero-g collision', params: { gravity: 0, tilt: 0, count: 1400 } },
+    { id: 'floats', label: 'Floats', params: { gravity: 900, tilt: 0, count: 2600 } },
   ],
   groups: [
     { id: 'setup', label: 'Setup', icon: 'flag' },
     { id: 'physics', label: 'Physics', icon: 'balance' },
-    { id: 'posts', label: 'New posts', icon: 'radio_button_checked' },
+    { id: 'posts', label: 'New posts and floats', icon: 'radio_button_checked' },
     { id: 'display', label: 'Display', icon: 'visibility' },
   ],
   controls: [
     { type: 'seg', key: 'colorBy', label: 'Colour', options: [['water', 'Water'], ['speed', 'Speed'], ['density', 'Density']], group: 'display' },
+    { type: 'toggle', key: 'energy', label: 'Energy map: where the motion is, on the back of the tank', short: 'Energy map', group: 'display' },
     { type: 'range', key: 'count', label: 'Particles', min: 300, max: 3000, step: 50, rebuild: true, group: 'setup' },
     { type: 'range', key: 'gravity', label: 'Gravity', min: 0, max: 2000, step: 10, qty: 'acc', group: 'physics' },
     { type: 'range', key: 'tilt', label: 'Gravity tilt', min: -90, max: 90, step: 1, unit: '°', group: 'physics' },
@@ -126,11 +174,14 @@ export const fluid = {
     { type: 'range', key: 'visc', label: 'Viscosity σ', min: 0, max: 0.8, step: 0.01, group: 'physics' },
     { type: 'toggle', key: 'surface', label: 'Liquid surface rendering (GPU)', group: 'display', short: 'Liquid surface (GPU)' },
     { type: 'range', key: 'postR', label: 'Radius of new posts', min: 0.6, max: 3, step: 0.1, fmt: v => (fluid.U ? fmtQ(fluid, 'len', v * fluid.U) : v.toFixed(1)), note: 'Place posts with the Obstacle tool; a larger post parts the flow more widely.', group: 'posts' },
-    { type: 'toggle', key: 'rand', label: 'Random posts: a random size for each post placed', short: 'Random sizes', group: 'posts' },
+    { type: 'range', key: 'floatR', label: 'Radius of new floats', min: 1, max: 3.5, step: 0.1, fmt: v => (fluid.U ? fmtQ(fluid, 'len', v * fluid.U) : v.toFixed(1)), note: 'A small float rides high: surface tension helps hold it up.', group: 'posts' },
+    { type: 'range', key: 'floatRho', label: 'Density of new floats', min: 0.2, max: 2, step: 0.05, fmt: v => `${v.toFixed(2)}× water`, note: 'Set floats on the water with the Float tool: under 1× they float, over it they sink.', group: 'posts' },
+    { type: 'toggle', key: 'rand', label: 'Random posts: a random size for each post or float placed', short: 'Random sizes', group: 'posts' },
   ],
   actions: [
     { label: 'Level the tank', run() { setParam(fluid, 'tilt', 0); } },
     { label: 'Splash upward', run() { const f = fluid; for (let i = 0; i < f.n; i++) f.vy[i] -= rand(0.04, 0.09); } },
+    { label: 'Start a slosh', run() { fluid.slosh(); } },
     { label: 'Remove obstacles', run() { fluid.obs = []; } },
   ],
   // One pixel is PX_M metres (core/units.js): the default gravity of 900 px/s² is 9.81 m/s².
@@ -151,6 +202,12 @@ export const fluid = {
     const cells = this.cols * this.rows;
     this.cellStart = new Int32Array(cells + 1); this.fillPos = new Int32Array(cells + 1);
     this.rho0 = latticeDensity(this.spacing);
+    if (!this.ghost) this.ghost = ghostTables(this.spacing);
+    // The energy map: one cell per interaction radius or so, fitted to the tank exactly.
+    this.heatW = Math.max(8, Math.round(this.Wu)); this.heatH = Math.max(6, Math.round(this.Hu));
+    const hc = this.heatW * this.heatH;
+    this.heat = new Float32Array(hc); this.heatNow = new Float32Array(hc); this.heatWet = new Uint16Array(hc); this.heatLevel = new Uint8Array(hc); this.heatSort = new Float32Array(hc);
+    this.heatCol = new Uint8Array(this.heatW);
   },
   add(x, y, vx = 0, vy = 0) {
     if (this.n >= FL_CAP) return false;
@@ -185,6 +242,7 @@ export const fluid = {
   keep() { return { obs: this.obs.map(o => ({ ...o })) }; },
   build(preset, w, h) {
     this.setup(w, h); this.n = 0; this.series.clear(); this.lastSample = -1; this.ptr = null; this.obs = []; this.clamped = 0; this.ticks = 0; this.clampRate = 0; this.seed = rand(0, 4294967296) | 0;
+    this.conc = NaN;
     const s = this.spacing, A = s * s * Math.sqrt(3) / 2, N = Math.round(this.p.count), Wu = this.Wu, Hu = this.Hu, m = 0.45;
     // Posts go in before the liquid, so no particle starts inside one; kept posts outside a smaller tank are dropped.
     if (this.kept) this.obs = this.kept.obs.filter(o => o.x - o.r > m && o.x + o.r < Wu - m && o.y - o.r > m && o.y + o.r < Hu - m);
@@ -209,22 +267,30 @@ export const fluid = {
       const half = Math.round(N / 2), R = Math.sqrt(half * A / Math.PI);
       this.fillDisc(Wu * 0.27, Hu * 0.42, R, half, 0.025, 0.002);
       this.fillDisc(Wu * 0.73, Hu * 0.58, R, N - half, -0.025, -0.002);
+    } else if (preset === 'floats') {
+      // A still pool, and four floats held just above it: cork, pine, ice and stone, by their density against water.
+      const depth = Math.min(Hu * 0.6, N * A / (Wu - 2 * m)), top = Hu - m - depth, r = clamp(depth * 0.36, 0.9, 3);
+      if (!this.kept) [0.25, 0.5, 0.75, 1.6].forEach((rho, k) => this.addFloat(Wu * (0.2 + 0.2 * k), top - r - 0.8, r, rho));
+      this.fillBlock(m, top, Wu - m, Hu - m, N);
     }
   },
   worldRect() { return { w: this.Wu * this.U, h: this.Hu * this.U }; },
   enabled(key) {
     if (key === 'surface' && is3D(this)) return 'Shapes the 2D view; the 3D tank always draws the water.';
-    if (key === 'postR' && this.p.rand) return 'Random posts picks each size.';
+    if ((key === 'postR' || key === 'floatR') && this.p.rand) return 'Random posts picks each size.';
     return true;
   },
   /* The radius the next post will have, in particle spacings. With Random posts on it is drawn ahead, so the
      preview ring shows the post that a click will place. */
   pendR: null,
   nextPostR() {
-    if (!this.p.rand) return this.p.postR;
-    if (this.pendR == null) this.pendR = Number((0.8 + Math.random() * 1.8).toFixed(2));
+    const fl = this.p.tool === 'float';
+    if (!this.p.rand) return fl ? this.p.floatR : this.p.postR;
+    // A float drawn ahead stays a float's size: a pending draw from the other tool is thrown away.
+    if (this.pendR == null || this.pendFor !== fl) { this.pendR = Number((fl ? 1.4 + Math.random() * 1.8 : 0.8 + Math.random() * 1.8).toFixed(2)); this.pendFor = fl; }
     return this.pendR;
   },
+  pendFor: false,
   buildGrid() {
     const n = this.n, cols = this.cols, rows = this.rows, start = this.cellStart, fill = this.fillPos, cellOf = this.cellOf, items = this.cellItems;
     start.fill(0);
@@ -246,15 +312,69 @@ export const fluid = {
       if (Y[i] < m) Y[i] = m + this.jitter() * 1e-3; else if (Y[i] > H) Y[i] = H - this.jitter() * 1e-3;
     }
     for (const o of this.obs) {
-      const rr = o.r + 0.25, rr2 = rr * rr, x0 = o.x - rr, x1 = o.x + rr, y0 = o.y - rr, y1 = o.y + rr;
+      const rr = o.r + 0.25, rr2 = rr * rr;
+      if (o.rho == null) {
+        const x0 = o.x - rr, x1 = o.x + rr, y0 = o.y - rr, y1 = o.y + rr;
+        for (let i = 0; i < n; i++) {
+          const x = X[i], y = Y[i];
+          if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+          const dx = x - o.x, dy = y - o.y, d2 = dx * dx + dy * dy;
+          if (d2 >= rr2) continue;
+          const d = Math.sqrt(d2);
+          if (d < 1e-6) { X[i] = o.x; Y[i] = o.y - rr; continue; }
+          X[i] = o.x + dx / d * rr; Y[i] = o.y + dy / d * rr;
+        }
+        continue;
+      }
+      // A float and a particle that overlap are pushed apart in inverse proportion to their masses, so the liquid's
+      // pressure moves the float as much as the float moves the liquid: that exchange is what buoyancy is made of.
+      const M = this.floatMass(o), wp = M / (M + 1), wb = 1 / (M + 1), VX = this.vx, VY = this.vy;
+      let c = 0, fx = 0, fy = 0;
       for (let i = 0; i < n; i++) {
-        const x = X[i], y = Y[i];
-        if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        const dx = x - o.x, dy = y - o.y, d2 = dx * dx + dy * dy;
+        const dx = X[i] - o.x, dy = Y[i] - o.y;
+        if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+        const d2 = dx * dx + dy * dy;
         if (d2 >= rr2) continue;
-        const d = Math.sqrt(d2);
-        if (d < 1e-6) { X[i] = o.x; Y[i] = o.y - rr; continue; }
-        X[i] = o.x + dx / d * rr; Y[i] = o.y + dy / d * rr;
+        const d = Math.sqrt(d2), ux = d > 1e-6 ? dx / d : 0, uy = d > 1e-6 ? dy / d : -1, pen = rr - d;
+        c++; fx += VX[i]; fy += VY[i];
+        // A particle pinned between a body and the floor cannot give way downward: it slips out sideways, so a
+        // sinker squeezes the last film of liquid from under it and comes to rest on the floor.
+        if (Y[i] + uy * pen * wp > H) { const sx = dx > 0 || (dx === 0 && this.jitter() < 0.5) ? 1 : -1; X[i] += sx * pen * wp; o.x -= sx * pen * wb; continue; }
+        X[i] += ux * pen * wp; Y[i] += uy * pen * wp; o.x -= ux * pen * wb; o.y -= uy * pen * wb;
+      }
+      // How wet the hull is (the share of a full ring of neighbours touching it) and how the liquid there moves,
+      // for the drag the next tick applies.
+      o.wet = Math.min(1, c * this.spacing / (TAU * rr)); o.fvx = c ? fx / c : 0; o.fvy = c ? fy / c : 0;
+    }
+    this.floatBounds();
+  },
+  /* ---------- floats: free discs that the liquid holds up, or not ---------- */
+  floatsNow: [], ghost: null,
+  /* The rest area of one particle on the starting lattice. */
+  get AREA() { return this.spacing * this.spacing * Math.sqrt(3) / 2; },
+  /* A float's mass in particles: its density against water, times the liquid it would displace whole. The liquid
+     keeps its particles a quarter spacing off the hull, so the disc it gives way to is r + ¼, and settled water
+     holds WATER_N particles per unit area at the default stiffness. */
+  floatMass(o) { const rr = o.r + 0.25; return o.rho * Math.PI * rr * rr * WATER_N / this.AREA; },
+  /* A float's colour by its density, and the band that holds the energy profile, for the renderers. */
+  toneOf(rho) { return floatTone(rho); },
+  heatBand: HEAT_BAND,
+  addFloat(x, y, r, rho) { const o = { x, y, r, id: ++this.postUid, rho, vx: 0, vy: 0, px: x, py: y }; this.obs.push(o); return o; },
+  /* Floats against the walls, the posts and each other; a post does not give, two floats share the push by mass. */
+  floatBounds() {
+    const W = this.Wu, H = this.Hu;
+    for (const o of this.obs) {
+      if (o.rho == null) continue;
+      const m = o.r + 0.1;
+      o.x = clamp(o.x, m, W - m); o.y = clamp(o.y, m, H - m);
+      for (const q of this.obs) {
+        if (q === o) continue;
+        const dx = o.x - q.x, dy = o.y - q.y, R = o.r + q.r + 0.1, d2 = dx * dx + dy * dy;
+        if (d2 >= R * R) continue;
+        const d = Math.sqrt(d2), ux = d > 1e-6 ? dx / d : 0, uy = d > 1e-6 ? dy / d : -1, pen = R - d;
+        if (q.rho == null) { o.x += ux * pen; o.y += uy * pen; continue; }
+        const a = this.floatMass(o), f = this.floatMass(q) / (a + this.floatMass(q));
+        o.x += ux * pen * f; o.y += uy * pen * f; q.x -= ux * pen * (1 - f); q.y -= uy * pen * (1 - f);
       }
     }
   },
@@ -263,7 +383,7 @@ export const fluid = {
     if (!P || !P.down) return;
     const tool = this.p.tool, U = this.U, T = this.TICK;
     const px = P.x / U, py = P.y / U, pvx = this.vel.vx * T / U, pvy = this.vel.vy * T / U;
-    if (tool === 'obstacle') return;
+    if (tool === 'obstacle' || tool === 'float') return;
     if (tool === 'pour') {
       if ((this.pourClock += 1) >= 2) {
         this.pourClock = 0;
@@ -315,10 +435,21 @@ export const fluid = {
       if (s2 > 0.36) { const k = 0.6 / Math.sqrt(s2); VX[i] *= k; VY[i] *= k; clamped++; }
       PX[i] = X[i]; PY[i] = Y[i]; X[i] += VX[i]; Y[i] += VY[i];
     }
+    for (const o of this.obs) {
+      if (o.rho == null) continue;
+      o.vx += gx; o.vy += gy;
+      // Drag: a float's motion through the liquid sheds its energy into waves and eddies. Without it a float set on
+      // the water dips well past its level, and a settled pool is stiff enough to hold it there.
+      if (o.wet) { const k = 1 - Math.exp(-FLOAT_DRAG * o.wet * this.TICK); o.vx += (o.fvx - o.vx) * k; o.vy += (o.fvy - o.vy) * k; }
+      const s2 = o.vx * o.vx + o.vy * o.vy;
+      if (s2 > 0.36) { const q = 0.6 / Math.sqrt(s2); o.vx *= q; o.vy *= q; }
+      o.px = o.x; o.py = o.y; o.x += o.vx; o.y += o.vy;
+    }
     this.clamped += clamped; this.ticks++;
     this.bounds();
     this.buildGrid();
-    const k = this.p.k, kn = this.p.kNear, r0 = this.rho0, RHO = this.rho;
+    const k = this.p.k, kn = this.p.kNear, r0 = this.rho0, RHO = this.rho, FL = this.floatsNow, G = this.ghost;
+    FL.length = 0; for (const o of this.obs) if (o.rho != null) FL.push(o);
     for (let i = 0; i < n; i++) {
       const c = cellOf[i], cx = c % cols, cy = (c / cols) | 0, x0 = Math.max(0, cx - 1), x1 = Math.min(cols - 1, cx + 1), y0 = Math.max(0, cy - 1), y1 = Math.min(rows - 1, cy + 1);
       let rho = 0, rhoN = 0;
@@ -331,6 +462,11 @@ export const fluid = {
           if (r2 >= 1) continue;
           const qq = 1 - Math.sqrt(r2); rho += qq * qq; rhoN += qq * qq * qq;
         }
+      }
+      // A float's hull counts as liquid, so the liquid wets it.
+      for (let f = 0; f < FL.length; f++) {
+        const o = FL[f], d = Math.hypot(xi - o.x, yi - o.y) - o.r - 0.25;
+        if (d < 1) { const q = Math.max(0, Math.round(d * GHOST_N)); rho += G.g[q]; rhoN += G.gn[q]; }
       }
       RHO[i] = rho;
       const P = k * (rho - r0), PN = kn * rhoN;
@@ -349,8 +485,10 @@ export const fluid = {
     }
     this.bounds();
     for (let i = 0; i < n; i++) { VX[i] = X[i] - PX[i]; VY[i] = Y[i] - PY[i]; }
+    for (const o of this.obs) if (o.rho != null) { o.vx = o.x - o.px; o.vy = o.y - o.py; }
   },
-  after() {
+  after(dt) {
+    if (dt > 0) this.energyMap(dt);
     if (this.t - this.lastSample >= 0.1) {
       this.lastSample = this.t;
       const s = this.U / this.TICK; let ke = 0, sum = 0, cnt = 0, peak = 0;
@@ -363,8 +501,102 @@ export const fluid = {
       if (this.ticks) { this.clampRate += (this.clamped / (Math.max(1, this.n) * this.ticks) - this.clampRate) * 0.4; this.clamped = 0; this.ticks = 0; }
     }
   },
+  /* ---------- the energy map: where the liquid's kinetic energy is, cell by cell ---------- */
+  heatW: 8, heatH: 6, heat: new Float32Array(48), heatNow: new Float32Array(48), heatWet: new Uint16Array(48), heatLevel: new Uint8Array(48), heatSort: new Float32Array(48), heatCol: new Uint8Array(8), heatAmt: 0, conc: NaN,
+  /* Each cell's kinetic energy per unit mass, ½v² summed over its particles in px²/s², smoothed over a fifth of a
+     second so the map shows where the energy is going rather than each tick's jostle. heatLevel holds what the
+     back of the tank shows, 0 to 255: the speed a cell full of liquid would need to hold that energy, against
+     HEAT_V. heatCol holds the profile along the tank, 0 to 255 a column: each column's share of all the energy, so an
+     even spread stands a quarter high and a surge stands tall over a few columns; heatAmt, 0 to 1, is how much energy
+     there is, which sets how brightly the profile glows. conc is the share of all the energy held by the busiest
+     tenth of the cells the liquid fills. */
+  energyMap(dt) {
+    const W = this.heatW, H = this.heatH, kx = W / this.Wu, ky = H / this.Hu, now = this.heatNow, wet = this.heatWet, E = this.heat, s = this.U / this.TICK;
+    now.fill(0); wet.fill(0);
+    for (let i = 0; i < this.n; i++) {
+      const c = clamp((this.y[i] * ky) | 0, 0, H - 1) * W + clamp((this.x[i] * kx) | 0, 0, W - 1);
+      now[c] += 0.5 * (this.vx[i] * this.vx[i] + this.vy[i] * this.vy[i]) * s * s; wet[c]++;
+    }
+    const a = 1 - Math.exp(-dt / 0.2);
+    let tot = 0, k = 0;
+    for (let c = 0; c < E.length; c++) { E[c] += (now[c] - E[c]) * a; if (wet[c]) { this.heatSort[k++] = E[c]; tot += E[c]; } }
+    // Spread over the cells next door for the picture, which keeps the total and loses the grid's blockiness.
+    const full = 1 / (this.AREA * kx * ky), v2 = HEAT_V * HEAT_V;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let e = 0, w = 0;
+      for (let j = Math.max(0, y - 1); j <= Math.min(H - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(W - 1, x + 1); i++) { const q = i === x && j === y ? 4 : i === x || j === y ? 2 : 1; e += E[j * W + i] * q; w += q; }
+      this.heatLevel[y * W + x] = Math.round(255 * (1 - Math.exp(-Math.sqrt(2 * e / w / full / v2))));
+    }
+    let all = 0; for (let c = 0; c < E.length; c++) all += E[c];
+    for (let x = 0; x < W; x++) { let e = 0; for (let y = 0; y < H; y++) e += E[y * W + x]; this.heatCol[x] = all > 0 ? Math.round(255 * (1 - Math.exp(-0.3 * W * e / all))) : 0; }
+    this.heatAmt = this.n ? 1 - Math.exp(-Math.sqrt(2 * all / this.n) / (0.25 * HEAT_V)) : 0;
+    // Under a mean speed of about 9 px/s (0.1 m/s) what is left is jostle, not a motion whose spread means anything.
+    if (k < 10 || tot / this.n < 40) { this.conc = NaN; return; }
+    const top = this.heatSort.subarray(0, k).sort(), m = Math.max(1, Math.round(k / 10));
+    let hi = 0; for (let i = k - m; i < k; i++) hi += top[i];
+    this.conc = hi / tot;
+  },
+  /* ---------- the slosh ---------- */
+  /* Start the slowest standing wave on purpose: the flow that mode has, along the tank and strongest mid-way. */
+  slosh() {
+    const L = this.Wu - 0.5;
+    for (let i = 0; i < this.n; i++) this.vx[i] += 0.022 * Math.sin(Math.PI * (this.x[i] - 0.25) / L);
+    announce('The tank is sloshing.');
+  },
+  /* ---------- Archimedes: how deep a float rides, against the weight of the liquid it displaces ---------- */
+  /* The liquid's surface either side of a float: the top of the water standing beside it, where its particle centres
+     stop (spray, thinner than half the rest density, does not count). */
+  waterAt(o) {
+    const X = this.x, Y = this.y, R = this.rho, r0 = this.rho0, rr = o.r + 0.25, out = [];
+    for (const side of [-1, 1]) {
+      const a = side < 0 ? o.x - rr - 1.8 : o.x + rr + 0.3, b = side < 0 ? o.x - rr - 0.3 : o.x + rr + 1.8;
+      if (a < 0.25 || b > this.Wu - 0.25) continue;
+      let top = Infinity, c = 0;
+      for (let i = 0; i < this.n; i++) if (X[i] >= a && X[i] <= b && R[i] > 0.5 * r0) { c++; if (Y[i] < top) top = Y[i]; }
+      if (c >= 4) out.push(top);
+    }
+    return out;
+  },
+  /* A float's share under the surface, measured, against Archimedes: it sinks until the liquid it pushes aside weighs
+     as much as it does, so the share under is its density against the water's, ρ / ρ_water. Both edges of the water
+     are where its particle centres stop: the top row of the pool, and r + ¼ off the hull, the disc its mass is
+     counted over (floatMass). */
+  archimedes(o) {
+    const sides = this.waterAt(o);
+    if (!sides.length) return null;
+    const surf = sides.reduce((v, y) => v + y, 0) / sides.length, r = o.r + 0.25;
+    const h = clamp(o.y + r - surf, 0, 2 * r), A = r * r * Math.acos((r - h) / r) - (r - h) * Math.sqrt(Math.max(0, 2 * r * h - h * h));
+    const floor = o.y + o.r >= this.Hu - 0.35;
+    return { sim: A / (Math.PI * r * r), theory: Math.min(1, o.rho), sunk: o.rho >= 1 || (floor && h >= 2 * r - 1e-6), floor, surf, speed: Math.hypot(o.vx, o.vy) * this.U / this.TICK };
+  },
   /* The post under a point, by index; -1 for none. reach is in particle spacings beyond its edge. */
   hitPost(p, reach = 0.3) { const ux = p.x / this.U, uy = p.y / this.U; return this.obs.findIndex(o => (o.x - ux) ** 2 + (o.y - uy) ** 2 < (o.r + reach) ** 2); },
+  /* The top of the water under a span of width 2r about x: the highest particle centre there, or null if the
+     liquid there is too thin to float on. */
+  surfaceUnder(x, r) {
+    const X = this.x, Y = this.y, R = this.rho, r0 = this.rho0;
+    let top = Infinity, c = 0;
+    for (let i = 0; i < this.n; i++) if (Math.abs(X[i] - x) < r && R[i] > 0.5 * r0) { c++; if (Y[i] < top) top = Y[i]; }
+    return c >= 4 ? top : null;
+  },
+  /* A float lighter than water is set on the surface under the click, its hull just touching the water, so it
+     settles from rest. Dropped from a height it would plunge under, and a settled pool is stiff enough to hold a
+     near-neutral float down. A sinker, or a float over dry floor, is let go where the click is. */
+  setFloat(x, y, r, rho) { return this.addFloat(x, this.floatSpot(x, y, r, rho), r, rho); },
+  /* Where setFloat puts a float's centre, in units down from the top; the placing previews draw it there. A float
+     that would land on a post or another float is set on top of it instead, to roll off: an overlap would be pushed
+     apart in one tick, and that push would fling both across the tank. */
+  floatSpot(x, y, r, rho) {
+    const top = rho < 1 ? this.surfaceUnder(x, r) : null;
+    let s = top == null ? y : top - r - 0.25;
+    for (let pass = 0; pass < 3; pass++) {
+      for (const o of this.obs) {
+        const R = r + o.r + 0.15, dx = x - o.x;
+        if (Math.abs(dx) < R && (s - o.y) ** 2 + dx * dx < R * R) s = Math.min(s, o.y - Math.sqrt(R * R - dx * dx));
+      }
+    }
+    return Math.max(r + 0.1, s);
+  },
   /* Posts are numbered, so the selection and the list follow a post through rebuilds, rewinds and saved states. */
   postUid: 0,
   addPost(x, y, r) { const o = { x, y, r, id: ++this.postUid }; this.obs.push(o); return o; },
@@ -378,13 +610,14 @@ export const fluid = {
   pointerDown(p) {
     // Any tool but Obstacle selects a post it lands on, for the Inspect pane, instead of acting on the liquid there.
     const post = this.hitPost(p);
-    if (this.p.tool !== 'obstacle' && post >= 0) { this.selId = this.obs[post].id; return; }
+    const placing = this.p.tool === 'obstacle' || this.p.tool === 'float';
+    if (!placing && post >= 0) { this.selId = this.obs[post].id; return; }
     this.vel.reset(p); this.ptr = { x: p.x, y: p.y, down: true }; this.pourClock = 2;
-    if (this.p.tool === 'obstacle') {
+    if (placing) {
       const hit = post, ux = p.x / this.U, uy = p.y / this.U;
       if (hit >= 0) { if (this.post() === this.obs[hit]) this.selId = null; this.obs.splice(hit, 1); }
-      else if (this.obs.length < 24) { this.addPost(ux, uy, this.nextPostR()); this.pendR = null; }
-      else announce('Obstacle limit reached (24).');
+      else if (this.obs.length < 24) { if (this.p.tool === 'float') this.setFloat(ux, uy, this.nextPostR(), this.p.floatRho); else this.addPost(ux, uy, this.nextPostR()); this.pendR = null; }
+      else announce('Limit reached: 24 posts and floats.');
     }
   },
   pointerMove(p, e, down) { if (this.ptr) { this.ptr.x = p.x; this.ptr.y = p.y; } if (down) this.vel.update(p); },
@@ -401,7 +634,12 @@ export const fluid = {
     { label: 'Touching', unit: () => 'particles', text: v => String(v) },
     { label: 'Flow', unit: () => unitOf(fluid, 'speed')[1], text: v => (Number.isFinite(v) ? sig(v * unitOf(fluid, 'speed')[0]) : '—') },
   ],
-  objects() { return this.obs.map((o, k) => { const f = this.postFlow(o); return { id: o.id, name: `Post ${k + 1}`, kind: 'Steel post', v: [o.r * this.U, f.touch, f.nf ? f.sp / f.nf : NaN] }; }); },
+  objects() {
+    let np = 0, nf = 0;
+    return this.obs.map(o => { const f = this.postFlow(o), fl = o.rho != null; return { id: o.id, name: fl ? `Float ${++nf}` : `Post ${++np}`, kind: fl ? `Float, ${o.rho.toFixed(2)}× water` : 'Steel post', v: [o.r * this.U, f.touch, f.nf ? f.sp / f.nf : NaN] }; });
+  },
+  /* A body's place among its own kind: Post 2, Float 1. */
+  bodyName(o) { const fl = o.rho != null, same = this.obs.filter(q => (q.rho != null) === fl); return [fl ? 'Float' : 'Post', same.indexOf(o) + 1, same.length]; },
   /* The liquid at a post this frame: the particles touching it and their density, and the speed of the flow round it. */
   postFlow(o) {
     const s = this.U / this.TICK, X = this.x, Y = this.y, near = (o.r + 0.45) ** 2, flow = (o.r + 1.5) ** 2;
@@ -414,18 +652,40 @@ export const fluid = {
     return { touch, dens, nf, sp };
   },
   inspectHint: 'Click a post with Select (Q), or with any tool except Obstacle, to inspect it here.',
-  cursorAt(p) { return this.p.tool !== 'obstacle' && this.hitPost(p) >= 0 ? 'pointer' : 'crosshair'; },
+  cursorAt(p) { return this.p.tool !== 'obstacle' && this.p.tool !== 'float' && this.hitPost(p) >= 0 ? 'pointer' : 'crosshair'; },
   /* Read-only figures of the selected post, measured from the particles around it this frame. */
   inspect() {
     const o = this.post(); if (!o) return null;
-    const U = this.U, { touch, dens, nf, sp } = this.postFlow(o), k = this.obs.indexOf(o) + 1;
-    return { id: `post-${o.id}`, kicker: `Post ${k} of ${this.obs.length}`, short: `Post ${k}`, focus: 'Liquid touching it', title: 'Steel post', color: '#56677c', rows: [
+    if (o.rho != null) return this.inspectFloat(o);
+    const U = this.U, { touch, dens, nf, sp } = this.postFlow(o), [, k, of] = this.bodyName(o);
+    return { id: `post-${o.id}`, kicker: `Post ${k} of ${of}`, short: `Post ${k}`, focus: 'Liquid touching it', title: 'Steel post', color: '#56677c', rows: [
       ['Centre', fmtPos(this, o.x * U, o.y * U), 'Across and down from the tank\'s top-left corner.'],
       ['Radius', fmtQ(this, 'len', o.r * U), 'The post\'s size, which is also how far it pushes liquid back.'],
       ['Liquid touching it', `${touch} particles`, 'Particles within half a particle spacing of its surface right now.'],
-      ['Density at its surface ρ / ρ₀', touch ? (dens / touch).toFixed(3) : '—', 'The mean density of the touching particles over the rest density. Above 1 the liquid is pressing on the post.'],
-      ['Flow speed around it', nf ? fmtQ(this, 'speed', sp / nf) : '—', 'The mean speed of the particles within about one and a half spacings of its surface.'],
+      ['Density at its surface ρ / ρ₀', touch ? (dens / touch).toFixed(3) : '—', 'Touching particles\' mean density over rest; above 1 they press on the post.'],
+      ['Flow speed around it', nf ? fmtQ(this, 'speed', sp / nf) : '—', 'Mean speed of the particles within 1.5 spacings of its surface.'],
     ], actions: [{ label: 'Remove this post', run: () => { this.obs = this.obs.filter(q => q !== o); this.selId = null; } }] };
+  },
+  /* A float: how deep it rides, measured from the water beside it, against what Archimedes says. */
+  inspectFloat(o) {
+    const U = this.U, [, k, of] = this.bodyName(o), a = this.archimedes(o), tone = floatTone(o.rho);
+    const ride = !a ? 'Out of the water' : a.sunk ? (a.floor ? 'Sunk to the floor' : 'Sinking') : `${(a.sim * 100).toFixed(0)} % under`;
+    return { id: `float-${o.id}`, kicker: `Float ${k} of ${of}`, short: `Float ${k}`, focus: 'Share submerged', title: o.rho < 1 ? 'Float' : 'Sinker', color: tone.css, rows: [
+      ['Centre', fmtPos(this, o.x * U, o.y * U), 'Across and down from the tank\'s top-left corner.'],
+      ['Radius', fmtQ(this, 'len', o.r * U), 'Its size; the liquid keeps a quarter spacing off its hull.'],
+      ['Density ρ / ρ_water', `${o.rho.toFixed(2)}×`, 'Below 1 it floats; above 1 it sinks.'],
+      ['Share submerged', ride, 'How much of it sits below the level of the water beside it, measured now.'],
+      ['Archimedes says', !a ? '—' : a.theory >= 1 ? 'Sinks' : `${(a.theory * 100).toFixed(0)} % under`, 'Its density over the water\'s: the share that displaces its own weight.'],
+      ['Speed', fmtQ(this, 'speed', Math.hypot(o.vx, o.vy) * U / this.TICK), 'Near zero once it has settled.'],
+    ], actions: [{ label: 'Remove this float', run: () => { this.obs = this.obs.filter(q => q !== o); this.selId = null; } }] };
+  },
+  /* The float the Math page checks: the selected one, or the floating one nearest half under. */
+  mathFloat() {
+    const sel = this.post();
+    if (sel && sel.rho != null) return sel;
+    let best = null, bd = Infinity;
+    for (const o of this.obs) if (o.rho != null && o.rho < 1) { const d = Math.abs(o.rho - 0.5); if (d < bd) { bd = d; best = o; } }
+    return best;
   },
   /* The director's areas of interest (js/shell/director.js), in stage pixels: the splash front, where the particles
      moving faster than twice the mean are (a breaking dam, a landing drop, two blobs meeting), and the fastest patch
@@ -459,6 +719,7 @@ export const fluid = {
     const back = g.createLinearGradient(0, 0, 0, h);
     back.addColorStop(0, '#0b1018'); back.addColorStop(1, '#0d1622');
     g.fillStyle = back; g.fillRect(2 * px, 2 * px, w - 4 * px, h - 4 * px);
+    if (this.p.energy) { this.drawHeat(g, w, h, 0.9); this.drawProfile(g, w, h); }
     if (this.p.surface && fluidGL.render(this, view.w, view.h, camXf(this))) {
       g.save(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); g.imageSmoothingEnabled = true;
       g.drawImage(fluidGL.canvas, 0, 0, view.w, view.h); g.restore(); this.renderer = 'gpu';
@@ -478,14 +739,46 @@ export const fluid = {
     }
     const sel = this.post();
     for (const o of this.obs) {
-      const X = o.x * U, Y = o.y * U, R = o.r * U;
-      drawSphere(g, X, Y, R, [70, 82, 98]);
-      g.strokeStyle = THEME.amber; g.globalAlpha = 0.7; g.lineWidth = 1.5 * px; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke(); g.globalAlpha = 1;
+      const X = o.x * U, Y = o.y * U, R = o.r * U, fl = o.rho != null, tone = fl ? floatTone(o.rho) : null;
+      drawSphere(g, X, Y, R, fl ? tone.rgb : [70, 82, 98]);
+      g.strokeStyle = fl ? tone.css : THEME.amber; g.globalAlpha = 0.7; g.lineWidth = 1.5 * px; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke(); g.globalAlpha = 1;
+      if (fl && R > 12 * px) {
+        // Each float carries its density, so which one floats and which sinks reads at a glance.
+        g.font = `600 ${Math.round(Math.min(R * 0.62, 15 * px))}px ${THEME.mono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = o.rho > 0.7 ? 'rgba(255,248,236,0.92)' : 'rgba(40,28,16,0.88)'; g.fillText(o.rho.toFixed(2), X, Y);
+      }
+      g.strokeStyle = fl ? tone.css : THEME.amber;
       if (o === sel) { g.setLineDash([4 * px, 3 * px]); g.lineWidth = 1.6 * px; g.beginPath(); g.arc(X, Y, R + 6 * px, 0, TAU); g.stroke(); g.setLineDash([]); }
     }
-    const hv = this.hover, tool = this.p.tool;
-    if (hv && tool !== 'obstacle') brushRing(g, hv, tool === 'pour' ? 0.6 * U : tool === 'drain' ? 2 * U : 3.2 * U, tool === 'drain' ? THEME.crit : THEME.text);
-    if (hv && tool === 'obstacle') brushRing(g, hv, this.nextPostR() * U, THEME.amber);
+    const hv = this.hover, tool = this.p.tool, placing = tool === 'obstacle' || tool === 'float';
+    if (hv && !placing) brushRing(g, hv, tool === 'pour' ? 0.6 * U : tool === 'drain' ? 2 * U : 3.2 * U, tool === 'drain' ? THEME.crit : THEME.text);
+    if (hv && placing) {
+      const R = this.nextPostR(), spot = tool === 'float' && this.hitPost(hv) < 0 ? { x: hv.x, y: this.floatSpot(hv.x / U, hv.y / U, R, this.p.floatRho) * U } : hv;
+      brushRing(g, spot, R * U, tool === 'float' ? floatTone(this.p.floatRho).css : THEME.amber);
+    }
+  },
+  /* The energy map in 2D: one pixel a cell on a small canvas, smoothed up to the tank and laid behind the liquid. */
+  heatCv: null,
+  /* The energy profile in 2D: a glowing bar a column across the top of the tank, as on the 3D tank's back panel. */
+  drawProfile(g, w, h) {
+    const W = this.heatW, cw = w / W, top = h * (1 - HEAT_BAND[1]), base = h * (1 - HEAT_BAND[0]), px = 1 / camOf(this).z;
+    const grad = g.createLinearGradient(0, base, 0, top), rgb = RAMP_HEAT.rgb;
+    for (let k = 0; k <= 4; k++) { const i = Math.round(92 + 163 * k / 4) * 3; grad.addColorStop(k / 4, `rgb(${rgb[i]},${rgb[i + 1]},${rgb[i + 2]})`); }
+    g.save(); g.globalAlpha = 0.75 * this.heatAmt; g.fillStyle = grad;
+    for (let x = 0; x < W; x++) { const v = this.heatCol[x] / 255 * (base - top); if (v > 0.5 * px) g.fillRect(x * cw + cw * 0.14, base - v, cw * 0.72, v); }
+    g.globalAlpha = 0.35; g.fillStyle = THEME.cyan; g.fillRect(0, base, w, px);
+    g.restore();
+  },
+  drawHeat(g, w, h, alpha) {
+    const W = this.heatW, H = this.heatH;
+    if (!this.heatCv || this.heatCv.width !== W || this.heatCv.height !== H) { this.heatCv = document.createElement('canvas'); this.heatCv.width = W; this.heatCv.height = H; this.heatImg = null; }
+    const cx = this.heatCv.getContext('2d'), img = this.heatImg || (this.heatImg = cx.createImageData(W, H)), d = img.data, rgb = RAMP_HEAT.rgb;
+    for (let c = 0; c < W * H; c++) {
+      const t = heatTone(this.heatLevel[c]), o = c * 4;
+      d[o] = rgb[t.i * 3]; d[o + 1] = rgb[t.i * 3 + 1]; d[o + 2] = rgb[t.i * 3 + 2]; d[o + 3] = Math.round(255 * t.a * alpha);
+    }
+    cx.putImageData(img, 0, 0);
+    g.save(); g.imageSmoothingEnabled = true; g.drawImage(this.heatCv, 0, 0, w, h); g.restore();
   },
   /* Screen overlay in 3D: each tool's reach, drawn where it acts, on the tank's mid-plane.
      A post is previewed at both its ends; red marks the post a click would remove. */
@@ -513,10 +806,11 @@ export const fluid = {
       g.stroke();
     };
     g.save(); g.lineWidth = 1.5; g.lineCap = 'round';
-    if (tool === 'obstacle') {
+    if (tool === 'obstacle' || tool === 'float') {
       const hit = this.obs.find(o => (o.x - hv.x / U) ** 2 + (o.y - hv.y / U) ** 2 < (o.r + 0.3) ** 2);
-      const x = hit ? hit.x * U : hv.x, y = hit ? hit.y * U : hv.y, r = (hit ? hit.r : this.nextPostR()) * U;
-      g.strokeStyle = hit ? THEME.crit : THEME.amber; g.globalAlpha = 0.85;
+      const R = this.nextPostR(), r = (hit ? hit.r : R) * U, x = hit ? hit.x * U : hv.x;
+      const y = hit ? hit.y * U : tool === 'float' ? this.floatSpot(hv.x / U, hv.y / U, R, this.p.floatRho) * U : hv.y;
+      g.strokeStyle = hit ? THEME.crit : tool === 'float' ? floatTone(this.p.floatRho).css : THEME.amber; g.globalAlpha = 0.85;
       if (!hit) g.setLineDash([5, 5]);
       ring(x, y, r, d);
       g.globalAlpha = 0.45; ring(x, y, r, -d);
@@ -566,7 +860,9 @@ export const fluid = {
       ['Peak compression', pk.toFixed(2) + '×', pk < 1.5 ? 'ok' : pk < 2.2 ? 'warn' : 'crit'],
       ['Fastest particle speed', fmtQ(this, 'speed', Math.sqrt(vmax) * this.U / this.TICK)],
       ['Speed-capped particles', pct(this.clampRate), this.clampRate < 0.002 ? 'ok' : this.clampRate < 0.02 ? 'warn' : 'crit'],
-      ['Obstacles', String(this.obs.length)],
+      ['Energy in the busiest tenth', Number.isFinite(this.conc) ? pct(this.conc) : 'At rest'],
+      ['Obstacles', String(this.obs.filter(o => o.rho == null).length)],
+      ['Floats', String(this.obs.filter(o => o.rho != null).length)],
     ];
   },
   diagnose() {
@@ -660,6 +956,25 @@ export const fluid = {
       vars: L => [['σ', L.p.visc.toFixed(2), 'Linear viscosity: how strongly approaching neighbours lose relative speed.'], ['Δt', `${(L.TICK * 1000).toFixed(2)} ms`, 'One solver tick.']],
       check: L => ({ text: L.p.visc > 0.3 ? 'High σ: ripples die within a few sloshes, like syrup.' : L.p.visc > 0 ? 'Some σ: splashes settle while the liquid still flows freely.' : 'σ = 0: only the near-pressure damps motion, so the liquid sloshes for a long time.' }),
     },
+    buoyancy: {
+      params: [['floatRho', 'ρ new']],
+      vars: L => { const o = L.mathFloat(), a = o && L.archimedes(o); return [['ρ / ρ_w', o ? o.rho.toFixed(2) : '—', 'Density over water\'s, of the selected float or the one nearest half under.'], ['under', a ? `${(a.sim * 100).toFixed(0)} %` : '—', 'Its share below the level of the water beside it, measured now.'], ['m', o ? `${L.floatMass(o).toFixed(0)} particles` : '—', 'Its mass, counted in particles of liquid.']]; },
+      /* The share under is the float's density over the water's. A small or light float rides a little high: the
+         liquid has some surface tension, and a settled pool is slightly stiff. */
+      check: L => {
+        const o = L.mathFloat();
+        if (!o) return { text: 'Set a float lighter than water on the pool with the Float tool, or load the Floats scene.' };
+        const a = L.archimedes(o);
+        if (!a) return { text: 'The checked float is out of the water.' };
+        if (a.speed > 25) return { text: 'Waiting for the float to settle…' };
+        return { what: 'Share of the float under the surface', theory: a.theory, sim: a.sim, fmt: v => `${(v * 100).toFixed(1)} %`, tol: 0.12 };
+      },
+    },
+    energy: {
+      vars: L => [['busiest tenth', Number.isFinite(L.conc) ? pct(L.conc) : 'at rest', 'Share of the kinetic energy in the busiest tenth of the cells the liquid fills.'], ['KE / m', L.series.n ? fmtQ(L, 'spec', L.series.last()) : '—', 'Mean kinetic energy per particle per unit mass, ½v².']],
+      check: L => (!Number.isFinite(L.conc) ? { text: 'The liquid is at rest: no energy to map. Stir it, or Start a slosh.' }
+        : { text: L.conc > 0.35 ? `The energy is packed together: ${pct(L.conc)} of it in a tenth of the liquid, a surge or splash still carrying it.` : L.conc >= 0.3 ? `The energy is spreading out: the busiest tenth holds ${pct(L.conc)} of it.` : `The energy is spread through the liquid: the busiest tenth holds only ${pct(L.conc)}, against the 10 % of a perfectly even spread.`, state: 'ok' }),
+    },
     velocity: {
       vars: L => { let vmax = 0; for (let i = 0; i < L.n; i++) vmax = Math.max(vmax, L.vx[i] ** 2 + L.vy[i] ** 2); return [['v max', fmtQ(L, 'speed', Math.sqrt(vmax) * L.U / L.TICK), 'The fastest particle now.'], ['capped', `${(L.clampRate * 100).toFixed(2)} %`, 'Particles that hit the per-tick speed cap.']]; },
       check: L => ({ what: 'Particles at the speed cap', theory: 0, sim: L.clampRate, fmt: v => `${(v * 100).toFixed(2)} %`, text: L.clampRate < 0.002 ? `Only ${(L.clampRate * 100).toFixed(2)} % of particles touch the cap: velocities are the liquid's own.` : `${(L.clampRate * 100).toFixed(2)} % of particles hit the cap: the motion is faster than a tick can follow.`, state: L.clampRate < 0.002 ? 'ok' : L.clampRate < 0.02 ? 'warn' : 'crit' }),
@@ -677,6 +992,10 @@ export const fluid = {
     <div class="f" data-live="visc" data-tex="\\mathbf I = \\Delta t\\,(1 - q)\\,(\\sigma u + \\beta u^2)\\,\\hat{\\mathbf r}_{ij}"></div>
     <p>Velocities come back from positions, capped at 0.6 h per tick so one bad step cannot explode. Method of <cite>Clavet, Beaudoin &amp; Poulin (2005)</cite>.</p>
     <div class="f" data-live="velocity" data-tex="\\mathbf v = \\frac{\\mathbf x - \\mathbf x_{\\text{prev}}}{\\Delta t}"></div>
+    <p>A float is a free disc. Where it and a particle overlap they are pushed apart in inverse proportion to their masses, so the liquid's pressure lifts the float exactly as hard as the float presses on the liquid. Drag brings it to the speed of the liquid round it, so it settles rather than bobbing. It settles where the liquid it pushes aside weighs as much as it does, which is Archimedes' principle; the panel compares the share under the surface with that weight. A settled pool is slightly stiff and has some surface tension, so a float can stop a few hundredths off its level, most often high, and a small or very light one further:</p>
+    <div class="f" data-live="buoyancy" data-tex="\\frac{A_{\\text{under}}}{A} = \\frac{m}{\\rho_{\\text{w}} A} = \\frac{\\rho}{\\rho_{\\text{w}}}"></div>
+    <p>The energy map on the back of the tank shows each cell's kinetic energy, ½ρv² per unit area, smoothed over a fifth of a second. A surge packs the energy into a small part of the liquid; as it breaks and sloshes, the energy spreads, and viscosity turns it into heat. The panel follows the share the busiest tenth of the liquid holds:</p>
+    <div class="f" data-live="energy" data-tex="e = \\tfrac12 \\rho\\, v^2"></div>
     <p>The water surface is drawn on the GPU. Each particle adds a smooth bump to a density field, the liquid is wherever that sum crosses a threshold, and the field’s slope and depth give the highlights and colour.</p>`,
 };
 
@@ -704,7 +1023,7 @@ Object.assign(fluid, genericState, {
     this.series.truncateAfter(this.t); this.lastSample = this.t;
     return true;
   },
-  dataColumns: ['t_s', 'particles', 'mean_density_ratio', 'peak_compression', 'ke_per_particle', 'speed_capped_fraction', 'fastest_px_s', 'obstacles'],
+  dataColumns: ['t_s', 'particles', 'mean_density_ratio', 'peak_compression', 'ke_per_particle', 'speed_capped_fraction', 'fastest_px_s', 'obstacles', 'floats', 'energy_top_tenth'],
   /* What each recorded column means, for a dataset's README and data package: [unit, meaning, SI unit, factor to it]. */
   dataInfo: {
     t_s: ['s', 'Simulated time on the lab clock.', 's', 1],
@@ -715,6 +1034,8 @@ Object.assign(fluid, genericState, {
     speed_capped_fraction: ['1', 'Share of particles held at the solver\'s speed limit, a sign the run is pushed too hard.'],
     fastest_px_s: ['px/s', 'Speed of the fastest particle.', 'm/s', PX_M],
     obstacles: ['count', 'Posts in the tank.'],
+    floats: ['count', 'Floats in the tank, free discs the liquid holds up or lets sink.'],
+    energy_top_tenth: ['1', 'Share of the kinetic energy held by the busiest tenth of the cells the liquid fills: near 1 when a surge carries it, near 0.1 when it is spread evenly. Empty when the liquid is at rest.'],
     particle_id: ['id', 'The particle\'s number: unique in this run, never reused.'],
     x: ['px', 'Position, x.', 'm', PX_M],
     y: ['px', 'Position, y (downward).', 'm', PX_M],
@@ -728,8 +1049,9 @@ Object.assign(fluid, genericState, {
     const U = this.U;
     return {
       facts: [['Tank', `${(this.Wu * U).toFixed(0)} × ${(this.Hu * U).toFixed(0)} px (${(this.Wu * U * PX_M).toFixed(2)} × ${(this.Hu * U * PX_M).toFixed(2)} m)`], ['Particles', this.n],
-        ['Particle spacing at rest', `${(this.spacing * U).toFixed(1)} px`], ['Gravity', this.p.gravity ? `${this.p.gravity} px/s², ${this.p.tilt}° from straight down` : 'off'], ['Posts', this.obs.length]],
-      tables: [{ title: 'Posts at the start', note: 'Round posts the liquid flows round, as the Obstacle tool placed them.', head: ['Post', 'x (px)', 'y (px)', 'Radius (px)'], rows: this.obs.map((o, k) => [k + 1, o.x * U, o.y * U, o.r * U]) }],
+        ['Particle spacing at rest', `${(this.spacing * U).toFixed(1)} px`], ['Gravity', this.p.gravity ? `${this.p.gravity} px/s², ${this.p.tilt}° from straight down` : 'off'], ['Posts', this.obs.filter(o => o.rho == null).length], ['Floats', this.obs.filter(o => o.rho != null).length]],
+      tables: [{ title: 'Posts at the start', note: 'Round posts the liquid flows round, as the Obstacle tool placed them.', head: ['Post', 'x (px)', 'y (px)', 'Radius (px)'], rows: this.obs.filter(o => o.rho == null).map((o, k) => [k + 1, o.x * U, o.y * U, o.r * U]) },
+        { title: 'Floats at the start', note: 'Free discs, by their density against water: under 1 they float.', head: ['Float', 'x (px)', 'y (px)', 'Radius (px)', 'Density (× water)'], rows: this.obs.filter(o => o.rho != null).map((o, k) => [k + 1, o.x * U, o.y * U, o.r * U, o.rho]) }],
     };
   },
   trackLabel: 'Particle tracks',
@@ -742,6 +1064,7 @@ Object.assign(fluid, genericState, {
     let vmax = 0, ke = 0;
     const s = this.U / this.TICK;
     for (let i = 0; i < this.n; i++) { const s2 = this.vx[i] ** 2 + this.vy[i] ** 2; ke += s2; if (s2 > vmax) vmax = s2; }
-    return [this.t, this.n, this.mean, this.peak, this.n ? 0.5 * ke * s * s / this.n : 0, this.clampRate, Math.sqrt(vmax) * s, this.obs.length];
+    const fl = this.obs.filter(o => o.rho != null).length;
+    return [this.t, this.n, this.mean, this.peak, this.n ? 0.5 * ke * s * s / this.n : 0, this.clampRate, Math.sqrt(vmax) * s, this.obs.length - fl, fl, Number.isFinite(this.conc) ? this.conc : ''];
   },
 });

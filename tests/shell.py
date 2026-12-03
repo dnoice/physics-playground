@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Shell Regression Test (digiSpace Edition - v2.22)
+    - Title: Shell Regression Test (digiSpace Edition - v2.23)
     - File Name: shell.py
     - Relative Path: tests/shell.py
     - Artifact Type: test
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,8 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fluid's
+      quick actions gain Start a slosh, after Splash upward.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       check that a dial's note carries a tooltip only while cut off takes the
       first lab showing a cut note beside a whole one. It read Gravity's
@@ -419,7 +421,7 @@ with sync_playwright() as p:
     ok("fluid_reset_starts_clean", pg.evaluate(OBSTACLES) == "[]", pg.evaluate(OBSTACLES))
     # Quick actions act on the run now, so they come first, above every section.
     quick = pg.evaluate("(() => { const f = document.querySelector('#params-body .params').firstElementChild; return f.classList.contains('quick') ? [...f.querySelectorAll('button')].map(b => b.textContent) : null; })()")
-    ok("quick_actions_first", quick == ["Level the tank", "Splash upward", "Remove obstacles"], quick)
+    ok("quick_actions_first", quick == ["Level the tank", "Splash upward", "Start a slosh", "Remove obstacles"], quick)
     pg.context.close()
 
     # ---- Control sections: in the lab's order after the quick actions, one restart note, a Reset that appears

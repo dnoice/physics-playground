@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.22)
+    - Title: Physics Check (digiSpace Edition - v2.23)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: the Floats scene's floats
+      ride in density order within a tenth of Archimedes and its stone reaches
+      the floor; a float set by the Float tool from high above lands on the
+      water and settles three-quarters under; a settled pool reads at rest; a
+      slosh wakes the whole pool; a breaking dam packs its energy, then
+      spreads it.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: a sealed divider holds the two
       gases apart, even at fourteen times their speed; the demon sorts the
@@ -223,6 +230,35 @@ with sync_playwright() as p:
     ok("zerog_forms_a_disc", 0.8 < r["maxRadius_units"] / r["expected_disc_R"] < 1.7, (round(r["maxRadius_units"], 2), round(r["expected_disc_R"], 2)))
     ok("zerog_not_compressed", r["peak"] < 1.5, round(r["peak"], 3))
     ok("zerog_mean_density", 0.7 < r["mean"] < 1.2, round(r["mean"], 3))
+    # Floats ride at their Archimedes share, the density over the water's; the stone sinks to the floor; and once the
+    # pool has settled, the energy map has nothing to show.
+    run("floats", "fluid", "floats", 8)
+    r = pg.evaluate("""() => { const f = PhysicsPlayground.labs.fluid; return { floats: f.obs.filter(o => o.rho != null).map(o => { const a = f.archimedes(o);
+      return { rho: o.rho, sim: a && a.sim, theory: a && a.theory, sunk: a && a.sunk, floor: a && a.floor }; }), conc: f.conc, amt: f.heatAmt } }""")
+    # A settled pool is slightly stiff and has some surface tension, so a float can stop up to a tenth off its level,
+    # most often high; but the denser a float, the deeper it always rides.
+    light = sorted((x["rho"], round(x["sim"], 3)) for x in r["floats"] if x["rho"] < 1)
+    ok("floats_ride_by_archimedes", len(light) == 3 and all(abs(s - rho) < 0.1 for rho, s in light) and light[0][1] < light[1][1] < light[2][1], light)
+    ok("floats_stone_sinks", any(x["rho"] > 1 and x["sunk"] and x["floor"] for x in r["floats"]), [(x["rho"], x["sunk"], x["floor"]) for x in r["floats"] if x["rho"] > 1])
+    ok("floats_settled_pool_is_quiet", (r["conc"] is None or math.isnan(r["conc"])) and r["amt"] < 0.15, (r["conc"], round(r["amt"], 3)))
+    # A float set with the Float tool lands on the water under the click, however high the click, and settles
+    # three-quarters under at three-quarters the water's density.
+    r = pg.evaluate("""() => { const f = PhysicsPlayground.labs.fluid, h = f.dt(); f.obs = f.obs.filter(o => o.rho > 1);
+      f.p.tool = 'float'; f.p.floatRho = 0.75; f.p.floatR = 2.4; f.pointerDown({ x: f.Wu * 0.35 * f.U, y: 2 * f.U }); f.ptr = null; f.p.tool = 'stir';
+      const o = f.obs[f.obs.length - 1], y0 = o.y; for (let i = 0; i < 8 / h; i++) { f.step(h); f.t += h; f.after(h); }
+      const a = f.archimedes(o); return { y0, r: o.r, top: f.surfaceUnder(o.x, o.r), sim: a && a.sim, sunk: a && a.sunk } }""")
+    ok("float_tool_sets_on_the_water", r["y0"] > 2 + r["r"], round(r["y0"], 2))
+    ok("float_tool_float_settles", r["sim"] is not None and not r["sunk"] and abs(r["sim"] - 0.75) < 0.06, r["sim"] and round(r["sim"], 3))
+    # A slosh wakes the whole pool, so the energy is spread wide, not packed.
+    r = pg.evaluate("""() => { const f = PhysicsPlayground.labs.fluid, h = f.dt(); f.slosh(); let amt = 0, conc = 0;
+      for (let i = 0; i < 240; i++) { f.step(h); f.t += h; f.after(h); amt = Math.max(amt, f.heatAmt); conc = Math.max(conc, f.conc || 0); } return { amt, conc } }""")
+    ok("slosh_wakes_the_pool", r["amt"] > 0.3 and 0 < r["conc"] < 0.35, (round(r["amt"], 3), round(r["conc"], 3)))
+    # A breaking dam packs its energy into the surge, and it spreads as the surge breaks.
+    pg.evaluate(RUN, ["fluid", "dam", 0, None])
+    r = pg.evaluate("""() => { const f = PhysicsPlayground.labs.fluid, h = f.dt(); let packed = 0, spread = 1;
+      for (let i = 0; i < 4 / h; i++) { f.step(h); f.t += h; f.after(h); if (Number.isFinite(f.conc)) { if (f.t < 1.5) packed = Math.max(packed, f.conc); else spread = Math.min(spread, f.conc); } }
+      return { packed, spread } }""")
+    ok("dam_energy_packed_then_spread", r["packed"] >= 0.35 and r["spread"] < 0.3, (round(r["packed"], 3), round(r["spread"], 3)))
 
     # ---- cloth
     run("flag", "cloth", "flag", 10)

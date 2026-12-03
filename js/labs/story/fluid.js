@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Fluid Narrator (digiSpace Edition - v2.19)
+    - Title: Fluid Narrator (digiSpace Edition - v2.23)
     - File Name: fluid.js
     - Relative Path: js/labs/story/fluid.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.23.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: each float at rest beside
+      Archimedes, a sinker reaching the floor, and a surge's energy spreading
+      through the liquid.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a post by its
       number, through the lab's select().
@@ -32,6 +36,10 @@
     - Squashing at depth, settling, a falling drop's impact speed and the
       spray it throws, two surges meeting, zero-g blobs merging and
       rounding, the pile-up in front of a post and the wake behind it.
+    - Each float once at rest: its share under the surface beside
+      Archimedes, or, for a sinker, the floor taking the rest of its weight.
+    - The energy spreading: the busiest tenth's share at the surge against
+      now, as the profile on the back of the tank flattens.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -54,7 +62,8 @@ const pxs = (L, v) => v * L.U / L.TICK;
 /* At the start, which particles belong to which body of liquid: they were filled in order, so one uid splits them. */
 function start(L, t) {
   S = { t0: t, t, split: Infinity, h0: 0, x0: 0, front: NaN, fT: NaN, fX: NaN, vFront: NaN, surged: false, hit: NaN, runup: 0, vHit: NaN, ran: false,
-    keMax: 0, settled: false, impact: false, spray: 0, sprayT: NaN, met: NaN, jet: 0, merged: false, round: false, posts: new Set(), squash: false, cy0: NaN, v0: 0, vPre: 0, hPre: 0, vMeet: 0 };
+    keMax: 0, settled: false, impact: false, spray: 0, sprayT: NaN, met: NaN, jet: 0, merged: false, round: false, posts: new Set(), squash: false, cy0: NaN, v0: 0, vPre: 0, hPre: 0, vMeet: 0,
+    floats: new Map(), concMax: 0, spread: false };
   const mid = L.Wu / 2, n = L.n, X = L.x, Y = L.y, Hu = L.Hu;
   if (L.presetId === 'drop') {
     let top = Infinity; for (let i = 0; i < n; i++) if (Y[i] > Hu * 0.5) top = Math.min(top, Y[i]);
@@ -176,7 +185,7 @@ export const fluidStory = {
     if (L.obs.length && g > 0) {
       for (let k = 0; k < L.obs.length; k++) {
         const o = L.obs[k], key = `${o.x.toFixed(2)}|${o.y.toFixed(2)}`;
-        if (S.posts.has(key)) continue;
+        if (o.rho != null || S.posts.has(key)) continue;
         let fx = 0, fy = 0, c = 0, sp = 0;
         const R2 = (o.r + 1.6) ** 2;
         for (let i = 0; i < n; i++) { const dx = X[i] - o.x, dy = Y[i] - o.y; if (dx * dx + dy * dy < R2) { fx += VX[i]; fy += VY[i]; sp += Math.hypot(VX[i], VY[i]); c++; } }
@@ -196,7 +205,38 @@ export const fluidStory = {
       }
     }
 
-    // 6. Settling: the sloshing dies away as viscosity turns it into heat.
+    // 6. Floats: each one, once it has come to rest, set beside Archimedes; a sinker, once it reaches the floor.
+    if (g > 0) for (const o of L.obs) {
+      if (o.rho == null) continue;
+      const f = S.floats.get(o.id) || { still: NaN, said: false };
+      S.floats.set(o.id, f);
+      if (f.said) continue;
+      const a = L.archimedes(o), [, k] = L.bodyName(o), show = { label: 'Select the float', can: () => L.obs.includes(o), run() { L.select(o.id); } };
+      if (!a || a.speed > 15) { f.still = NaN; continue; }
+      if (!Number.isFinite(f.still)) f.still = t;
+      if (t - f.still < 1) continue;
+      f.said = true;
+      if (a.sunk) {
+        N.add({ kind: 'sink', key: `float-${o.id}`, group: 'floats', show, title: `Float ${k} sinks to the floor`,
+          body: `At <b>${o.rho.toFixed(2)}×</b> the density of water it weighs more than the liquid it pushes aside, so the buoyant force, the weight of that liquid, cannot hold it up. It rests on the floor, which carries the difference: its weight less ${pc(1 / o.rho)} of it, the share the water still bears.` });
+        continue;
+      }
+      const off = a.sim - a.theory;
+      N.add({ kind: 'float', key: `float-${o.id}`, group: 'floats', show, title: `Float ${k} floats ${(a.sim * 100).toFixed(0)} % under`,
+        body: `At <b>${o.rho.toFixed(2)}×</b> the density of water it sank until the liquid it pushes aside weighed as much as it does: Archimedes' principle puts <b>${(a.theory * 100).toFixed(0)} %</b> of it under the surface, and it rides at <b>${(a.sim * 100).toFixed(0)} %</b>.${off < -0.03 ? ' It sits a little high: the liquid has some surface tension, and a settled pool is slightly stiff, so both help hold up a light float.' : off > 0.03 ? ' It sits a little low: it dipped past its level as it landed, and a settled pool is slightly stiff, so the liquid holds it there.' : ''}` });
+    }
+
+    // 7. The energy spreading: a surge packs it into a few cells; breaking and sloshing spread it through the tank.
+    if (Number.isFinite(L.conc)) {
+      if (L.conc > S.concMax) S.concMax = L.conc;
+      if (!S.spread && S.concMax > 0.35 && L.conc < 0.3 && t - S.t0 > 1.5) {
+        S.spread = true;
+        N.add({ kind: 'spread', key: 'spread', title: 'The energy spreads out',
+          body: `At its most packed, the busiest tenth of the liquid held <b>${pc(S.concMax)}</b> of its kinetic energy: a surge carrying it. Now it holds <b>${pc(L.conc)}</b>, on its way to the 10 % an even spread would give. Breaking and sloshing hand the motion from the front to the rest of the liquid, and viscosity then turns it into heat. Watch the energy profile across the back of the tank flatten and fade.` });
+      }
+    }
+
+    // 8. Settling: the sloshing dies away as viscosity turns it into heat.
     let ke = 0; for (let i = 0; i < n; i++) ke += VX[i] * VX[i] + VY[i] * VY[i];
     ke = pxs(L, Math.sqrt(ke / n));
     if (ke > S.keMax) S.keMax = ke;

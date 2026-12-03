@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.22)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.23)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: the release badge at 2.23.0;
+      Floats among Fluid's scenes and a section on the Float tool, Archimedes,
+      the energy map, Start a slosh and the two experiments; the 3D, narrator
+      and dataset rows name the floats and the energy.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a better-looking well and a more involved Collisions
       lab: the release badge at 2.22.0; Dents and the star's cradle in the
@@ -183,8 +188,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.22.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.22.0">
+    <img src="https://img.shields.io/badge/release-v2.23.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.23.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -330,7 +335,7 @@ pictured below; each image is a 3D capture from the playground.
 | --- | --- | --- | --- |
 | 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Gravity well, Empty sky |
 | 2 | Collisions | Hard discs with restitution and contact friction, and a divider with a gap or Maxwell's demon | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
-| 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision |
+| 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface, floats that ride by Archimedes, and a map of where the energy is | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision, Floats |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source |
 | 5 | Chaos | Double pendulums and their phase map | Sensitive start, Near inverted, Small swing, Normal mode |
 | 6 | Cloth | Verlet cloth that stretches, tears and can be cut | Curtain, Hammock, Flag in wind, Fragile net |
@@ -379,6 +384,44 @@ hard-disc prediction λ = 1/(2√2 n σ g(σ)).
 Two experiments go with the divider: **Let heat flow until the sides
 agree** in Two temperatures, and **Sort the gas with a demon**, which runs
 until the right side is half as hot again as the left.
+
+### Fluid: floats and the energy map
+
+**Float** (K) is a tool in Fluid's dock. A click sets a free disc on the
+water under the pointer, at the density and radius set under **New posts
+and floats**, from 0.2 to 2 times water's density. The ring under the
+pointer shows where it will land. A float that
+would land on a post or another float is set on top of it, to roll off.
+
+- **Archimedes.** A float lighter than water sinks until the liquid it
+  pushes aside weighs as much as it does, so the share of it under the
+  surface is its density against water's. Inspect sets the share measured
+  beside the share Archimedes gives, and the Math page checks it. A float
+  heavier than water sinks to the floor.
+- **How it is coupled.** Where a float and a particle overlap they are
+  pushed apart in inverse proportion to their masses, so the liquid lifts
+  the float exactly as hard as the float presses on it. Drag brings a
+  float to the speed of the liquid round it, so it settles rather than
+  bobbing.
+- **What to expect.** A settled pool is slightly stiff, and the liquid has
+  some surface tension. So a float can stop a few hundredths off its level,
+  most often high, and a small or very light one further.
+- **Floats**, a new scene, sets four of them on a deeper pool: 0.25, 0.5
+  and 0.75 times water's density, and a stone at 1.6.
+
+**Energy map**, under Display and on by default, shows where the liquid's
+motion is. Each cell's kinetic energy, ½v², glows behind the liquid, and a
+row of bars across the top of the tank gives each column's share of the
+whole. On the 3D tank both are drawn on the back panel and seen through
+the water. A breaking dam packs its energy into the surge; as the surge
+breaks and sloshes, the energy spreads out and viscosity turns it into
+heat. The readout **Energy in the busiest tenth** follows that: the share
+of the energy held by the busiest tenth of the liquid, against the 10 % of
+an even spread.
+
+**Start a slosh**, a quick action, sets the whole pool sloshing in its
+first mode. Two experiments go with these: **Float one three-quarters
+under** in Floats, and **Watch the energy spread** in Dam break.
 
 ## Our Solar System
 
@@ -598,7 +641,7 @@ load, the workspace stays in 2D and says why.
 | --- | --- |
 | Gravity | Open space: a nebula, plasma stars, and worlds that vary within their planet class: rocky terrestrials and super-Earths, ocean worlds, calm hazy sub-Neptunes and ice giants, banded gas giants in several hues, some ringed, some stormy; each dressed by its climate, from glowing lava and pale hothouse skies to oceans, ice caps, snowballs and eyeball worlds locked to their stars |
 | Collisions | A slate air table in walnut and brass, which tilts when gravity is on |
-| Fluid | A glass aquarium of real-looking liquid, with refraction and caustics |
+| Fluid | A glass aquarium of real-looking liquid, with refraction and caustics; floats are wooden logs, and the back panel maps the liquid's energy |
 | Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes |
 | Chaos | A slate dial in a brass bezel; the phase screen beside it, or beside a glass torus |
 | Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail |
@@ -881,7 +924,7 @@ a capture or a warning, is also announced to screen readers.
 | --- | --- |
 | Gravity | Each throw or drop and the orbit it starts, measured against the escape speed; a giant pulling the barycentre out of the star, the star's wobble speed and period, and how little that tide disturbs the planets close in; orbits that drift, naming the likely perturber by its tide; passes through a Hill sphere with their slingshot, flybys and their bending angle; captured and lost moons, binaries forming; mergers and what they formed, falls into the star, ejections; mean-motion resonances, crossing orbits and pairs packed closer than 2√3 mutual Hill radii; ellipses turning; first orbits timed against Kepler's law; a disk clearing; energy holding; and, once a scene, why the drawn sizes are larger than life |
 | Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the wall pressure against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
-| Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; the liquid settling |
+| Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; each float at rest against Archimedes, and a sinker reaching the floor; a surge's energy spreading through the liquid; the liquid settling |
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes; damping |
 | Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go |
@@ -1067,7 +1110,7 @@ What each lab tracks, every object with a stable number:
 | --- | --- | --- |
 | Gravity | Every body: position, velocity, mass, name, class, what it orbits, temperature and starlight | The bodies at the start, G, softening |
 | Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ and the divider |
-| Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post |
+| Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post and float |
 | Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source |
 | Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread, every copy's start |
 | Cloth | Every third point along each row and column, and every pinned point | The weave, its spacing, links and pins |
@@ -1260,7 +1303,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.22.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.23.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df
