@@ -1,18 +1,25 @@
 <!DOCTYPE html>
 <!--
 ✒ Metadata
-    - Title: Physics Playground (digiSpace Edition - v2.19)
+    - Title: Physics Playground (digiSpace Edition - v2.20)
     - File Name: index.html
     - Relative Path: index.html
     - Artifact Type: markup
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a first round of refinements: the engine's release
+      leaves the top bar for the centre of the colophon, between the two
+      credits. The Graphics section is rebuilt around one quality row, a panel
+      for the chosen tier, and two folds, This machine and Fine-tune. memory
+      and instant_mix join the icon subset; deployed_code, which nothing
+      drew, leaves it.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a select button in the gizmo area and every object in
       a table under Inspect: #nav-select (Q) beside the hand in the camera
@@ -38,19 +45,6 @@
       Run status, apart from the head-up display. The Insights tab starts
       bare, the Inspect tab has no dot, and the keys list says no tool takes a
       workspace key and lists the grips.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for Insights that narrate the run: the Insights pane's Now
-      and Story views with their tablist in the deck's header, the Story's
-      list, and the unread count on the Insights tab. On Dennis's call for one
-      settings dialog: the Graphics, Units, head-up display and keyboard
-      sheets became sections of one modal Settings dialog, opened by a
-      Settings button (Shift+S, the settings glyph) or at a section by the old
-      buttons. settings.css joins the styles and Shift+S joins the keyboard
-      list. On Dennis's call for recordings shot like a film: the director's
-      chip on the stage, beside the recorders' chips.
-    - 2.16.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
-      engine's release beside the name in the top bar (filled from
-      js/core/version.js), linking to the changelog.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -81,13 +75,14 @@
     - Focus mode (F) and hideable instruments (Shift+B); the layout reflows
       below 1180 px and 760 px.
     - Material Symbols Rounded from Google Fonts, subset with icon_names to
-      the glyphs the code uses.
+      the glyphs the code uses; docs/ICONS.md says where each one appears.
     - Import map pinning three.js 0.187.0 and KaTeX 0.19.1 on jsDelivr; KaTeX
       styles and fonts are vendored because the artifact host only allows
       fonts from Google or the page itself.
     - A polite live region announces state changes.
-    - A colophon beneath the console credits digiSpace Studio and Dennis
-      Smaltz; it steps aside in focus mode.
+    - A colophon beneath the console: digiSpace Studio and Dennis Smaltz
+      either side of the engine's release, which links to the changelog and
+      sits on the page's centre line; it steps aside in focus mode.
 
 ✒ Usage Instructions:
     Serve the folder over HTTP (modules do not load from file://):
@@ -115,7 +110,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Raleway:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap">
-<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,deployed_code,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,history,info,ink_eraser,keep,keyboard,lens_blur,linear_scale,local_fire_department,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,scatter_plot,school,science,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,view_column,view_in_ar,visibility,warning,water_drop,waves&display=block">
+<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,history,info,ink_eraser,instant_mix,keep,keyboard,lens_blur,linear_scale,local_fire_department,memory,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,scatter_plot,school,science,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,view_column,view_in_ar,visibility,warning,water_drop,waves&display=block">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/icons.css">
@@ -142,7 +137,6 @@
   <div class="brand">
     <span class="ms fill brand-mark" aria-hidden="true">orbit</span>
     <h1>Physics <em>Playground</em></h1>
-    <a class="brand-ver" id="brand-ver" target="_blank" rel="noopener" hidden></a>
   </div>
   <nav class="rail" aria-label="Simulation labs">
     <div role="tablist" id="rail" aria-label="Simulation labs"></div>
@@ -370,10 +364,16 @@
   </aside>
 </main>
 
+<!-- The colophon: the two credits either side of the engine's release, which sits at the page's centre line (main.js
+     fills it from js/core/version.js and links it to the changelog). -->
 <footer class="colophon">
-  <span class="colophon-item"><span class="ms fill colophon-ico" aria-hidden="true">orbit</span>Brought to you by <strong>digiSpace Studio</strong></span>
-  <span class="colophon-sep" aria-hidden="true">✦</span>
-  <span class="colophon-item">Made with epic amounts of coffee <span class="ms fill colophon-ico" aria-hidden="true">coffee</span> by <strong>Dennis Smaltz</strong></span>
+  <span class="colophon-item colophon-studio"><span class="ms fill colophon-ico" aria-hidden="true">orbit</span>Brought to you by <strong>digiSpace Studio</strong></span>
+  <span class="colophon-mid">
+    <span class="colophon-sep" aria-hidden="true">✦</span>
+    <a class="colophon-ver" id="engine-ver" target="_blank" rel="noopener" hidden></a>
+    <span class="colophon-sep" aria-hidden="true">✦</span>
+  </span>
+  <span class="colophon-item colophon-author">Made with epic amounts of coffee <span class="ms fill colophon-ico" aria-hidden="true">coffee</span> by <strong>Dennis Smaltz</strong></span>
 </footer>
 
 <!-- Settings (settings.js): one modal dialog, a section for each part of the workspace a person sets once and keeps.
@@ -436,16 +436,34 @@
   <div class="gfx-list" id="units-list" role="radiogroup" aria-labelledby="units-title"></div>
   <p class="gfx-note" id="units-scale"></p>
 </section>
+<!-- Graphics (mode.js) leads with one choice, the quality, from Auto and then Lite up to Ultra, with the tier this
+     machine suggests marked; one panel says what the chosen tier is and what it spends. Why the machine suggests what
+     it does, and the settings one can set apart from the tier, are folds, each remembered open or shut. -->
 <section class="set-pane" id="sp-graphics" role="tabpanel" aria-labelledby="st-graphics">
-  <header class="set-head"><h3 id="gfx-title">Graphics</h3><p>How much the 3D view asks of this machine. Changes apply at once and are kept in this browser.</p></header>
-  <h4 class="sub set-sub" id="gfx-tier-h">Tier</h4>
-  <div class="gfx-list" id="gfx-list" role="radiogroup" aria-labelledby="gfx-tier-h"></div>
-  <p class="gfx-note" id="gfx-now"></p>
-  <h4 class="sub set-sub">This machine</h4>
-  <div class="dev" id="gfx-device"></div>
-  <div class="set-subhead"><h4 class="sub" id="gfx-own-h">Your settings</h4><button type="button" class="btn btn-quick" id="gfx-reset" hidden><span class="ms" aria-hidden="true">restart_alt</span>Reset to tier</button></div>
-  <p class="gfx-note" id="gfx-own"></p>
-  <div class="knob-groups" id="gfx-knobs"></div>
+  <header class="set-head"><h3 id="gfx-title">Graphics</h3><p>How much the 3D view asks of this machine. Pick a quality; changes apply at once.</p></header>
+  <div class="set-group">
+    <div class="set-group-head"><h4 class="sub set-sub" id="gfx-tier-h">Quality</h4><span class="gfx-key" id="gfx-key" hidden>Suggested for this machine</span></div>
+    <div class="gfx-tiers" id="gfx-list" role="radiogroup" aria-labelledby="gfx-tier-h"></div>
+    <div class="gfx-descs" id="gfx-descs" hidden></div>
+    <div class="gfx-pick" id="gfx-pick">
+      <p class="gfx-pick-text"><b id="gfx-pick-name"></b> <span id="gfx-pick-blurb"></span></p>
+      <div class="gfx-pick-now">
+        <div class="gfx-now" id="gfx-now"></div>
+        <button type="button" class="btn btn-quick" id="gfx-reset" hidden><span class="ms" aria-hidden="true">restart_alt</span>Reset to tier</button>
+      </div>
+    </div>
+  </div>
+  <details class="set-fold" id="gfx-machine">
+    <summary id="gfx-machine-sum"><span class="ms set-fold-ico" aria-hidden="true">memory</span><span class="set-fold-name">This machine</span><span class="set-fold-note" id="gfx-suggest"></span></summary>
+    <div class="set-fold-body"><div class="dev" id="gfx-device"></div></div>
+  </details>
+  <details class="set-fold" id="gfx-fine">
+    <summary id="gfx-fine-sum"><span class="ms set-fold-ico" aria-hidden="true">instant_mix</span><span class="set-fold-name">Fine-tune</span><span class="set-fold-note" id="gfx-own"></span></summary>
+    <div class="set-fold-body">
+      <p class="set-fold-intro">Set any part apart from the tier. A setting of your own is marked, holds over every tier, and has its own reset.</p>
+      <div class="knob-groups" id="gfx-knobs"></div>
+    </div>
+  </details>
 </section>
   </div>
 </dialog>

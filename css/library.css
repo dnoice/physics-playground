@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Library Styles (digiSpace Edition - v2.19)
+    - Title: Library Styles (digiSpace Edition - v2.20)
     - File Name: library.css
     - Relative Path: css/library.css
     - Artifact Type: stylesheet
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call against muddy tints: a clip's tile, tag and main action
+      stand on the neutral lift, with the amber kept in their glyphs and
+      words; the cool washes of datasets and saved states stay.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one timeline: the capture cards, their folding
       settings and the header toggle are gone with the Library's Capture
@@ -20,8 +24,6 @@
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for recordings shot like a film: the director's settings,
       and Preview direction in amber while it runs.
-    - 2.16.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The unit
-      column in a dataset's Details.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -30,7 +32,8 @@
 
 ✒ Key Features:
     - Item cards coloured by kind through --k: tile, tag and the filled main
-      action; Delete as a quiet corner trash button.
+      action (a clip's on the neutral lift, as amber washes read brown);
+      Delete as a quiet corner trash button.
     - Glyphs drawn from data-ico with empty alt text, so a button's spoken
       name is only its words.
     - Inline rename, delete confirmation and a video preview sized to the
@@ -98,6 +101,11 @@ html.no-icons .lib-act::before { display: none; }
 .lib-act-main::before { color: var(--k); font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 20; }
 .lib-act-main:hover { background: color-mix(in oklab, var(--k) 24%, transparent); border-color: color-mix(in oklab, var(--k) 65%, transparent); }
 .lib-act-main[aria-expanded="true"] { background: color-mix(in oklab, var(--k) 24%, transparent); }
+/* A clip's kind is amber, and amber never washes a surface (see --lift in tokens.css): over these dark cards it reads as
+   brown, where the cool data and state washes stay clear. Its icon tile, tag and main action keep amber in the glyph,
+   the word and the edge, on the neutral lift. */
+.lib-item[data-kind="clip"] :is(.lib-ico, .lib-kind, .lib-act-main) { background: var(--lift); }
+.lib-item[data-kind="clip"] .lib-act-main:is(:hover, [aria-expanded="true"]) { background: color-mix(in oklab, var(--text) 15%, transparent); }
 /* Delete: a trash button in the card's corner, quiet until hovered. */
 .lib-del {
   appearance: none; position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -3px -4px 0 0; border-radius: 8px; cursor: pointer;

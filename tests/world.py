@@ -1,17 +1,23 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.19)
+    - Title: 3D Mode Test (digiSpace Edition - v2.20)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — For the
+      rebuilt Graphics section: the quality row reads Auto then Lite to Ultra
+      with the machine's suggestion marked and named, and the tier panel names
+      the pick and what it spends; the folds start shut, are opened before
+      their contents are read or clicked, and open again where they were left
+      after a reload; a setting of one's own marks the tier's value.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — Select
       picks a body a few pixels off in 3D and clears on empty sky without
       throwing; the Tilt marks switch hides the drop lines and foot rings. On
@@ -392,12 +398,23 @@ with sync_playwright() as p:
             pg.evaluate(f"{P}.mode.tier('{tier}')"); pg.wait_for_timeout(600)
         counts.append(pg.evaluate(f"{P}.mode.info().textures"))
     ok("tier_changes_free_their_targets", counts[0] == counts[1], counts)
-    # The Graphics section of Settings, opened from the top bar's Graphics button: the tiers, the machine's four verdicts
-    # with the one that set the suggestion marked, and a setting of one's own laid over the tier (here Lite).
+    # The Graphics section of Settings, opened from the top bar's Graphics button: the quality row, the machine's four
+    # verdicts with the one that set the suggestion marked, and a setting of one's own laid over the tier (here Lite).
     pg.click("#btn-gfx")
     ok("menu_opens", pg.evaluate(f"document.getElementById('settings').matches(':modal') && {P}.settings.section() === 'graphics'") and pg.is_visible("#sp-graphics")
        and pg.evaluate("document.activeElement === document.querySelector('#gfx-list [aria-checked=true]')"))
-    dev = pg.inner_text("#gfx-device")
+    # The quality row reads as a scale: Auto, then Lite up to Ultra, the machine's suggestion marked and named to a
+    # screen reader. One panel names the chosen tier and lists what the tier running now spends. Both folds start shut.
+    row = pg.evaluate("""(() => { const r = [...document.querySelectorAll('#gfx-list [role=radio]')];
+      return { order: r.map(b => b.dataset.tier), suggest: r.filter(b => b.dataset.suggest === 'true').map(b => b.dataset.tier), named: r.filter(b => /suggested/.test(b.textContent)).length,
+        key: !document.getElementById('gfx-key').hidden, desc: document.getElementById(r[1].getAttribute('aria-describedby')).textContent, pick: document.getElementById('gfx-pick-name').textContent,
+        spend: [...document.querySelectorAll('#gfx-now li')].map(li => [li.textContent, !li.classList.contains('off')]),
+        shut: [document.getElementById('gfx-machine').open, document.getElementById('gfx-fine').open] }; })()""")
+    ok("quality_row_reads_as_a_scale", row["order"] == ["auto", "lite", "low", "medium", "high", "ultra"] and row["suggest"] == ["lite"] and row["named"] == 1 and row["key"]
+       and row["desc"].startswith("Lit shapes") and row["pick"] == "Lite" and row["spend"][0] == ["Resolution up to 0.75×", True] and ["No shadows", False] in row["spend"]
+       and row["shut"] == [False, False], row)
+    pg.click("#gfx-machine-sum"); pg.wait_for_timeout(150)
+    dev = pg.inner_text("#gfx-machine")
     rows = pg.evaluate("[...document.querySelectorAll('#gfx-device .dev-row')].map(r => [r.querySelector('dt').textContent, r.dataset.sets])")
     ok("menu_reads_the_whole_machine", "threads at" in dev and ("GB memory" in dev or "memory not reported" in dev) and "suggests Lite, set by the GPU" in dev
        and rows == [["GPU", "true"], ["CPU", "false"], ["Memory", "false"], ["Texture limit", "false"]], (dev, rows))
@@ -407,6 +424,7 @@ with sync_playwright() as p:
         contact: st.contacts.some(c => c.visible), own: {P}.gfx.own(), kept: JSON.parse(localStorage.getItem('psp:gfxOverrides') || 'null'), focus: document.activeElement.id,
         marked: [...document.querySelectorAll('.knob[data-own="true"]')].map(r => r.dataset.key), resets: [...document.querySelectorAll('.knob-reset:not([hidden])')].map(b => b.id),
         dot: document.getElementById('btn-gfx').classList.contains('has-own'), all: !document.getElementById('gfx-reset').hidden, now: document.getElementById('gfx-now').textContent }}; }})()"""
+    pg.click("#gfx-fine-sum"); pg.wait_for_timeout(150)
     pg.click("#ov-shadow-2048"); pg.wait_for_timeout(600)
     g = pg.evaluate(OWN)
     ok("override_reaches_the_engine", g["id"] == "lite" and g["shadow"] == 2048 and g["cast"] and g["map"] == 2048 and abs(g["radius"] - 5) < 1e-9 and g["kept"] == {"shadow": 2048}
@@ -419,6 +437,13 @@ with sync_playwright() as p:
     pg.reload()
     settle(pg, IS3D, 30000); pg.wait_for_timeout(600)
     g = pg.evaluate(OWN)
+    # The folds open where they were left, after a reload too; the fine-tune fold's summary counts the settings of one's
+    # own, and the row of one marks the tier's own value among its choices.
+    pg.click("#btn-gfx"); pg.wait_for_timeout(200)
+    folds = pg.evaluate("""[document.getElementById('gfx-machine').open, document.getElementById('gfx-fine').open, document.getElementById('gfx-own').textContent,
+      [...document.querySelectorAll('.knob[data-key=shadow] .is-tier')].map(b => b.id)]""")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+    ok("folds_remembered_and_counted", folds == [True, True, "2 settings of your own", ["ov-shadow-0"]], folds)
     ok("overrides_kept_across_a_reload", g["id"] == "lite" and g["shadow"] == 2048 and g["cast"] and g["bloom"] and g["own"] == {"shadow": 2048, "bloom": True} and sorted(g["marked"]) == ["bloom", "shadow"], g)
     # A setting held over a change of tier: contact shadows off stay off on High, whose own are on.
     pg.evaluate(f"{P}.gfx.set('contact', false); {P}.mode.tier('high')"); pg.wait_for_timeout(600)

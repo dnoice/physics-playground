@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: Shell Regression Test (digiSpace Edition - v2.19)
+    - Title: Shell Regression Test (digiSpace Edition - v2.20)
     - File Name: shell.py
     - Relative Path: tests/shell.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      focus-trap check opens Graphics' Fine-tune fold first, so the Tab round
+      takes in every setting's control as well as the folds.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one timeline and for chips that do not look clickable:
       the capture settings button opens Settings at Capture, the nav's arrows
@@ -606,8 +609,10 @@ with sync_playwright() as p:
     ok("settings_nav_arrows", s0["section"] == "capture" and s0["focus"] == "st-capture" and s0["panes"] == ["sp-capture"]
        and s1["section"] == "hud" and s1["focus"] == "st-hud" and s1["panes"] == ["sp-hud"] and s2["section"] == "graphics" and s2["focus"] == "st-graphics"
        and s3["section"] == "keys" and s3["panes"] == ["sp-keys"], (s0, s1, s2, s3))
-    # Tab and Shift+Tab go round the Graphics section's controls and come back to where they began, never outside.
+    # Tab and Shift+Tab go round the Graphics section's controls and come back to where they began, never outside. The
+    # Fine-tune fold is opened first, so the round takes in every setting's control as well as the folds' summaries.
     pg.click("#st-graphics"); pg.wait_for_timeout(150)
+    pg.evaluate("document.getElementById('gfx-fine').open = true"); pg.wait_for_timeout(100)
     fwd, back = [], []
     for _ in range(40):
         pg.keyboard.press("Tab"); s = st(); fwd.append((s["inside"], s["focus"] or "?"))

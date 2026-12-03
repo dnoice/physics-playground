@@ -1,26 +1,26 @@
 /*
 ✒ Metadata
-    - Title: Boot Sequence (digiSpace Edition - v2.19)
+    - Title: Boot Sequence (digiSpace Edition - v2.20)
     - File Name: main.js
     - Relative Path: js/main.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      engine's release is written into the colophon's #engine-ver, at the
+      centre of the page's foot, instead of beside the name in the top bar.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one timeline: the capture settings are built by
       capture.init, in the Capture section of Settings.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one settings dialog: settings.init joins the boot
       order after the head-up display.
-    - 2.16.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fills the
-      ENGINE tag beside the name from js/core/version.js, with its link to the
-      changelog.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -89,8 +89,8 @@ export function start(data) {
   }
   showSpeed(); updatePlay(); buildOrbit();
   buildLibraryFilter(); updateCaptureUI();
-  // The engine's release beside the name, from the one place it is kept.
-  const ver = document.getElementById('brand-ver');
+  // The engine's release at the centre of the colophon, from the one place it is kept.
+  const ver = document.getElementById('engine-ver');
   if (ver) { ver.replaceChildren('Engine ', Object.assign(document.createElement('b'), { textContent: APP.version })); ver.href = `${APP.source}/blob/main/CHANGELOG.md`; ver.title = `Physics Playground engine ${APP.version}: what changed`; ver.hidden = false; }
   const fromHash = location.hash.slice(1), last = (data && data.lab) || store.get('lab');
   selectLab(labsById[fromHash] ? fromHash : labsById[last] ? last : labs[0].id, { silent: true });

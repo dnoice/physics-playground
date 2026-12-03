@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Tile Content Styles (digiSpace Edition - v2.19)
+    - Title: Tile Content Styles (digiSpace Edition - v2.20)
     - File Name: tiles.css
     - Relative Path: css/tiles.css
     - Artifact Type: stylesheet
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call against muddy tints: the chosen preset, the selected
+      object row, and the selected deck and Inspect view tabs stand on the
+      neutral lift instead of an amber wash; the selected row keeps its amber
+      edge.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for every object in a table under Inspect: the Inspect
       pane sets the card beside the objects list (sortable column heads, rows
@@ -32,9 +37,6 @@
       beside the deck's tabs, the Story's moments with their time, actions and
       folded repeats, the amber unread counts, and a fade-in for new moments
       that reduced motion leaves out.
-    - 2.14.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The deck
-      resize drag's own user-select is gone: the workspace's one selection
-      rule in tokens.css covers it.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -53,8 +55,8 @@
       figures; a figure focuses the chart below, whose caption pins it to
       Telemetry.
     - Objects list beside the card: column heads that sort, rows that exist
-      only where they show, the selected row in amber and the keyboard's row
-      ringed.
+      only where they show, the selected row lifted with an amber edge, and
+      the keyboard's row ringed.
     - Notebook tabs with totals in pills, and a bare "+n" for what is unseen,
       as on the Insights tab.
     - KaTeX formula cards that scroll sideways instead of overflowing.
@@ -81,7 +83,7 @@
 }
 .preset-list button::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: transparent; }
 .preset-list button:hover { color: var(--text); background: color-mix(in oklab, var(--text) 8%, transparent); }
-.preset-list button[aria-checked="true"] { color: var(--text); background: color-mix(in oklab, var(--amber) 14%, transparent); }
+.preset-list button[aria-checked="true"] { color: var(--text); background: var(--lift); }
 .preset-list button[aria-checked="true"]::before { background: var(--amber); box-shadow: 0 0 8px color-mix(in oklab, var(--amber) 70%, transparent); }
 
 .details {
@@ -150,7 +152,7 @@
 .deck-tab { appearance: none; position: relative; height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 500 12.5px/1 var(--font-body); white-space: nowrap; cursor: pointer; transition: background 0.15s; }
 .deck-tab .ms { font-size: 17px; }
 .deck-tab:hover { color: var(--text); }
-.deck-tab[aria-selected="true"] { color: var(--text); background: color-mix(in oklab, var(--text) 9%, var(--bench)); box-shadow: inset 0 0 0 1px var(--hair); }
+.deck-tab[aria-selected="true"] { color: var(--text); background: var(--lift); box-shadow: var(--lift-ring); }
 .deck-tab[aria-selected="true"] .ms { color: var(--amber); }
 .deck-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .deck-title { margin: 0; flex: none; font: 600 13px/1 var(--font-body); color: var(--text); white-space: nowrap; }
@@ -211,7 +213,7 @@ body.resizing-side { cursor: col-resize; }
 .orow { position: absolute; top: 0; left: 0; right: 0; height: var(--orow); align-items: center; padding: 0 8px; color: #c9d2dd; font-size: 11.5px; cursor: pointer; }
 .orow[hidden] { display: none; }
 .orow:hover { background: rgba(255, 255, 255, 0.05); }
-.orow[aria-selected="true"] { color: var(--text); background: rgba(242, 165, 65, 0.14); box-shadow: inset 3px 0 0 var(--amber); }
+.orow[aria-selected="true"] { color: var(--text); background: var(--lift); box-shadow: inset 3px 0 0 var(--amber); }
 .objects-list:focus-visible .orow.act { box-shadow: inset 0 0 0 1.5px var(--cyan); }
 .objects-list:focus-visible .orow.act[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--amber), inset 0 0 0 1.5px var(--cyan); }
 .ocell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -305,7 +307,7 @@ body.resizing-side { cursor: col-resize; }
 .tile-deck:not([data-pane="insights"]) .ins-views { display: none; }
 .ins-view { appearance: none; height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: var(--muted); font: 500 12px/1 var(--font-body); white-space: nowrap; cursor: pointer; }
 .ins-view:hover { color: var(--text); }
-.ins-view[aria-selected="true"] { color: var(--text); background: color-mix(in oklab, var(--text) 9%, var(--bench)); box-shadow: inset 0 0 0 1px var(--hair); }
+.ins-view[aria-selected="true"] { color: var(--text); background: var(--lift); box-shadow: var(--lift-ring); }
 .ins-view:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .iv-n { font: 500 10.5px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .iv-n:empty, .iv-n[hidden] { display: none; }

@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Design Tokens (digiSpace Edition - v2.18)
+    - Title: Design Tokens (digiSpace Edition - v2.20)
     - File Name: tokens.css
     - Relative Path: css/tokens.css
     - Artifact Type: stylesheet
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call against muddy amber tints: --lift and --lift-ring, the
+      neutral surface every selected, pressed or open control stands on, and
+      --on-amber, the ink on a solid amber fill.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one settings dialog: the selection rule names :modal
       beside the root, since the browser's own sheet gives a modal dialog
@@ -22,13 +26,6 @@
       and a long press opens no copy menu; text fields select again,
       .selectable opts a block in (its buttons, tabs and icons still never
       select), and images and video never drag out.
-    - 2.5.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — The page
-      gets its light on Dennis's call for sheen, texture and glass: a fine
-      grain and soft cool, warm and violet washes behind everything, and
-      tokens for the tiles' glass, their sheen and a card highlight. The tiles
-      are opaque, in one gradient with plain hex stops and the sheen as an
-      inset shadow: blur, translucency, extra layers and color-mix() stops
-      were each measured to slow the page where it is drawn without a GPU.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -44,6 +41,8 @@
       shadow, and a highlight for cards inside them.
     - Selection: nothing in the workspace highlights on a click, drag or
       double-click; text fields and .selectable blocks opt back in.
+    - State tokens: --lift and --lift-ring, the neutral surface of a chosen
+      control (never a wash of amber), and --on-amber for ink on amber.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -88,6 +87,13 @@
      its fast path, which cost about a tenth of the frame rate on tiles that repaint as the readings change. */
   --glass-tile: linear-gradient(180deg, #17232d, #0e131b 200px);
   --card-sheen: inset 0 1px 0 color-mix(in oklab, white 4.5%, transparent);
+  /* Selected, pressed and open controls stand on a neutral lift of the surface under them, never on a wash of the
+     accent: a translucent amber over these dark tiles reads as brown. The accent stays in the glyph, a thin edge or a
+     solid fill. Hover lifts less (about 5 to 8 %), so the chosen control always stands above a hovered one. */
+  --lift: color-mix(in oklab, var(--text) 10%, transparent);
+  --lift-ring: inset 0 0 0 1px color-mix(in oklab, var(--text) 14%, transparent);
+  /* Ink on a solid amber fill (a chosen choice, a switch that is on). */
+  --on-amber: #1a1206;
   /* A faint film grain, so the large dark areas read as a surface rather than a void. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.075 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: dark;
