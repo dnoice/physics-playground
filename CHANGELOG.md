@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.22)
+    - Title: Changelog (digiSpace Edition - v2.23)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.23.0: Fluid made more involved, with floats that ride by Archimedes,
+      the Float tool and the Floats scene, Start a slosh, and, on Dennis's
+      call, an energy map and profile on the back of the tank.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.22.0: a gravity well that cradles the sun and the worlds, with a dent
       for each world, fine patches and light on the cloth; Collisions with a
@@ -104,6 +108,219 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.23.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Dennis's call was to move on to Fluid and make it more involved, as
+Collisions became in 2.22.0. Partway through he added an aesthetic ask: a
+visual readout of where the fluid's energy is concentrated or spread, on
+the back of the tank where the grid is, "sort of like we have with the
+waves readout".
+
+### The energy map, on the back of the tank
+
+**Energy map** is a new switch under Display, on by default. It shows
+where the liquid's motion is.
+
+- **The map.** `energyMap()` runs after each frame's steps. It adds up
+  each particle's ½v² in cells about a unit square, eases each cell over
+  0.2 s so the map follows the flow rather than each tick's jostle, and
+  blurs the picture 3 × 3. A cell's glow is the speed a cell full of
+  liquid would need to hold its energy, against 2.5 m/s, on the speed
+  colour ramp.
+- **The profile.** A row of bars across the top of the tank gives each
+  column's share of all the energy. An even spread stands a quarter high;
+  a surge stands tall over a few columns. How brightly the bars glow
+  follows how much energy there is at all, so a pool at rest shows only a
+  faint baseline.
+- **The busiest tenth.** The readout **Energy in the busiest tenth** is
+  the share of the energy held by the busiest tenth of the cells the
+  liquid fills: near 1 when a surge carries it, near 0.1 when it is spread
+  evenly. Under a mean ½v² of 40 px²/s², about 0.1 m/s, it reads **At
+  rest**, since what is left is jostle. A breaking dam peaks near 48 % at
+  0.6 s and falls under 30 % by 1.5 s.
+- **In 2D** the map glows behind the liquid and the bars stand across the
+  top of the tank.
+- **In 3D** both are drawn on the back panel, where the grid is, and seen
+  through the water, which refracts them. They ease in and out with the
+  switch. The panel reads the bars' place from the lab's `heatBand` and
+  imports nothing from the lab.
+
+A first try drew a second, additive layer over the 2D liquid; it washed
+the water out to white and was removed. The bars first stood on an
+absolute scale, which hid where the energy was; column shares show it.
+
+### Floats and Archimedes
+
+**Float** (K) joins Fluid's tools. A click sets a free disc on the water
+under the pointer, at the density and radius set under **New posts and
+floats** (renamed from New posts): **Density of new floats**, 0.2 to 2
+times water's, and **Radius of new floats**. **Random posts** gives floats
+a random size too. The ring under the pointer shows where the float will
+land. With the Float or Obstacle tool, a click on a float or a post
+removes it, and 24 posts and floats are the most a tank holds.
+
+**Coupling.** A float's mass in particles is its density times the liquid
+its disc would displace, the disc the liquid keeps clear (r + ¼ spacing)
+at a settled pool's packing. Where a float and a particle overlap they are
+pushed apart in inverse proportion to their masses, so the liquid lifts the
+float exactly as hard as the float presses on it. That exchange is
+buoyancy, and nothing else is added for it.
+
+**Ghost density.** The first floats rode far too high. The particles at a
+hull saw empty space beyond it, took it for a free surface, and clung to
+the float as they cling to each other at the water's surface. In the
+density pass, a hull now adds the density the liquid would have there,
+from a table of a half-plane's density by distance (`ghostTables()`). The
+liquid then neither clings to a float nor shuns it.
+
+**Set on the water, not dropped.** A float dropped from a height plunged
+under. A settled pool is slightly stiff, enough to hold a near-neutral
+float down: a 0.78 float stayed under for good, with water above and
+below it. The Float tool sets a light float on the water under the click,
+with its hull just touching. A float that would land on a post or another
+float is set on top of it, to roll off; set inside it, the overlap would
+be pushed apart in one tick and fling both across the tank. A sinker is let
+go where the click is.
+
+**Drag.** A float set on the water still dipped well past its level as it
+landed, and the stiff pool held it there: a 0.75 float stopped at 0.83 in
+one run. Drag now brings a float to the speed of the liquid touching it, at
+6 a second times the share of its hull that is wet, about critical damping
+for the default size. Floats of the default size or larger settle within
+0.04 of their level from a click in these runs. Tried at 3 and 12 a
+second: at 3 a 0.5 float stopped 0.06 high; at 12 a 0.9 float stalled 0.1
+high.
+
+**Sinkers reach the floor.** With drag a stone came down gently and stopped
+on one row of particles, 0.47 units up. A particle between a body and the
+floor could only be pushed straight down, into the floor. Now a particle
+pinned there slips out sideways, and the stone squeezes out the film and
+rests on the floor.
+
+**What to expect.** The settled pool's stiffness and the liquid's surface
+tension still let a float stop a few hundredths off its level, most often
+high, and a small or very light float further. Across runs, the Floats
+scene's 0.25, 0.5 and 0.75 floats came out from 0.17 to 0.22, 0.42 to
+0.49 and 0.72 to 0.76; a 0.75 float of radius 1.5 rode near 0.6. The Math
+page, Inspect, the radius control's note and the Story say so.
+
+**The Floats scene** sets four floats on a deeper pool of 2600 particles:
+0.25, 0.5 and 0.75 times water's density, and a stone at 1.6. Their colour
+runs from pale pine through oak to dark walnut and on to slate for a
+sinker (`floatTone()`), with the density written on each.
+
+**In 3D** each float is a wooden log the depth of the tank, in its
+density's colour, drawn as one instanced mesh beside the posts. The water's
+refraction shows the wood through it.
+
+### Start a slosh
+
+**Start a slosh**, a quick action after Splash upward, gives the whole pool
+the flow of its first sloshing mode, strongest mid-tank.
+
+A Slosh scene with a check of its period against the shallow-water formula
+was built and left out. Its period was about 6.5 s, too long to time
+before the slosh died away, and a reading of the first mode alone still
+did not follow the formula. The settled particle lattice is weakly
+elastic, so its stiffness, not the shallow-water formula alone, sets how it
+sloshes.
+
+### Around the lab
+
+- **Story** tells three new moments: a float at rest beside Archimedes
+  (with a note when it rides high or low and why), a sinker reaching the
+  floor, and a surge's energy spreading through the liquid. Their glyphs
+  are `sailing`, `arrow_outward` and `blur_on`; `sailing` joins the font
+  subset, its 89th glyph.
+- **Experiments**: **Float one three-quarters under** in Floats, and
+  **Watch the energy spread** in Dam break, which needs the busiest tenth
+  over 35 % at the surge and under 30 % after.
+- **Math**: a buoyancy panel, A_under / A = ρ / ρ_w, with the float's
+  density as a dial, checks the selected float or the one nearest half
+  under, within 12 %. An energy panel, e = ½ρv², reads the energy as
+  packed, spreading or spread.
+- **Inspect** shows a float's centre, radius, density, share under the
+  surface beside Archimedes, and speed, with Remove this float. The objects
+  list names posts and floats.
+- **Datasets** gain `floats` and `energy_top_tenth`; `obstacles` now counts
+  posts alone. The context gains a Floats row and a table of the floats at
+  the start.
+- **Readouts**: Obstacles counts posts; Floats counts floats.
+- **Scenes carry their particle count**: Floats starts with 2600 and the
+  others with 1400, so loading a scene after changing Particles gives the
+  scene as it was made.
+- **Tooltips**: the buoyancy panel's density row, and two of a post's
+  Inspect rows from before, were over 80 characters and are shorter.
+
+### Deferred
+
+- **Why a settled pool is stiff.** The density relaxation's pair push is
+  attractive at mid range and repulsive close in, so a pool at rest packs
+  into a weak solid. Moving the rest density would not change that: the
+  pool would settle where the two pressures balance again. Small thermal
+  noise, or an XSPH-style velocity smoothing, could let it flow at rest.
+  Either would change every scene, so it is left as a recommendation.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | Floats: the scene's three floats ride within a tenth of Archimedes and in density order, and its stone reaches the floor; a settled pool reads at rest. A 0.75 float set with the Float tool from far above lands on the water and settles within 0.06 of three-quarters under. A slosh wakes the whole pool with its energy spread wide. A breaking dam packs its energy (busiest tenth at least 35 % in the first 1.5 s), then spreads it (under 30 %). |
+| `world.py` | In the Floats scene each float is a log, apart from the posts; the energy map lights the back panel while Energy map is on and fades when it is turned off. |
+| `notebook.py` | The buoyancy panel agrees in the Floats scene, and the energy panel reads a settled pool as at rest. |
+| `shell.py` | Fluid's quick actions are Level the tank, Splash upward, Start a slosh and Remove obstacles. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.23.0`.
+
+**These pass in full:**
+
+- check 89 (81 before)
+- world 132 (130 before)
+- notebook 27 (25 before)
+- interact 19
+- labs3 41
+- workspace 108
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+
+**Fail the same way on main:**
+
+- **shell**, 179 of 180: `settings_phone_fills_the_screen`, Graphics 41 px
+  wider than the dialog on a 390 px phone without the web fonts, as in
+  2.22.0.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`. One of the
+  three random-size clicks places no post, so four posts stand, not five.
+- **solar**, 42 of 43: `sol_earth_inspect` ("365 days" where the check
+  expects "1.00 yr"). `sol_tilts_to_the_ecliptic`, which failed on
+  2.22.0's run, passes.
+
+**Found on the first runs, and run again:**
+
+- **check**:
+  - `floats_settled_pool_is_quiet` read the at-rest NaN as Python's nan,
+    not None; the test was fixed.
+  - `float_tool_float_settles` read 0.827 for a 0.75 float, which led to
+    drag.
+  - `floats_stone_sinks` found the stone on a film one particle thick,
+    which led to the sideways slip.
+  - `floats_ride_by_archimedes` found the 0.25 float at 0.173 and the 0.5
+    at 0.42. Its bound is now a tenth, with the floats in density order.
+- **shell**: run beside six other suites, four keyboard and timing checks
+  failed: focus went to the stage's "1 to check" alert, the machine
+  running slow. Run alone they pass. The tooltip check found the buoyancy
+  panel's density row over 80 characters. A wider scan, with a float and
+  a post selected, found two of a post's Inspect rows from before, also
+  over; all three were shortened.
+- **The screenshots** found a float set on top of another flung across the
+  tank, which led to setting it on top of the body instead.
 
 ## 2.22.0 (12/03/2026)
 

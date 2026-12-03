@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.22)
+    - Title: 3D Mode Test (digiSpace Edition - v2.23)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — In the
+      Fluid tank, each float is a log apart from the posts, and the energy map
+      lights the back panel while Energy map is on and fades when it is off.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a better-looking well: the sheet cradles the star a
       hair under its underside, Dents presses each world deeper and sits it
@@ -491,6 +494,21 @@ with sync_playwright() as p:
     glow = pg.evaluate(f"{P}.mode.world.engine.studioOf('fluid').dome.material.uniforms.uDir.value.z")
     ok("fluid_seen_from_behind", abs(yaw - 3.1416) < 0.3 and pg.evaluate(LIT) > 0.02, round(yaw, 2))
     ok("backdrop_glow_follows_the_camera", glow > 0.8, round(glow, 3))
+    # The Floats scene: each float is a log in its density's colour, apart from the posts; the energy map lights the
+    # back panel while Energy map is on and fades out when it is turned off.
+    pg.evaluate(f"(() => {{ {P}.preset('floats'); {P}.play(); }})()"); pg.wait_for_timeout(2500)
+    TANK = f"""(() => {{ const ch = {P}.mode.world.engine.sceneOf('fluid').scene.children, L = {P}.active;
+      const logs = ch.find(o => o.isInstancedMesh && o.instanceColor), posts = ch.find(o => o.isInstancedMesh && !o.instanceColor);
+      let u = null; {P}.mode.world.engine.sceneOf('fluid').scene.traverse(o => {{ if (!u && o.material && o.material.uniforms && o.material.uniforms.uHeat) u = o.material.uniforms; }});
+      return {{ logs: logs ? logs.count : -1, posts: posts ? posts.count : -1, floats: L.obs.filter(o => o.rho != null).length, heat: u ? +u.uHeat.value.toFixed(3) : -1,
+        tex: !!(u && u.tHeat.value && u.tHeat.value.image.width === L.heatW), band: u ? [u.uBand.value.x, u.uBand.value.y] : null }}; }})()"""
+    on = pg.evaluate(TANK)
+    # The panel eases out on frame time, and software GL draws the tank at a few frames a second: wait for it.
+    pg.evaluate(f"{P}.setParam('energy', false)"); settle(pg, f"{TANK}.heat < 0.1", 10000)
+    off = pg.evaluate(TANK)
+    ok("fluid_floats_are_logs", on["floats"] == 4 and on["logs"] == 4 and on["posts"] == 0, on)
+    ok("fluid_energy_map_on_the_back_panel", on["heat"] > 0.5 and on["tex"] and on["band"] == [0.64, 0.93] and off["heat"] < 0.1, (on["heat"], on["tex"], off["heat"]))
+    pg.evaluate(f"{P}.setParam('energy', true)")
     ctx.close()
 
     # Graphics tiers.

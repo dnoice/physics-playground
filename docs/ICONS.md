@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Interface Icon Inventory (digiSpace Edition - v2.21)
+    - Title: Interface Icon Inventory (digiSpace Edition - v2.23)
     - File Name: ICONS.md
     - Relative Path: docs/ICONS.md
     - Artifact Type: docs
-    - Version: 2.21.1
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: sailing, Fluid's Float tool
+      and its float moment, the 89th glyph; the sink and spread moments; the
+      New posts and floats section. Caught up from 2.22.0: Collisions' Divider
+      section and its cradle, equal, mixed and sorted moments.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a camera that can hold still: videocam, Gravity's
       Chase in the view controls, the 88th glyph.
@@ -39,7 +44,7 @@
       its control, element id and source file.
     - Tables for the glyphs that vary by lab: tools, views, control sections
       and the Story's moments.
-    - An alphabetical index of all 88 glyphs in the font subset.
+    - An alphabetical index of all 89 glyphs in the font subset.
     - The steps for adding, swapping or removing a glyph, and what
       tools/check.mjs does and does not catch.
 
@@ -59,7 +64,7 @@
 Every icon in the workspace is a glyph from one font, **Material Symbols
 Rounded**. Google Fonts serves the font cut down to exactly the glyphs the
 interface uses: the `icon_names` list in the font link of `index.html`. As of
-release 2.21.1 that list holds **88 glyphs**, and every one of them is drawn
+release 2.23.0 that list holds **89 glyphs**, and every one of them is drawn
 somewhere. This document says where.
 
 ## How a glyph reaches the page
@@ -288,7 +293,7 @@ Waves.
 | --- | --- | --- |
 | Gravity | Throw (T) `arrow_outward` · Delete (X) `delete` | — |
 | Collisions | Grab (G) `back_hand` · Heat (H) `local_fire_department` · Cool (C) `ac_unit` · Erase (X) `delete` | — |
-| Fluid | Stir (S) `cyclone` · Push (P) `open_in_full` · Pull (L) `close_fullscreen` · Pour (O) `water_drop` · Obstacle (B) `radio_button_checked` · Drain (X) `format_color_reset` | — |
+| Fluid | Stir (S) `cyclone` · Push (P) `open_in_full` · Pull (L) `close_fullscreen` · Pour (O) `water_drop` · Obstacle (B) `radio_button_checked` · Float (K) `sailing` · Drain (X) `format_color_reset` | — |
 | Waves | Pulse (P) `radar` · Wall (W) `view_column` · Erase (E) `ink_eraser` · Source (S) `adjust` · Glass (G) `lens_blur` | Height `waves` · Intensity `blur_on` |
 | Chaos | — | Pendulum `linear_scale` · Phase map `scatter_plot` · Both `vertical_split` |
 | Cloth | Grab (G) `back_hand` · Cut (C) `content_cut` · Pin (N) `keep` · Ball (B) `sports_baseball` | — |
@@ -302,8 +307,8 @@ Each lab names a glyph for every section of Inspector › Controls in its
 | Lab | Sections |
 | --- | --- |
 | Gravity | Physics `balance` · New bodies `add_circle` · Display `visibility` |
-| Collisions | Setup `flag` · Physics `balance` · New balls `add_circle` · Display `visibility` |
-| Fluid | Setup `flag` · Physics `balance` · New posts `radio_button_checked` · Display `visibility` |
+| Collisions | Setup `flag` · Physics `balance` · Divider `vertical_split` · New balls `add_circle` · Display `visibility` |
+| Fluid | Setup `flag` · Physics `balance` · New posts and floats `radio_button_checked` · Display `visibility` |
 | Waves | Medium `balance` · Sources `radar` · Display `visibility` |
 | Chaos | Starting conditions `flag` · Physics `balance` · Display `visibility` |
 | Cloth | Setup `flag` · Forces `balance` · Fabric `texture` · Ball `sports_baseball` · Display `visibility` |
@@ -325,13 +330,13 @@ in Gravity and in Chaos.
 | `my_location` | capture (Gravity) · trapped (Fields) |
 | `open_in_full` | loss (Gravity) |
 | `adjust` | binary (Gravity) |
-| `balance` | bary (Gravity) |
+| `balance` | bary (Gravity) · equal (Collisions) |
 | `orbit` | perturb (Gravity) · gyration (Fields) |
 | `task_alt` | orbit (Gravity) |
-| `linear_scale` | resonance (Gravity) · regular (Chaos) |
+| `linear_scale` | resonance (Gravity) · cradle (Collisions) · regular (Chaos) |
 | `warning` | cross, packed (Gravity) |
 | `straighten` | scale (Gravity) |
-| `arrow_outward` | momentum (Gravity) · beam (Waves) · lean (Cloth) · drift (Fields) |
+| `arrow_outward` | momentum (Gravity) · sink (Fluid) · beam (Waves) · lean (Cloth) · drift (Fields) |
 | `check_circle` | energy (Gravity, Chaos) · still (Collisions) · settle (Fluid, Cloth) |
 | `radio_button_unchecked` | empty (Gravity) · round (Fluid) |
 | `scatter_plot` | relax (Collisions) |
@@ -345,13 +350,14 @@ in Gravity and in Chaos.
 | `water_drop` | splash (Fluid) |
 | `lens_blur` | blobs (Fluid) |
 | `radio_button_checked` | wake (Fluid) · absorbed (Fields) |
-| `blur_on` | fringes (Waves) |
+| `sailing` | float (Fluid) |
+| `blur_on` | mixed (Collisions) · spread (Fluid) · fringes (Waves) |
 | `airwave` | standing (Waves) · mode (Chaos) |
 | `format_color_reset` | absorb (Waves) |
 | `speed` | doppler (Waves) |
 | `center_focus_strong` | focus (Waves) |
 | `show_chart` | lyapunov (Chaos) |
-| `vertical_split` | parted (Chaos) |
+| `vertical_split` | sorted (Collisions) · parted (Chaos) |
 | `cyclone` | flip (Chaos) |
 | `content_cut` | tear, rip (Cloth) |
 | `flag` | flutter (Cloth) |
@@ -360,7 +366,7 @@ in Gravity and in Chaos.
 
 ## Alphabetical index
 
-All 88 glyphs in the font subset, with every place each one appears. "Story"
+All 89 glyphs in the font subset, with every place each one appears. "Story"
 means a moment in Insights › Story; the lab and kind are in the table above.
 
 | Glyph | Where it appears |
@@ -425,12 +431,13 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `play_circle` | A running experiment |
 | `point_scan` | Fields' Probe tool · Story |
 | `radar` | Waves' Pulse tool · the Sources section · Story |
-| `radio_button_checked` | Fluid's Obstacle tool · the New posts section · Story |
+| `radio_button_checked` | Fluid's Obstacle tool · the New posts and floats section · Story |
 | `radio_button_unchecked` | An experiment not yet started · Story |
 | `remove` | Zoom out |
 | `replay` | Restart the run |
 | `restart_alt` | Reset speed · a control's reset and a section's reset · Reset to tier · a fine-tune setting's reset |
 | `rocket_launch` | Fields' Launch tool · Story |
+| `sailing` | Fluid's Float tool · Story |
 | `scatter_plot` | Chaos' Phase map view · Story |
 | `school` | The Guide tab |
 | `science` | The Experiments tab and summary · the experiment banner while running |
@@ -443,7 +450,7 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `task_alt` | The experiment banner once finished · Story |
 | `texture` | Cloth on the rail · the Fabric section |
 | `tune` | The Controls tab · a "More" or unsectioned Controls list |
-| `vertical_split` | Chaos' Both view · Story |
+| `vertical_split` | Chaos' Both view · Collisions' Divider section · Story |
 | `video_library` | The Library tab |
 | `video_settings` | Capture settings in the player bar · Settings › Capture tab |
 | `videocam` | Gravity's Chase |

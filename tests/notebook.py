@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.22)
+    - Title: Notebook Tests (digiSpace Edition - v2.23)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fluid's
+      buoyancy panel agrees in the Floats scene, and its energy panel reads a
+      settled pool as at rest.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: the Math page's mean free path
       panel agrees with Enskog's formula. The Math page opens on the run as it
@@ -129,6 +132,18 @@ with sync_playwright() as p:
     ok("gravity_circular_speed_agrees", bool(vc) and vc[0][0] == "ok", vc)
     # Six live panels, the gravity well's among them, none with a plot.
     ok("gravity_live_has_plot_free_panels", pg.locator("#math .f-live").count() == 6, pg.locator("#math .f-live").count())
+    pg.context.close()
+
+    # Fluid's buoyancy check: in the Floats scene the float nearest half water's density rides half under, as
+    # Archimedes says; and the energy panel reads the settled pool as at rest.
+    pg = fresh("fluid")
+    pg.evaluate("PhysicsPlayground.preset('floats')")
+    pg.evaluate(ADVANCE % 8)
+    pg.click("#nt-math")
+    settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => /under the surface/.test(c.textContent))", 10000)
+    fc = [c for c in pg.evaluate(CHECKS) if "under the surface" in c[1]]
+    ok("fluid_buoyancy_check_agrees", bool(fc) and fc[0][0] == "ok", fc)
+    ok("fluid_energy_check_at_rest", any("at rest" in t for _, t in pg.evaluate(CHECKS)), [t for _, t in pg.evaluate(CHECKS)])
     pg.context.close()
 
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking

@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.22)
+    - Title: Architecture Guide (digiSpace Edition - v2.23)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.22.0
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Fluid more involved: how floats are coupled to the
+      liquid (mass, the inverse-mass push, the ghost density at a hull, drag,
+      the sideways slip at the floor and where the Float tool sets one), and
+      how the energy map, its profile and the busiest tenth are made and reach
+      the 3D panel.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to improve how the well looks and how bodies meet it:
       Dents, the cradle and sheetAt() under Gravity's well, the per-source
@@ -880,6 +886,34 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   collision counts once; the mean free path is the mean speed over the
   collisions per ball per second, blended in at a fifth a second like the
   pressure, and checked against `freePath()`, λ = 1/(2√2 n σ g(σ)).
+- Fluid's floats live in `obs` beside its posts, told apart by a density
+  (`rho`, against water's). A float's mass in particles (`floatMass()`) is
+  its density times the liquid its disc, r + ¼ spacing, would displace at a
+  settled pool's packing (`WATER_N`, 0.9 of the start lattice's). Where it
+  and a particle overlap they are pushed apart in inverse proportion to
+  their masses. A particle pinned between a float and the floor slips out
+  sideways instead, so a sinker squeezes out the last film and rests on the
+  floor. In the density pass a float's hull adds the density the liquid
+  would have there (`ghostTables()`, a half-plane integral by distance),
+  so its edge is not mistaken for a free surface and the liquid does not
+  cling to it. Drag (`FLOAT_DRAG`, 6 a second, times the share of the hull
+  wet) brings a float to the speed of the liquid touching it.
+  `floatBounds()` keeps floats inside the tank and apart from posts and each
+  other. The Float tool sets a float with `setFloat()`: a light one goes on
+  the water under the click (`floatSpot()`, `surfaceUnder()`), on top of any
+  body already there; a sinker is let go where the click is. `archimedes()`
+  measures the share under the surface from the water's top row beside the
+  float against ρ / ρ_water.
+- Fluid's energy map (`energyMap()`, run from `after()`) bins ½v² into
+  cells about a unit square, eases each over 0.2 s and blurs the picture
+  3 × 3. `heatLevel`
+  maps each cell's energy to a byte for the 2D canvas and the 3D panel's
+  texture, `heatCol` each column's share of the total for the bars, and
+  `heatAmt` how much motion there is to show at all. `conc` is the share of
+  the energy in the busiest tenth of the wet cells, or NaN while the mean
+  ½v² is under 40 px²/s², a pool at rest. The 3D tank reads the lab's
+  `heatBand` for where the bars stand on the back panel, and `toneOf()` for
+  a float's colour, so the scene imports nothing from the lab.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

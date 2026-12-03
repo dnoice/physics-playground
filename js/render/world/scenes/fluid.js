@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Fluid Scene (digiSpace Edition - v2.18)
+    - Title: Fluid Scene (digiSpace Edition - v2.23)
     - File Name: fluid.js
     - Relative Path: js/render/world/scenes/fluid.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.23.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for an energy readout on the back of the tank: the back
+      panel glows with the lab's energy map under a row of glowing column
+      bars, seen through the water and fading with Energy map; floats are
+      wooden logs coloured by density, refracted in the water.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for graphics settings of one's own: the field is sized
       again when the mesh detail changes, not only when the tier's name does.
@@ -20,9 +25,6 @@
       stiffeners and a maker's plaque; rays leaving the tank see the room, not
       the softboxes, so the tank no longer glows end-on; and the glass's
       reflection is held down toward grazing, keeping the home view's glints.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the 3D mode: the particle fluid as a thick bead of water standing
-      between the plates of a glass aquarium.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -39,7 +41,10 @@
     - The bead is ray marched, so its silhouette is exact from any angle.
     - Two refractions through the water, Beer-Lambert absorption, Fresnel
       reflection of the softboxes, specular, meniscus, foam and caustics.
-    - Posts are hit analytically, so they occlude and refract in the water.
+    - Posts are hit analytically, so they occlude and refract in the water;
+      floats are wooden logs in their density's colour, seen in it too.
+    - The back panel carries the lab's energy map under a row of column
+      bars, seen through the water and eased in and out with Energy map.
     - Field size, march length and ripple scale with the graphics tier.
 
 ✒ Other Important Information:
@@ -125,14 +130,35 @@ const STUDIO = `
 
 /* The back panel's light, shared by the panel itself and everything that sees it. */
 const PANEL = `
-  uniform sampler2D tPanel; uniform vec3 uBox;
-  vec3 panelAt(vec2 uv){
+  uniform sampler2D tPanel, tHeat, tHeatRamp, tHeatCol; uniform vec3 uBox; uniform float uHeat, uCols, uAmt; uniform vec2 uBand;
+  vec3 panelBase(vec2 uv){
     vec3 c = texture2D(tPanel, uv).rgb;
     vec2 q = (uv - vec2(0.5, 0.62)) * vec2(1.0, 1.3);
     vec2 e = min(uv, 1.0 - uv) * uBox.xy * 2.0;
     return c * vec3(0.98, 0.97, 0.93) * (0.34 + 0.5 * exp(-dot(q, q) * 3.0)) * (0.5 + 0.5 * smoothstep(0.0, 0.5, min(e.x, e.y)));
   }
-  vec3 floorAt(vec3 p){ return panelAt(vec2(p.x / (2.0 * uBox.x) + 0.5, 0.012 + (p.z + uBox.z) / (2.0 * uBox.z) * 0.1)) * 0.62; }
+  /* The energy map, like a thermochromic sheet behind the tiles: still liquid leaves the board as it is, moving liquid
+     tints it cyan, then amber, then a glowing cream where the energy is packed tightest. The water sees it too. */
+  vec3 panelAt(vec2 uv){
+    vec3 c = panelBase(uv);
+    if (uHeat <= 0.0) return c;
+    float e = texture2D(tHeat, uv).r, a = smoothstep(0.02, 0.55, e) * uHeat;
+    vec3 hc = texture2D(tHeatRamp, vec2(0.36 + 0.64 * e, 0.5)).rgb;
+    c = mix(c, hc * (0.5 + 1.4 * e * e), a * 0.88);
+    // Across the top, the energy profile: a glowing bar a column, as tall as that column's share of the energy and as
+    // bright as there is energy at all, cyan at its foot and warming toward its tip. One tall cluster is energy packed
+    // together; a low, even row is energy spread through the tank; a fading row is viscosity taking it.
+    float b = (uv.y - uBand.x) / (uBand.y - uBand.x);
+    if (b > -0.03 && b < 1.0) {
+      float cx = uv.x * uCols, f = fract(cx), lv = texture2D(tHeatCol, vec2((floor(cx) + 0.5) / uCols, 0.5)).r;
+      float bar = smoothstep(0.1, 0.16, f) * (1.0 - smoothstep(0.84, 0.9, f)) * smoothstep(-0.004, 0.004, b) * (1.0 - smoothstep(lv - 0.006, lv + 0.006, b));
+      vec3 bc = texture2D(tHeatRamp, vec2(0.38 + 0.62 * b, 0.5)).rgb * (1.0 + 0.6 * b);
+      c = mix(c, bc, bar * uHeat * 0.92 * uAmt);
+      c = mix(c, vec3(0.16, 0.5, 0.62), (1.0 - smoothstep(0.0, 0.008, abs(b + 0.008))) * 0.6 * uHeat);
+    }
+    return c;
+  }
+  vec3 floorAt(vec3 p){ return panelBase(vec2(p.x / (2.0 * uBox.x) + 0.5, 0.012 + (p.z + uBox.z) / (2.0 * uBox.z) * 0.1)) * 0.62; }
   /* What a ray leaving the water sees: panel, tank floor, or the studio through the glass. */
   vec3 behind(vec3 o, vec3 d){
     float tz = d.z < -1e-3 ? (-uBox.z - o.z) / d.z : 1e5, ty = d.y < -1e-3 ? (-uBox.y - o.y) / d.y : 1e5;
@@ -143,7 +169,9 @@ const PANEL = `
   }`;
 
 const POST_HIT = `
-  uniform vec3 uPost[${POSTS}]; uniform int uPosts;
+  uniform vec3 uPost[${POSTS}], uTint[${POSTS}]; uniform int uPosts;
+  /* What the last postHit struck: black for a steel post, a float's own colour for a float. */
+  vec3 hitTint = vec3(0.0);
   /* The nearest post along a ray, up to tMax. Posts are cylinders along z between the glass and the panel. */
   float postHit(vec3 o, vec3 d, float tMax, out vec3 n){
     float best = tMax, a = dot(d.xy, d.xy) + 1e-7, iz = 1.0 / (abs(d.z) < 1e-6 ? 1e-6 : d.z);
@@ -154,11 +182,18 @@ const POST_HIT = `
       if (h <= 0.0) continue;
       h = sqrt(h);
       float t0 = (-b - h) / a, t1 = (-b + h) / a, t = max(max(t0, tz0), 0.0);
-      if (t < min(t1, tz1) && t < best) { best = t; n = t0 >= tz0 && t0 >= 0.0 ? vec3((q + d.xy * t) / R, 0.0) : vec3(0.0, 0.0, 1.0); }
+      if (t < min(t1, tz1) && t < best) { best = t; n = t0 >= tz0 && t0 >= 0.0 ? vec3((q + d.xy * t) / R, 0.0) : vec3(0.0, 0.0, 1.0); hitTint = uTint[i]; }
     }
     return best;
   }
-  vec3 steelSeen(vec3 p, vec3 d, vec3 n){ vec3 r = reflect(d, n); return (behind(p + n * 0.002, r) * 0.9 + studio(r) * 0.2) * vec3(0.84, 0.87, 0.9); }`;
+  /* A steel post mirrors what is round it; a float is matt wood, lit from the key and grained along its length. */
+  vec3 steelSeen(vec3 p, vec3 d, vec3 n){
+    if (dot(hitTint, hitTint) > 0.0) {
+      float l = 0.32 + 0.68 * clamp(dot(n, vec3(-0.3641, 0.7281, 0.5807)), 0.0, 1.0), grain = 0.9 + 0.1 * sin(p.z * 70.0 + sin(p.x * 9.0) * 3.0);
+      return hitTint * l * grain * 0.85 + studio(reflect(d, n)) * 0.03;
+    }
+    vec3 r = reflect(d, n); return (behind(p + n * 0.002, r) * 0.9 + studio(r) * 0.2) * vec3(0.84, 0.87, 0.9);
+  }`;
 
 const WATER_VERT = 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 const WATER_FRAG = `
@@ -401,7 +436,7 @@ export function createScene(E, lab) {
   const splatScene = new THREE.Scene(); splatScene.add(splats);
   const blurMat = new THREE.ShaderMaterial({ ...flat, vertexShader: FS_VERT, fragmentShader: BLUR_FRAG, uniforms: { tSrc: { value: null }, uStep: { value: new THREE.Vector2() } } });
   const maskMat = new THREE.ShaderMaterial({ ...flat, vertexShader: FS_VERT, fragmentShader: MASK_FRAG, uniforms: { tSrc: { value: null }, uTh: { value: TH } } });
-  const postWorld = Array.from({ length: POSTS }, () => new THREE.Vector3()), postScene = Array.from({ length: POSTS }, () => new THREE.Vector3());
+  const postWorld = Array.from({ length: POSTS }, () => new THREE.Vector3()), postScene = Array.from({ length: POSTS }, () => new THREE.Vector3()), postTint = Array.from({ length: POSTS }, () => new THREE.Vector3());
   const resolveMat = new THREE.ShaderMaterial({ ...flat, vertexShader: FS_VERT, fragmentShader: RESOLVE_FRAG,
     uniforms: { tSrc: { value: null }, tBody: { value: null }, uWorld: { value: new THREE.Vector2(1, 1) }, uTh: { value: TH }, uReach: { value: KERNEL * 1.05 }, uObs: { value: postWorld }, uPosts: { value: 0 } } });
   const quadGeo = new THREE.BufferGeometry();
@@ -417,8 +452,23 @@ export function createScene(E, lab) {
   const ripple = rippleTexture(), ramps = { speed: rampTexture(RAMP_HEAT), density: rampTexture(RAMP_DENS) };
   const shared = {
     tPanel: { value: null }, tField: { value: null }, tHalo: { value: null }, tRipple: { value: ripple }, tRamp: { value: ramps.speed },
-    uBox: { value: new THREE.Vector3(1, 1, DEPTH / 2) }, uC: { value: new THREE.Vector3() }, uPost: { value: postScene }, uPosts: { value: 0 }, uDirect: { value: 0 }, uGraze: { value: 1 },
+    uBox: { value: new THREE.Vector3(1, 1, DEPTH / 2) }, uC: { value: new THREE.Vector3() }, uPost: { value: postScene }, uTint: { value: postTint }, uPosts: { value: 0 }, uDirect: { value: 0 }, uGraze: { value: 1 },
+    tHeat: { value: null }, tHeatRamp: { value: ramps.speed }, uHeat: { value: 0 }, tHeatCol: { value: null }, uCols: { value: 1 }, uAmt: { value: 0 }, uBand: { value: new THREE.Vector2(...lab.heatBand) },
   };
+  /* The energy map, one texel a cell of the lab's map, bottom row first as the panel's uv runs. */
+  let heatTex = null, heatData = null, colTex = null;
+  function heatTexture(w, h) {
+    if (heatTex) heatTex.dispose();
+    if (colTex) colTex.dispose();
+    heatData = new Uint8Array(w * h);
+    heatTex = new THREE.DataTexture(heatData, w, h, THREE.RedFormat, THREE.UnsignedByteType);
+    heatTex.magFilter = heatTex.minFilter = THREE.LinearFilter; heatTex.wrapS = heatTex.wrapT = THREE.ClampToEdgeWrapping; heatTex.needsUpdate = true;
+    // The profile is read a column at a time, so its texels stay sharp.
+    colTex = new THREE.DataTexture(new Uint8Array(w), w, 1, THREE.RedFormat, THREE.UnsignedByteType);
+    colTex.magFilter = colTex.minFilter = THREE.NearestFilter; colTex.wrapS = colTex.wrapT = THREE.ClampToEdgeWrapping; colTex.needsUpdate = true;
+    shared.tHeat.value = heatTex; shared.tHeatCol.value = colTex; shared.uCols.value = w;
+  }
+  heatTexture(lab.heatW, lab.heatH);
   const waterMat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERT, fragmentShader: WATER_FRAG, transparent: true, depthWrite: false, side: THREE.FrontSide,
     uniforms: { ...shared, uTexel: { value: new THREE.Vector2() }, uHaloTexel: { value: new THREE.Vector2() }, uWater: { value: WATER }, uMode: { value: 0 }, uClock: { value: 0 }, uPix: { value: 0.001 }, uRipple: { value: 0.06 }, uSteps: { value: 10 } },
@@ -439,6 +489,12 @@ export function createScene(E, lab) {
   const postMat = new THREE.ShaderMaterial({ vertexShader: POST_VERT, fragmentShader: POST_FRAG, uniforms: shared });
   const postGeo = turned([[0, DEPTH / 2 + 0.012], [0.3, DEPTH / 2 + 0.012], [0.32, DEPTH / 2 + 0.002], [1.1, DEPTH / 2], [1.2, DEPTH / 2 - 0.01], [1.2, DEPTH / 2 - 0.03], [1.04, DEPTH / 2 - 0.05], [1, DEPTH / 2 - 0.08], [1, DEPTH / 4], [1, 0], [1, -DEPTH / 4], [1, -DEPTH / 2 + 0.08], [1.04, -DEPTH / 2 + 0.05], [1.2, -DEPTH / 2 + 0.03], [1.2, -DEPTH / 2], [0, -DEPTH / 2]], 48, 4);
   const posts = new THREE.InstancedMesh(postGeo, postMat, POSTS); posts.count = 0; posts.frustumCulled = false; posts.castShadow = true; scene.add(posts);
+  // Floats: wooden logs the length of the tank's depth, short of the glass, each in its own colour by density.
+  const logGeo = turned([[0, DEPTH / 2 - 0.05], [0.9, DEPTH / 2 - 0.05], [0.97, DEPTH / 2 - 0.06], [1, DEPTH / 2 - 0.09], [1, 0], [1, -DEPTH / 2 + 0.09], [0.97, -DEPTH / 2 + 0.06], [0.9, -DEPTH / 2 + 0.05], [0, -DEPTH / 2 + 0.05]], 48, 4);
+  const logMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.66, metalness: 0 });
+  const logs = new THREE.InstancedMesh(logGeo, logMat, POSTS); logs.count = 0; logs.frustumCulled = false; logs.castShadow = true; logs.receiveShadow = true;
+  logs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(POSTS * 3), 3); scene.add(logs);
+  const tint = new THREE.Color();
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2), v3 = new THREE.Vector3(), s3 = new THREE.Vector3();
   const made = [], batches = [];
   let seal = null;
@@ -530,12 +586,25 @@ export function createScene(E, lab) {
       const density = 2 / (lab.spacing * lab.spacing * Math.sqrt(3));
       splatMat.uniforms.uWorld.value.set(Wu, Hu); splatMat.uniforms.uPeak.value = 4 / (density * Math.PI * KERNEL * KERNEL);
       resolveMat.uniforms.uWorld.value.set(Wu, Hu); resolveMat.uniforms.uPosts.value = shared.uPosts.value = c;
+      let np = 0, nl = 0;
       for (let i = 0; i < c; i++) {
         const o = lab.obs[i], x = (o.x - Wu / 2) * ppu, y = (Hu / 2 - o.y) * ppu, r = o.r * ppu;
         postWorld[i].set(o.x, o.y, o.r); postScene[i].set(x, y, r);
-        posts.setMatrixAt(i, m4.compose(v3.set(x, P.o[1] + y, 0), q4, s3.set(r, 1, r)));
+        m4.compose(v3.set(x, P.o[1] + y, 0), q4, s3.set(r, 1, r));
+        if (o.rho == null) { postTint[i].set(0, 0, 0); posts.setMatrixAt(np++, m4); continue; }
+        const rgb = lab.toneOf(o.rho).rgb;
+        tint.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+        postTint[i].set(Math.max(tint.r, 1e-3), tint.g, tint.b);
+        logs.setMatrixAt(nl, m4); logs.setColorAt(nl++, tint);
       }
-      posts.count = c; posts.instanceMatrix.needsUpdate = true;
+      posts.count = np; posts.instanceMatrix.needsUpdate = true;
+      logs.count = nl; logs.instanceMatrix.needsUpdate = true; if (logs.instanceColor) logs.instanceColor.needsUpdate = true;
+      // The energy map: the lab's cells, flipped to run from the bottom, faded in and out with its switch.
+      if (lab.heatW * lab.heatH !== (heatData ? heatData.length : 0) || heatTex.image.width !== lab.heatW) heatTexture(lab.heatW, lab.heatH);
+      const HW = lab.heatW, HH = lab.heatH, src = lab.heatLevel;
+      for (let j = 0; j < HH; j++) heatData.set(src.subarray((HH - 1 - j) * HW, (HH - j) * HW), j * HW);
+      heatTex.needsUpdate = true; colTex.image.data.set(lab.heatCol); colTex.needsUpdate = true; shared.uAmt.value = lab.heatAmt;
+      shared.uHeat.value += ((lab.p.energy ? 1 : 0) - shared.uHeat.value) * (reduceMotion ? 1 : 1 - Math.exp(-view.dt * 6));
 
       const mode = lab.p.colorBy, W = waterMat.uniforms, cam = view.camera.position, hz = DEPTH / 2 + PANE, nowIn = Math.abs(cam.x) < P.hw + PANE && Math.abs(cam.y - P.o[1]) < P.hh + PANE && Math.abs(cam.z) < hz;
       W.uMode.value = mode === 'speed' ? 1 : mode === 'density' ? 2 : 0; shared.tRamp.value = mode === 'density' ? ramps.density : ramps.speed;
@@ -559,9 +628,9 @@ export function createScene(E, lab) {
       studio.dispose(); freeTargets();
       for (const g of made) g.dispose();
       for (const b of batches) b.dispose();
-      for (const o of [splatGeo, splatMat, blurMat, maskMat, resolveMat, quadGeo, waterMat, water.geometry, panelMat, floorMat, glassMat, rubber, frameSteel, postMat, postGeo, ripple, ramps.speed, ramps.density]) o.dispose();
+      for (const o of [splatGeo, splatMat, blurMat, maskMat, resolveMat, quadGeo, waterMat, water.geometry, panelMat, floorMat, glassMat, rubber, frameSteel, postMat, postGeo, logGeo, logMat, ripple, ramps.speed, ramps.density, heatTex, colTex]) o.dispose();
       if (shared.tPanel.value) shared.tPanel.value.dispose();
-      posts.dispose();
+      posts.dispose(); logs.dispose();
     },
   };
 }
