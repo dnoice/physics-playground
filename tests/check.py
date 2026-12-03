@@ -16,7 +16,9 @@
       that a bounce keeps its path: one ball against the folded billiard path,
       and four pairs against the exact elastic answer. Checks Waves' new
       scenes: the cavity's nodes, its ringing and its quiet, the elliptical
-      mirror's focus, the beat period and a probe's frequency.
+      mirror's focus, the beat period and a probe's frequency. The Mach
+      check gives back the wave speed it borrows, and the cavity's quiet is
+      held against its ringing, not a fixed gain.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: the Floats scene's floats
       ride in density order within a tenth of Archimedes and its stone reaches
@@ -224,15 +226,21 @@ with sync_playwright() as p:
       for (const v of w.u) { if (!Number.isFinite(v)) bad++; else m=Math.max(m,Math.abs(v)); } return { maxU: m, nonFinite: bad } }""")
     ok("mach_finite", r["nonFinite"] == 0, r["nonFinite"])
     ok("mach_bounded", 0 < r["maxU"] < 5, round(r["maxU"], 3))
+    # A scene sets only the settings it names, so the wave speed the Mach check borrowed goes back before the next scene.
+    pg.evaluate("() => { PhysicsPlayground.labs.waves.p.c = 60; }")
     # Standing waves: at a resonance the nodes stand half a wavelength apart and the cavity rings; between two it stays quiet.
     STAND = """() => { const w = PhysicsPlayground.labs.waves, R = w.resonances(); return { nodes: w.nodeSpacing(), half: w.p.c / w.p.f / 2, gain: w.cavityGain(), m: R.m, maxU: w.maxU } }"""
     run("standing", "waves", "standing", 20)
     r = pg.evaluate(STAND)
     ok("standing_nodes_half_wavelength", abs(r["nodes"] / r["half"] - 1) < 0.01, (round(r["nodes"], 3), round(r["half"], 3)))
     ok("standing_rings_at_resonance", abs(r["m"] - round(r["m"])) < 0.01 and 5 < r["gain"] < 12 and r["maxU"] < 12, (round(r["m"], 3), round(r["gain"], 2), round(r["maxU"], 2)))
+    # Halfway between two resonances the same cavity swings a fraction as hard. How hard depends on the tank's height,
+    # since the absorbing top and bottom feed ripples across it (1.06 to 1.43 at the default wave speed, 1.97 at twice
+    # it), so the check holds it against the resonant gain just measured, not a fixed number.
+    ringing = r["gain"]
     run("standing_off", "waves", "standing", 20, {"f": 3.0})
     r = pg.evaluate(STAND)
-    ok("standing_quiet_between_resonances", abs(r["m"] % 1 - 0.5) < 0.01 and r["gain"] < 1.8, (round(r["m"], 3), round(r["gain"], 2)))
+    ok("standing_quiet_between_resonances", abs(r["m"] % 1 - 0.5) < 0.01 and r["gain"] < ringing / 4, (round(r["m"], 3), round(r["gain"], 2), round(ringing, 2)))
     # The elliptical mirror gathers a source at one focus into the other.
     run("ellipse", "waves", "ellipse", 15)
     r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, E = w.ellipse; return { at: w.ellipseFocus(), x2: E.x2, lam: w.p.c / w.p.f } }""")

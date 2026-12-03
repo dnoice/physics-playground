@@ -961,10 +961,13 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   shallow node it misses does not stretch the answer; `cavityGain()` is the
   largest √(2⟨u²⟩) there, and `resonances()` gives f_m = m c/2D around f.
   The absorbing top and bottom gather the cavity's energy toward its middle
-  rows, so the gain there runs about an eighth above the 1-D 1/sinh(γD/2c);
-  the checks hold the node spacing and the resonance frequencies, not the
-  gain. Between resonances the side-to-side ripples blur the nodes, which
-  is why the scene starts at one. The Elliptical mirror keeps `ellipse`
+  rows, so the gain there runs 6 to 20 % above the 1-D 1/sinh(γD/2c),
+  depending on the tank's height, which the window sets. The checks hold
+  the node spacing and the resonance frequencies closely and the gain only
+  loosely: between 5 and 12 at a resonance, and under a quarter of that
+  halfway between two (1.06 to 1.43 at the default wave speed, 1.97 at
+  twice it). Between resonances the side-to-side ripples blur the nodes,
+  which is why the scene starts at one. The Elliptical mirror keeps `ellipse`
   (centre, semi-axes, foci), and `ellipseFocus()` finds the brightest point
   on the far half of the axis. Snapshots carry the probes, their clock and
   the scenes' `slits`, `cavity` and `ellipse`. Every Waves preset sets

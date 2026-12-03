@@ -208,9 +208,10 @@ its reflection add into nodes that stand still half a wavelength apart.
 The cavity rings only when a whole number m of half-wavelengths fits, at
 f_m = m c / 2D, and here the resonances either side, 2.4 and 3.2 Hz, sit
 on the slider's own steps. **Cavity gain** reads how far it has built
-against the source's own swing: about 8× at a resonance, with damping 0.2
-keeping it under the "Energy is piling up" warning, and about 1.2× between
-two.
+against the source's own swing: about 8.5 to 10× at a resonance, with damping
+0.2 keeping it under the "Energy is piling up" warning, and 1.1 to 1.4×
+between two. Both depend a little on the tank's height, which the window
+sets.
 
 The scene first started halfway between two resonances, so that finding
 one would be the experiment. Between resonances, though, the absorbing top
@@ -218,9 +219,10 @@ and bottom of the tank feed ripples that run across the cavity, and they
 blurred the nodes: their spacing read 4 to 7 % off λ/2. At a resonance the
 cavity's own wave swamps them and the nodes read within 0.2 %, so the
 scene starts at one. The same edges gather the energy toward the middle
-rows, where the gain runs about an eighth above the one-dimensional
-1/sinh(γD/2c), so the checks hold the node spacing and the resonance
-frequencies, not the gain.
+rows, where the gain runs 6 to 20 % above the one-dimensional
+1/sinh(γD/2c). So the checks hold the node spacing and the resonance
+frequencies closely, and the gain only loosely: between 5 and 12 at a
+resonance, and under a quarter of that halfway between two.
 
 **Elliptical mirror** closes a source inside an elliptical wall, at one
 focus. Every path from one focus, off the wall, to the other is 2a long,
