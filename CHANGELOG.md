@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.23)
+    - Title: Changelog (digiSpace Edition - v2.24)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.24.0: Waves made more involved, with probes that record the surface,
+      standing waves in a resonant cavity, an elliptical mirror and beats; a
+      softer haze beam; and, on Dennis's report of a stutter, Collisions
+      bounces timed to the moment of contact.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.23.0: Fluid made more involved, with floats that ride by Archimedes,
       the Float tool and the Floats scene, Start a slosh, and, on Dennis's
@@ -108,6 +113,169 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.24.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Dennis asked for three things, with a screenshot of the Waves tank: soften
+the haze beam, which met the floor in a hard-edged cone; make the Waves lab
+more involved, as Collisions and Fluid became in 2.22.0 and 2.23.0; and,
+taking up an idea from the last round, let a still Fluid pool flow freely.
+Partway through, Dennis added a fourth: balls in Collisions stuttered every
+time one hit something and turned.
+
+### A softer haze beam
+
+The key light's haze, on High and Ultra in every lab, was an open cone
+shell. Seen from above, where the beam meets the floor, the shell showed
+as a bright disc with a hard rim.
+
+The beam is now traced as a volume. The cone's surface only decides where
+a line of sight enters it. From there the shader walks the line to where
+it leaves, through the cone's side, the floor, the far end or the lamp's
+plane, and adds up the light along it in 16 steps, each pixel starting at
+a different point so the steps do not band. The light has the lamp's own
+soft edge: the spotlight's penumbra sets where the beam's core gives way
+to nothing. It rises over the first stretch from the lamp, thins by half
+toward the far end, and fades into the floor over the lowest quarter of
+the lamp's height. A line of sight that crosses the beam near its rim
+crosses little of it, so the silhouette is soft from every angle. At the
+default views the beam looks as before; seen from above or at the floor,
+the disc and rim are gone.
+
+### Collisions: bounces at the moment of contact
+
+A ball moves a whole step, then the solver finds it overlapping a wall or
+another ball and pushes it back out. That cost a fast ball a little of its
+path at every bounce: 1 to 4 px at 900 to 1500 px/s, and up to 15 px for a
+glancing pair, seen as a hitch each time it turned.
+
+- **Walls and the divider.** A ball that flew into a wall during the step
+  is mirrored back by its overshoot, scaled by the restitution e, so it
+  ends the step where a bounce at the moment of contact would have put it.
+  The floor under gravity keeps its resting band. A ball that crossed the
+  divider's face is sent back the same way along the face's normal.
+- **Ball on ball.** In the first pass, for a pair closing on each other,
+  the solver finds the time since contact from their relative motion, τ,
+  and uses it when τ is within the step. It winds both balls back by τ,
+  applies the impulse and friction at the true contact normal, and moves
+  both forward by τ with their new velocities.
+- **Older contacts**, balls that were already touching and pressing, and
+  every later pass, keep the positional correction as before, so piles
+  and the cradle still settle.
+
+One ball bouncing round the box at 1500 by 900 px/s now matches the folded
+billiard path to 5 × 10⁻¹³ px after 4 s, where the old solver was 34.6 px
+off; four pairs, head-on, glancing and of unequal sizes, match the exact
+elastic answer to the same precision, where it was 6.9 px off.
+
+### Waves
+
+**Probe** (I) joins Waves' tools, with the glyph Fields' probe uses. A
+click floats a probe on the water; it follows the pointer until the button
+lifts, so one move places it.
+
+- **Its record.** A probe reads the surface under it 60 times a simulated
+  second and keeps the last 8 s. It reads on its own clock, between the
+  surface before a step and after it, so its record keeps time whatever
+  the wave speed, and bilinear between cells, so it can sit anywhere.
+- **The trace.** A small scope beside each probe shows its last three
+  seconds, scaled to fill its box, with its name on a tab above. A steady
+  tone shows as an even wave, beats as a swell that falls quiet.
+- **Inspect** reads the height now, the amplitude (half the swing over the
+  last two periods), the frequency (counted from the upward zero crossings
+  of the last 4 s), the beat period, the time-averaged intensity and how
+  long it has recorded. Its focus chart follows the amplitude: the chart
+  samples a few times a second, too slowly to follow the surface itself.
+  **Probe frequency** joins the readouts, and **Beat period** where two
+  frequencies are in the tank.
+- **Up to four** float at once; a fifth replaces the oldest. Dragged with
+  the Probe tool, a probe starts its record again, so it never mixes two
+  places. Any tool, or Select, selects one; the objects list, renamed
+  Sources and probes, lists each with the frequency it counts.
+- **In 3D** each probe is a buoy, a white float with a polished mast and a
+  green cap, riding the surface under it and tipping with its slope; the
+  trace hangs beside the mast.
+- **Datasets** gain `probe_1_displacement` and `probe_2_displacement`,
+  empty with no probe, and a table of the probes at the start. Snapshots
+  and saved states keep the probes, and the scenes' slits, cavity and
+  mirror, which states saved before had not kept.
+
+**Standing waves**, a new scene, faces a line source with a wall seven
+half-wavelengths away: 75 cells at its 2.8 Hz and 60 cells/s. The wave and
+its reflection add into nodes that stand still half a wavelength apart.
+The cavity rings only when a whole number m of half-wavelengths fits, at
+f_m = m c / 2D, and here the resonances either side, 2.4 and 3.2 Hz, sit
+on the slider's own steps. **Cavity gain** reads how far it has built
+against the source's own swing: about 8× at a resonance, with damping 0.2
+keeping it under the "Energy is piling up" warning, and about 1.2× between
+two.
+
+The scene first started halfway between two resonances, so that finding
+one would be the experiment. Between resonances, though, the absorbing top
+and bottom of the tank feed ripples that run across the cavity, and they
+blurred the nodes: their spacing read 4 to 7 % off λ/2. At a resonance the
+cavity's own wave swamps them and the nodes read within 0.2 %, so the
+scene starts at one. The same edges gather the energy toward the middle
+rows, where the gain runs about an eighth above the one-dimensional
+1/sinh(γD/2c), so the checks hold the node spacing and the resonance
+frequencies, not the gain.
+
+**Elliptical mirror** closes a source inside an elliptical wall, at one
+focus. Every path from one focus, off the wall, to the other is 2a long,
+so the reflections arrive in step and gather at the far focus. The major
+axis lies across the stage and is held to 1.5 times the minor one, so the
+foci stay clear of the wall. The brightest point on the far half of the
+axis lands within half a cell of the focus.
+
+**Beats** runs two sources either side of the axis, at f and 1.2 f, with
+a probe where they arrive. They fall into and out of step every
+1 / |f₁ − f₂|, 2 s at the scene's 2.5 Hz; the probe times 2.00 s. Its
+frequency reads near the higher source's, not the mean: a small source
+sends out more at a higher frequency, so that one is the stronger there.
+
+**Around the lab:**
+
+- **Math** gains three panels: the node spacing against λ/2 (and, between
+  resonances, why the cavity is quiet and where its nearest resonances
+  are), the far focus against √(a² − b²), and the beat period against
+  1 / |f₁ − f₂|.
+- **The Story** tells the cavity's nodes, its ringing at a resonance and
+  its quiet between them; the mirror's focus; beats timed by a probe; and
+  what a probe counts: the source's frequency in open water (with how far
+  its amplitude has fallen), the same frequency inside glass, where the
+  wavelength shortens instead, and a moving source's shifted pitch.
+- **Experiments:** **Find another resonance** in Standing waves, which
+  counts once f has held long enough for the old ringing to die away, and
+  **Halve the beat period** in Beats.
+- **Every scene sets its damping**, since a scene sets only the settings it
+  names, and the cavity (0.2) and the mirror (0.3) need their own.
+- The director films each probe and the mirror's far focus. The source
+  card's note on its own frequency now covers a scene's, not only Random
+  sources'. Calm the water starts the probes' records again.
+
+### Deferred: a still pool that flows freely
+
+A Fluid pool at rest does not quite flow. Each particle feels only a few
+neighbours, so the settled pool is a particle lattice: an elastic solid
+with a small yield stress. Tilt gravity 1.5° and the surface follows about
+half way and stops; tilt it 1.5° the other way and it follows about
+two-fifths. The
+same stiffness makes a slosh run about 1.4 times faster than shallow-water
+theory (3.4 to 3.7 s against 5.1 s). Measured fixes:
+
+- **A wider kernel** (radius 1.25 times, with the pressure constants
+  halved): the surface follows about nine-tenths of the tilt one way and
+  two-thirds the other, at about 1.5 times the solver's cost, and every
+  scene would need its pressures tuned again.
+- **Finer spacing** (0.34 in place of 0.42): it flows fully, at about 2.3
+  times the cost, and the pool is visibly restless (½v² near 150 px²/s²).
+- **Thermal noise** only frees it at ½v² near 420 px²/s², a visible
+  shimmer; changing the pressure constants alone does not help.
+
+None is a clear win, so the solver is unchanged in this release and the
+choice is Dennis's.
 
 ## 2.23.0 (12/03/2026)
 

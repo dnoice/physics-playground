@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.23)
+    - Title: Guided Experiments (digiSpace Edition - v2.24)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,15 +12,15 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Waves more involved: Find another resonance, and
+      Halve the beat period.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: Float one three-quarters
       under, and Watch the energy spread.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: Let heat flow until the sides
       agree, and Sort the gas with a demon.
-    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Climb
-      out of the well, Gravity's third experiment, for the Gravity well scene
-      made on Dennis's call: throw a body from the sheet until it escapes.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -28,9 +28,9 @@
     scene, a goal, steps and a live check against the lab's own state.
 
 ✒ Key Features:
-    - 20 experiments across the seven labs, from the virial theorem,
-      climbing out of a gravity well, Maxwell's demon and Archimedes'
-      principle to E × B drift.
+    - 22 experiments across the seven labs, from the virial theorem,
+      climbing out of a gravity well, Maxwell's demon, Archimedes' principle
+      and a cavity's resonances to E × B drift.
     - Checks read lab state (energy, peaks, counts), never formatted
       readouts.
     - Each check returns progress and a one-line reading for the banner and
@@ -238,6 +238,38 @@ export const EXPERIMENTS = {
         // The scene opens with its beam measured near 15°, so progress counts from just past there.
         c.p = ang >= 20 ? 1 : clamp01((ang - 16) / 4);
         return { p: c.p, note: `Beam measured at ${ang.toFixed(0)}°` };
+      },
+    },
+    {
+      id: 'resonate', title: 'Find another resonance', scene: 'standing',
+      goal: 'A cavity rings only when a whole number of half-wavelengths fits between the source and the wall: f_m = m c / 2D. In between, each reflection comes back out of step and the water stays nearly still.',
+      steps: ['Watch the cavity ring at the scene\'s frequency.', 'Change the source frequency f until the cavity rings again, three or more times the source\'s swing, at another frequency.', 'Keep play running while it builds.'],
+      init: () => ({ since: 0, key: '' }),
+      check(lab, c) {
+        const R = lab.resonances(); if (!R) return { p: 0, note: 'Needs the cavity; Reset the scene' };
+        const f0 = lab.presets.find(p => p.id === this.scene).params.f, key = [lab.p.f, lab.p.c].join(), g = lab.cavityGain();
+        if (key !== c.key) { c.key = key; c.since = lab.t; }
+        // The old ringing takes several seconds to die away, so a reading counts once f has held long enough for it to.
+        const other = Math.abs(lab.p.f - f0) > 0.15, near = Math.abs(R.m - Math.round(R.m)) < 0.06, held = lab.t - c.since > 8;
+        if (!other) return { p: 0, note: `At the scene's ${f0} Hz; try others` };
+        if (!near) return { p: 0, note: `${R.m.toFixed(2)} half-wavelengths fit at ${lab.p.f} Hz; gain ${g.toFixed(1)}×` };
+        return { p: held ? clamp01(g / 3) : Math.min(0.9, clamp01(g / 3)), note: `${Math.round(R.m)} half-wavelengths fit at ${lab.p.f} Hz; gain ${g.toFixed(1)}×` };
+      },
+    },
+    {
+      id: 'beat', title: 'Halve the beat period', scene: 'beats',
+      goal: 'Two sources a fifth of f apart beat every 1 / |f₁ − f₂|. Raising f raises both frequencies and their difference with them, so the beats come faster.',
+      steps: ['Select the probe and read its beat period, about 2 s.', 'Raise the source frequency f until the probe times a beat period of half that or less.', 'Keep play running while the probe records a few beats.'],
+      init: () => ({ since: 0, key: '' }),
+      check(lab, c) {
+        const q = lab.probes[0]; if (!q) return { p: 0, note: 'Needs the probe; Reset the scene' };
+        const fs = lab.frequencies(), key = [lab.p.f, lab.p.c].join();
+        if (fs.length !== 2) return { p: 0, note: 'Needs exactly two frequencies; Reset the scene' };
+        if (key !== c.key) { c.key = key; c.since = lab.t; }
+        // The probe's record holds the last 8 s, so a reading belongs to this f only once it has run that long.
+        const T0 = 1 / (0.2 * lab.presets.find(p => p.id === this.scene).params.f), bp = lab.t - c.since > 8 ? lab.beatPeriod(q) : NaN;
+        if (!Number.isFinite(bp)) return { p: 0, note: `Waiting for the probe to time the beats at ${lab.p.f} Hz` };
+        return { p: clamp01((T0 - bp) / (T0 / 2)), note: `Beat period ${bp.toFixed(2)} s, against ${T0.toFixed(2)} s at the start` };
       },
     },
   ],

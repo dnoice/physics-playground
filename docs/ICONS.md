@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Interface Icon Inventory (digiSpace Edition - v2.23)
+    - Title: Interface Icon Inventory (digiSpace Edition - v2.24)
     - File Name: ICONS.md
     - Relative Path: docs/ICONS.md
     - Artifact Type: docs
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Waves more involved: Waves' Probe tool
+      (point_scan), the beats moment (monitor_heart) and the probe moment;
+      resonance now Waves' as well. No new glyphs: the subset stays at 89.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: sailing, Fluid's Float tool
       and its float moment, the 89th glyph; the sink and spread moments; the
@@ -294,7 +298,7 @@ Waves.
 | Gravity | Throw (T) `arrow_outward` · Delete (X) `delete` | — |
 | Collisions | Grab (G) `back_hand` · Heat (H) `local_fire_department` · Cool (C) `ac_unit` · Erase (X) `delete` | — |
 | Fluid | Stir (S) `cyclone` · Push (P) `open_in_full` · Pull (L) `close_fullscreen` · Pour (O) `water_drop` · Obstacle (B) `radio_button_checked` · Float (K) `sailing` · Drain (X) `format_color_reset` | — |
-| Waves | Pulse (P) `radar` · Wall (W) `view_column` · Erase (E) `ink_eraser` · Source (S) `adjust` · Glass (G) `lens_blur` | Height `waves` · Intensity `blur_on` |
+| Waves | Pulse (P) `radar` · Wall (W) `view_column` · Erase (E) `ink_eraser` · Source (S) `adjust` · Glass (G) `lens_blur` · Probe (I) `point_scan` | Height `waves` · Intensity `blur_on` |
 | Chaos | — | Pendulum `linear_scale` · Phase map `scatter_plot` · Both `vertical_split` |
 | Cloth | Grab (G) `back_hand` · Cut (C) `content_cut` · Pin (N) `keep` · Ball (B) `sports_baseball` | — |
 | Fields | Add + (P) `add_circle` · Add − (N) `do_not_disturb_on` · Move (G) `open_with` · Launch (L) `rocket_launch` · Probe (I) `point_scan` · Erase (X) `delete` | — |
@@ -333,7 +337,7 @@ in Gravity and in Chaos.
 | `balance` | bary (Gravity) · equal (Collisions) |
 | `orbit` | perturb (Gravity) · gyration (Fields) |
 | `task_alt` | orbit (Gravity) |
-| `linear_scale` | resonance (Gravity) · cradle (Collisions) · regular (Chaos) |
+| `linear_scale` | resonance (Gravity, Waves) · cradle (Collisions) · regular (Chaos) |
 | `warning` | cross, packed (Gravity) |
 | `straighten` | scale (Gravity) |
 | `arrow_outward` | momentum (Gravity) · sink (Fluid) · beam (Waves) · lean (Cloth) · drift (Fields) |
@@ -343,7 +347,7 @@ in Gravity and in Chaos.
 | `ac_unit` | cooling (Collisions) |
 | `monitoring` | pressure (Collisions) · damped (Chaos) |
 | `sports_baseball` | break (Collisions) |
-| `point_scan` | walk (Collisions) |
+| `point_scan` | walk (Collisions) · probe (Waves) |
 | `waves` | surge (Fluid) |
 | `view_column` | runup (Fluid) |
 | `close_fullscreen` | squash (Fluid) |
@@ -356,6 +360,7 @@ in Gravity and in Chaos.
 | `format_color_reset` | absorb (Waves) |
 | `speed` | doppler (Waves) |
 | `center_focus_strong` | focus (Waves) |
+| `monitor_heart` | beats (Waves) |
 | `show_chart` | lyapunov (Chaos) |
 | `vertical_split` | sorted (Collisions) · parted (Chaos) |
 | `cyclone` | flip (Chaos) |
@@ -418,7 +423,7 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `linear_scale` | Chaos' Pendulum view · Story |
 | `local_fire_department` | Collisions' Heat tool · Story |
 | `memory` | Settings › Graphics › This machine |
-| `monitor_heart` | The Insights tab |
+| `monitor_heart` | The Insights tab · Story |
 | `monitoring` | A dataset in the Library · Story |
 | `movie` | A clip in the Library · Preview direction in Settings › Capture |
 | `my_location` | Gravity's Follow · Show, on a Story moment · Story |
@@ -429,7 +434,7 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `pause` | Play or pause, while running |
 | `play_arrow` | Play or pause, while paused · Preview, on a clip in the Library |
 | `play_circle` | A running experiment |
-| `point_scan` | Fields' Probe tool · Story |
+| `point_scan` | Fields' and Waves' Probe tools · Story |
 | `radar` | Waves' Pulse tool · the Sources section · Story |
 | `radio_button_checked` | Fluid's Obstacle tool · the New posts and floats section · Story |
 | `radio_button_unchecked` | An experiment not yet started · Story |

@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: World Studio (digiSpace Edition - v2.18)
+    - Title: World Studio (digiSpace Edition - v2.24)
     - File Name: studio.js
     - Relative Path: js/render/world/studio.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.24.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to soften the sharp, sudden light beam: the haze is traced
+      as a volume through the key's cone, with the key's own penumbra and a
+      fade at the floor, so its edges stay soft from every angle.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for graphics settings of one's own: shadows switched off
       free their map, the floor's mirror pass gives the contact pools and the
@@ -25,8 +29,6 @@
       Ultra; and the environment resolution and shadow penumbra from the tier.
       A rebaked environment frees its render target with its texture, where
       only the texture had been freed.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the 3D mode: the shared photo studio every apparatus stands in.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -49,7 +51,9 @@
       blurred by a disc of taps that grows with the roughness map, fresnel
       weighted, with only a faint glint from the key.
     - Contact shadows under every apparatus on every tier, fitted to it or
-      given by the scene; a haze beam from the key on High and Ultra.
+      given by the scene; a haze beam from the key on High and Ultra, traced
+      as a volume with the key's own penumbra, so its edges are soft from
+      every angle.
     - Every expensive part reads the active graphics tier.
 
 ✒ Other Important Information:
@@ -151,26 +155,55 @@ function createContact() {
 }
 
 /* ---------- haze ---------- */
-/* The key's beam through the studio air: an open cone from the lamp to the floor, brightest along the lines of sight
-   that cross most of it, fading with distance from the lamp and into the floor. Added light, never drawn into depth. */
+/* The key's beam through the studio air, traced as a volume rather than drawn as a shell. The cone's surface only
+   decides where a line of sight enters the beam; from there the shader walks the line to where it leaves (through
+   the cone's side, the floor or the far end) and adds up the light along it. That light has the lamp's own soft
+   edge, the penumbra the spotlight itself is given, so the beam is brightest along its core and thins to nothing at
+   its rim; it rises gently from the lamp and fades into the floor over the lowest quarter of the lamp's height. A
+   line that crosses the beam near its rim crosses little of it, so the silhouette is soft by construction. Added
+   light, never drawn into depth; the walk starts at a different point in each pixel so its steps do not band. */
 function createHaze(O) {
   const from = new THREE.Vector3(...O.keyPos), to = new THREE.Vector3(...O.keyTarget), dir = to.clone().sub(from).normalize();
-  // Down to the floor along the beam, a little past the target.
-  const len = Math.min(60, from.y / Math.max(0.2, -dir.y)) * 1.02, r1 = Math.tan(O.keyAngle) * len * 0.92;
+  // Down to the floor along the beam, a little past the target; as wide as the key's own cone.
+  const len = Math.min(60, from.y / Math.max(0.2, -dir.y)) * 1.02, tan = Math.tan(O.keyAngle), r1 = tan * len;
+  const soft = Math.tan(O.keyAngle * (1 - (O.keyPenumbra ?? 0.85))) / tan;
   const geo = new THREE.CylinderGeometry(0.18, r1, len, 48, 1, true);
   geo.translate(0, -len / 2, 0);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
-    uniforms: { uColor: { value: new THREE.Color(O.keyColor) }, uStrength: { value: O.haze ?? 0.05 }, uLen: { value: len } },
-    vertexShader: `varying vec3 vN, vV; varying float vS, vY;
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vY = w.y; vS = -position.y;
-        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
-        gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vN, vV; varying float vS, vY; uniform vec3 uColor; uniform float uStrength, uLen;
+    uniforms: {
+      uColor: { value: new THREE.Color(O.keyColor) }, uStrength: { value: O.haze ?? 0.05 }, uLen: { value: len }, uTan: { value: tan },
+      uSoft: { value: soft }, uFrom: { value: from }, uDir: { value: dir }, uFade: { value: Math.max(1.5, from.y * 0.25) },
+    },
+    vertexShader: `varying vec3 vW;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec3 vW; uniform vec3 uColor, uFrom, uDir; uniform float uStrength, uLen, uTan, uSoft, uFade;
+      // The beam's light at p: the lamp's soft edge across it, rising from the lamp, thinning with distance and
+      // fading into the floor (at y = 0).
+      float beam(vec3 p){
+        vec3 v = p - uFrom; float s = dot(v, uDir);
+        if (s <= 0.0) return 0.0;
+        float q = length(v - s * uDir) / (s * uTan), t = s / uLen;
+        return (1.0 - smoothstep(uSoft, 1.0, q)) * smoothstep(0.0, 0.3, t) * (1.0 - 0.5 * t) * smoothstep(0.0, uFade, p.y);
+      }
       void main(){
-        float facing = abs(dot(normalize(vN), normalize(vV))), t = vS / uLen;
-        float a = pow(facing, 2.5) * smoothstep(0.0, 0.08, t) * (1.0 - t * 0.7) * smoothstep(0.0, 1.6, vY);
-        gl_FragColor = vec4(uColor * a * uStrength, 1.0);
+        vec3 ro = cameraPosition, rd = normalize(vW - ro), co = ro - uFrom;
+        float t0 = length(vW - ro), t1 = t0 + 2.0 * uLen, dd = dot(rd, uDir), cd = dot(co, uDir), k = 1.0 + uTan * uTan;
+        // Where the line leaves the cone's side: the root of |v|^2 = k (v.dir)^2 other than the one it entered by.
+        float a = 1.0 - k * dd * dd, b = 2.0 * (dot(co, rd) - k * cd * dd), c = dot(co, co) - k * cd * cd, D = b * b - 4.0 * a * c;
+        if (D > 0.0 && abs(a) > 1e-5) {
+          float r = sqrt(D), ra = (-b - r) / (2.0 * a), rb = (-b + r) / (2.0 * a), other = abs(ra - t0) > abs(rb - t0) ? ra : rb;
+          if (other > t0) t1 = min(t1, other);
+        }
+        // Or through the floor, the far end, or back past the lamp.
+        if (rd.y < 0.0) t1 = min(t1, -ro.y / rd.y);
+        if (dd > 0.0) t1 = min(t1, (uLen - cd) / dd); else if (dd < 0.0) t1 = min(t1, -cd / dd);
+        float L = max(t1 - t0, 0.0), dt = L / 16.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), sum = 0.0;
+        for (int i = 0; i < 16; i++) sum += beam(ro + rd * (t0 + (float(i) + j) * dt));
+        // As a share of the beam's width where the line crosses it, so a wide beam is no brighter than a narrow one.
+        float sm = max(dot(ro + rd * (t0 + 0.5 * L) - uFrom, uDir), 0.5);
+        float glow = 1.8 * sum * dt / (2.0 * uTan * sm);
+        gl_FragColor = vec4(uColor * glow * uStrength, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

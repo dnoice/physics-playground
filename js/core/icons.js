@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Icon Glyphs (digiSpace Edition - v2.23)
+    - Title: Icon Glyphs (digiSpace Edition - v2.24)
     - File Name: icons.js
     - Relative Path: js/core/icons.js
     - Artifact Type: javascript
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,15 +12,14 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Story
+      glyphs for the Waves lab's beats and probe readings.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The Float
       tool's glyph, sailing, and Story glyphs for Fluid's float, sinker and
       spreading energy.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Story
       glyphs for the Collisions lab's new moments: the cradle, the two sides
       equal, the gases mixed and the demon's sorting.
-    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for a camera that can hold still: ICON.chase,
-      videocam, for Gravity's Chase in the view controls.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -84,5 +83,5 @@ export const STORY_ICON = {
   tear: 'content_cut', rip: 'content_cut', flutter: 'flag', lean: 'arrow_outward', fall: 'keep',
   gyration: 'orbit', drift: 'arrow_outward', absorbed: 'radio_button_checked', trapped: 'my_location', deflect: 'electric_bolt',
   cradle: 'linear_scale', equal: 'balance', mixed: 'blur_on', sorted: 'vertical_split',
-  float: 'sailing', sink: 'arrow_outward', spread: 'blur_on',
+  float: 'sailing', sink: 'arrow_outward', spread: 'blur_on', beats: 'monitor_heart', probe: 'point_scan',
 };

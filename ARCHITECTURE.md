@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.23)
+    - Title: Architecture Guide (digiSpace Edition - v2.24)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Waves more involved: probes (their clock, stats,
+      beat envelope, trace and buoys), the cavity's measurements and why the
+      scene starts at a resonance, the mirror's focus, and every preset
+      setting its damping. On his report of a bounce stutter: Collisions'
+      exact bounce timing. On his call to soften the beam: the volumetric
+      haze.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: how floats are coupled to the
       liquid (mass, the inverse-mass push, the ghost density at a hull, drag,
@@ -422,6 +429,13 @@ so it edges the apparatus without a streak across the floor. Around that:
   fitted on the first frame to whatever casts a shadow, unless the scene
   gives footprints with `studio.ground([{ x, z, w, d }])`.
 - **A faint beam of haze runs from the key to the floor** on High and Ultra.
+  It is traced as a volume: the cone's surface only marks where a line of
+  sight enters the beam, and the shader adds up the light along the line to
+  where it leaves, with the key's own penumbra across the beam, a gentle rise
+  from the lamp and a fade into the floor. A line that grazes the rim
+  crosses little of the beam, so the edges are soft from every angle; drawn
+  as a shell, the cone showed a hard rim where it met the floor when seen
+  from above.
 
 Every apparatus can be walked all the way round, so backs are finished:
 - **Enamel for backs** (`M.enamel()`). It is a dielectric, because bare
@@ -589,7 +603,8 @@ lab's own fields:
 - **Ids that last.** An object's id outlives its slot in the lab's arrays:
   Gravity's body ids, Collisions' ball numbers (`uid`), Fields' particle
   numbers (`pid`), Fluid's post numbers (`addPost`, renumbered by
-  `numberPosts` for states saved before posts had them), Waves' source ids,
+  `numberPosts` for states saved before posts had them), Waves' source and
+  probe ids (one counter, `srcId`, so an id names either),
   Chaos's copy index (fixed for a scene) and Cloth's pinned point index.
 - **One way in.** `chooseObject(lab, id)` in `js/shell/details.js` calls
   `lab.select(id)`, announces the change and redraws Inspect at once; the
@@ -865,15 +880,28 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   Collisions, Cloth and Fields share one pixel, 9.81/900 m, so their default
   gravity of 900 px/s² is standard gravity. Waves uses 4 mm per cell, a
   ripple-tank scale. Chaos computes in metres and seconds already.
-- Collisions resolves contacts in two passes a step, and up to four while a
-  pass still meets an overlap deeper than half a pixel. The walls take part
-  in every pass, as positions only, so a deep pile stands on the floor; the
-  bounces and the pressure count follow once, after the last pass.
+- Collisions bounces a ball at the moment it touched what it hit. A ball
+  that flew into a wall or the divider during the step is sent back out by
+  e times its overshoot, the distance it would have travelled since the
+  bounce. Two balls that met during the step (approaching in the first pass,
+  their overlap no older than the step) are run back along their velocities
+  to the moment they touched, bounce there, and run on with their new
+  velocities for the rest of the step. No bounce costs a ball distance, so
+  its motion has no hitch at a hit, and a pair's paths match the exact
+  two-disc answer; clamping to the wall and pushing pairs apart along the
+  line of centres had lost up to a step's travel at every hit.
+- Contacts older than the step, as in a resting pile, are resolved in two
+  passes a step, and up to four while a pass still meets an overlap deeper
+  than half a pixel. The walls take part in every pass, as positions only,
+  so a deep pile stands on the floor; a ball the passes left pressed into a
+  wall bounces once, after the last pass, and the pressure count takes both
+  kinds of bounce.
 - Collisions' divider (`fence()`, `fenceHit()`) is a rail `DIV_T` pixels
   either side of the box's middle, with rounded ends either side of an
-  opening `p.gap` wide. It takes part in every pass with the walls, as
-  positions only, and bounces once after the last pass; its push stays out
-  of the pressure count. Each ball remembers the side it ended its last
+  opening `p.gap` wide. A ball that flew into it bounces at the moment it
+  touched, as at the walls; it also takes part in every pass with the walls,
+  as positions only, and bounces a ball the passes left against it once
+  after the last pass; its push stays out of the pressure count. Each ball remembers the side it ended its last
   step on (`side`); one found across the middle that did not cross it clear
   of both ends, traced back along its velocity, is sent back, so no speed
   tunnels through the rail or a shut opening. Maxwell's demon decides once
@@ -914,6 +942,34 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   ½v² is under 40 px²/s², a pool at rest. The 3D tank reads the lab's
   `heatBand` for where the bars stand on the back panel, and `toneOf()` for
   a float's colour, so the scene imports nothing from the lab.
+- Waves' probes (`probes`, at most `PROBE_MAX`, 4) each keep a ring of
+  `PROBE_N` (480) readings at `PROBE_RATE` (60 a simulated second). `step()`
+  takes them on their own clock, between the surface before the step and
+  after it, through `uAt()`, bilinear between cells; a probe that moves
+  starts its record again. `probeStats()` gives the height now, the
+  amplitude over the last two periods, the frequency from the upward zero
+  crossings of the last 4 s (past a hysteresis of 4 % of the record's top),
+  and the mean square. `beatPeriod()` takes the largest |u| of each
+  half-cycle as the envelope and times the lowest points of its dips below
+  half its top, skipping a dip cut off by the start of the record.
+  `traceBox()` draws the last 3 s beside each probe, scaled to its box, on
+  the 2D stage and in `overlay3`; the 3D scene's buoys (`probe-floats`,
+  `probe-masts`, `probe-caps`) ride `height3(uAt())` and tip with its slope.
+- Waves' Standing waves scene keeps `cavity`, the source's column and the
+  wall's. `nodeSpacing()` divides the span from the first intensity minimum
+  to the last on the middle row by the number of median gaps it holds, so a
+  shallow node it misses does not stretch the answer; `cavityGain()` is the
+  largest √(2⟨u²⟩) there, and `resonances()` gives f_m = m c/2D around f.
+  The absorbing top and bottom gather the cavity's energy toward its middle
+  rows, so the gain there runs about an eighth above the 1-D 1/sinh(γD/2c);
+  the checks hold the node spacing and the resonance frequencies, not the
+  gain. Between resonances the side-to-side ripples blur the nodes, which
+  is why the scene starts at one. The Elliptical mirror keeps `ellipse`
+  (centre, semi-axes, foci), and `ellipseFocus()` finds the brightest point
+  on the far half of the axis. Snapshots carry the probes, their clock and
+  the scenes' `slits`, `cavity` and `ellipse`. Every Waves preset sets
+  `damp`, since a preset sets only what it names and the cavity (0.2) and
+  the mirror (0.3) need their own.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

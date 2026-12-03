@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Waves Scene (digiSpace Edition - v2.15)
+    - Title: Waves Scene (digiSpace Edition - v2.24)
     - File Name: waves.js
     - Relative Path: js/render/world/scenes/waves.js
     - Artifact Type: javascript
-    - Version: 2.15.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.24.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to make Waves more involved: each probe floats as a buoy,
+      a white float with a mast and a green cap, riding and tipping with the
+      surface.
     - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       screen's back is finished for the camera that goes round: stove enamel,
       two steel stiffeners and a "Ripple Tank" plaque, where bare gunmetal
@@ -26,7 +30,8 @@
     grid displaces the water and lights the bed through it, as a real ripple
     tank projects its waves.
     Everything the lab simulates exists as an object: barriers stand in the
-    water, glass is a shallow slab on the bed, sources are brass dippers.
+    water, glass is a shallow slab on the bed, sources are brass dippers,
+    probes are buoys.
 
 ✒ Key Features:
     - Water displaced in the vertex shader from a float texture, normals per
@@ -42,6 +47,8 @@
       waves that die in it.
     - A detector rail in the water and a screen on the rim that shows the
       time-averaged intensity as glowing bars.
+    - A buoy for each probe, a white float with a polished mast and a green
+      cap, riding the surface under it and tipping with its slope.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -494,6 +501,16 @@ export function createScene(E, lab) {
   };
   growDippers(8);
 
+  /* Probes: a white float for each, riding the surface and tipping with its slope, with a polished mast and a green
+     cap, the probe's colour, whose top carries its trace in the overlay. */
+  const buoyGeo = turned([[0, -0.06], [0.05, -0.054], [0.082, -0.03], [0.09, 0], [0.082, 0.024], [0.05, 0.044], [0.016, 0.054], [0, 0.056]], 28, 6);
+  const mastGeo = turned([[0, 0.04], [0.0085, 0.04], [0.0085, T3.mast - 0.02], [0, T3.mast - 0.02]], 12, 2);
+  const capGeo = new THREE.SphereGeometry(0.028, 18, 12); capGeo.translate(0, T3.mast - 0.024, 0);
+  const buoys = new THREE.InstancedMesh(buoyGeo, M.enamel(0xe6eae4), 8), masts = new THREE.InstancedMesh(mastGeo, M.polished(), 8), caps = new THREE.InstancedMesh(capGeo, M.enamel(0x3fb877), 8);
+  buoys.name = 'probe-floats'; masts.name = 'probe-masts'; caps.name = 'probe-caps';
+  for (const o of [buoys, masts, caps]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.count = 0; above.add(o); }
+  const UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Vector3(), quat = new THREE.Quaternion(), at = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+
   /* Detector data, the screen and its rail. */
   const screenU = { tDet: { value: null }, tRamp: { value: ramp }, uBars: { value: 64 }, uTicks: { value: 10 } };
   const screenMat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG, uniforms: screenU, toneMapped: true });
@@ -691,6 +708,17 @@ export function createScene(E, lab) {
       for (const c of hangers) { c.position.y = y0 + ARM / 2 + h / 2; c.scale.y = 1 - h / ARM; }
     }
   }
+  function syncProbes() {
+    const k = P.k, cs = lab.cs, n = Math.min(buoys.instanceMatrix.count, lab.probes.length), h = (x, y) => lab.height3(lab.uAt(x, y));
+    for (let i = 0; i < n; i++) {
+      const q = lab.probes[i], d = 2 * cs * k;
+      tilt.set(-(h(q.x + 1, q.y) - h(q.x - 1, q.y)) / d, 1, -(h(q.x, q.y + 1) - h(q.x, q.y - 1)) / d).normalize();
+      quat.setFromUnitVectors(UP, tilt);
+      at.set((q.x * cs - P.cx) * k, P.o[1] + h(q.x, q.y), (q.y * cs - P.cy) * k);
+      m4.compose(at, quat, ONE); buoys.setMatrixAt(i, m4); masts.setMatrixAt(i, m4); caps.setMatrixAt(i, m4);
+    }
+    for (const o of [buoys, masts, caps]) { o.count = n; o.instanceMatrix.needsUpdate = true; }
+  }
   function syncDetector(dt) {
     const Nx = lab.Nx, Ny = lab.Ny, xd = lab.detectorX(), I = lab.inten;
     let hi = 0;
@@ -766,7 +794,7 @@ export function createScene(E, lab) {
       U.uFoam.value += ((lab.p.absorb ? 1 : 0) - U.uFoam.value) * ease;
       if (U.uInt.value > 0.002) { texInt.image.data = lab.inten; texInt.needsUpdate = true; }
       U.uH.value = T3.amp * lab.p.relief; U.uGain.value = lab.p.gain;
-      syncSources(); syncDetector(view.dt);
+      syncSources(); syncProbes(); syncDetector(view.dt);
     },
     prepare(renderer, camera) {
       if (cauRT) {
@@ -786,9 +814,9 @@ export function createScene(E, lab) {
       for (const t of [texU, texInt, texMask, detTex, ramp, foamTex]) if (t) t.dispose();
       if (cauRT) { cauRT.dispose(); cauRT2.dispose(); }
       if (mirRT) mirRT.dispose();
-      for (const o of [dippers, collars, rods, blocks]) if (o) o.dispose();
+      for (const o of [dippers, collars, rods, blocks, buoys, masts, caps]) if (o) o.dispose();
       if (rail && rail.userData.pins) rail.userData.pins.dispose();
-      for (const g of [water.geometry, cauGrid.geometry, blurQuad.geometry, walls.geometry, dipGeo, collarGeo, blockGeo, rodGeo]) g.dispose();
+      for (const g of [water.geometry, cauGrid.geometry, blurQuad.geometry, walls.geometry, dipGeo, collarGeo, blockGeo, rodGeo, buoyGeo, mastGeo, capGeo]) g.dispose();
       for (const m of [waterMat, cauMat, blurMat, wallMat, rimMat, trimMat, screenMat]) m.dispose();
       fill.dispose();
     },

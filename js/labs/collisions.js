@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Lab (digiSpace Edition - v2.22)
+    - Title: Collisions Lab (digiSpace Edition - v2.24)
     - File Name: collisions.js
     - Relative Path: js/labs/collisions.js
     - Artifact Type: javascript
-    - Version: 2.22.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's report of a stutter at every bounce: a ball that flies into a
+      wall, the divider or another ball between steps is wound back to the
+      moment of contact, bounced there and stepped on, so it keeps its path.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: a Divider group (None, Gap, Demon)
       with an opening, Maxwell's demon at the door with its decisions and the
@@ -22,11 +26,6 @@
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Random dice's tip and the
       Math page's energy and friction lines are shorter.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for one way to select: a ball is selected by its own
-      number, which outlasts its slot when balls are erased or rewound,
-      through the selection contract; Inspect lists every ball with its speed,
-      radius and spin.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -36,9 +35,13 @@
 
 ✒ Key Features:
     - Sweep-and-prune broad phase for up to 1500 discs.
-    - Two contact passes a step, up to four while one still meets an overlap
-      deeper than half a pixel, with the walls in every pass, so a deep pile
-      stands on the floor.
+    - Bounces timed to the moment of contact: a ball that flew into a wall
+      is sent back out by e times its overshoot, and two balls that met
+      within the step are run back to the moment they touched, bounce there
+      and run on, so no hit costs a ball distance or makes its motion hitch.
+    - Two contact passes a step for older contacts, up to four while one
+      still meets an overlap deeper than half a pixel, with the walls in
+      every pass, so a deep pile stands on the floor.
     - Maxwell–Boltzmann speed histogram and an ideal-gas pressure check.
     - Grab, heat, cool and erase tools; a Brownian tracer with its path.
     - Random new balls: a random size, and so a random mass, for each ball
@@ -324,6 +327,33 @@ export const collisions = {
         if (GA[i] === 1) this.gateT = this.t;
       }
     }
+    /* Balls that flew into a wall or the divider this step bounce off it at the moment they touched it: each is sent
+       back out by what it would have travelled since, e times how far it overshot, so a bounce costs it no distance
+       and its path runs on unbroken. Setting it back on the wall instead, as the contact passes below still do for a
+       ball pushed there by others, lost up to a step's travel at every bounce, a hitch in its motion each time. */
+    const e = this.p.e, rest = g > 0 ? g * dt * 3 : 0, w = this.w, h = this.h;
+    let imp = 0;
+    for (let i = 0; i < n; i++) {
+      if (G && G.i === i) continue;
+      const r = R[i], m = IM[i] ? 1 / IM[i] : 0;
+      let jx = 0, jy = 0, nx = 0, ny = 0;
+      if (X[i] < r && VX[i] < 0) { jx = m * (1 + e) * -VX[i]; X[i] = r + (r - X[i]) * e; VX[i] = -VX[i] * e; nx = -1; }
+      else if (X[i] > w - r && VX[i] > 0) { jx = m * (1 + e) * VX[i]; X[i] = w - r - (X[i] - w + r) * e; VX[i] = -VX[i] * e; nx = 1; }
+      if (Y[i] < r && VY[i] < 0) { jy = m * (1 + e) * -VY[i]; Y[i] = r + (r - Y[i]) * e; VY[i] = -VY[i] * e; ny = -1; }
+      else if (Y[i] > h - r && VY[i] > 0) { const ee = VY[i] < rest ? 0 : e; jy = m * (1 + ee) * VY[i]; Y[i] = h - r - (Y[i] - h + r) * ee; VY[i] = -VY[i] * ee; ny = 1; }
+      imp += jx + jy;
+      if (mu > 0 && IM[i]) { if (nx) this.wallSpin(i, nx, 0, mu * jx); if (ny) this.wallSpin(i, 0, ny, mu * jy); }
+      if (F) {
+        const o = this.fenceHit(i, F);
+        if (o > 0) {
+          const fx = this.fnx, fy = this.fny, vn = VX[i] * fx + VY[i] * fy;
+          if (vn < 0) {
+            X[i] += fx * o * (1 + e); Y[i] += fy * o * (1 + e); VX[i] -= (1 + e) * vn * fx; VY[i] -= (1 + e) * vn * fy;
+            if (mu > 0 && IM[i]) this.wallSpin(i, -fx, -fy, mu * m * (1 + e) * -vn);
+          }
+        }
+      }
+    }
     const O = this.order;
     for (let a = 1; a < n; a++) {
       const id = O[a], key = X[id] - R[id];
@@ -331,7 +361,6 @@ export const collisions = {
       while (b >= 0 && X[O[b]] - R[O[b]] > key) { O[b + 1] = O[b]; b--; }
       O[b + 1] = id;
     }
-    const e = this.p.e, rest = g > 0 ? g * dt * 3 : 0, w = this.w, h = this.h;
     // Two passes always, and up to four while a pass still meets an overlap deeper than half a pixel: a sparse gas
     // stops at two, a deep pile under gravity takes the extra passes it needs to stand on the floor without sinking.
     for (let it = 0; it < 4; it++) {
@@ -345,10 +374,27 @@ export const collisions = {
           if (d2 >= rr * rr || d2 < 1e-12) continue;
           const wi = IM[i], wj = IM[j], ws = wi + wj;
           if (ws === 0) continue;
-          const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, corr = (rr - d) / ws * 0.9;
-          if (rr - d > deep) deep = rr - d;
-          X[i] -= nx * corr * wi; Y[i] -= ny * corr * wi; X[j] += nx * corr * wj; Y[j] += ny * corr * wj;
-          const vn = (VX[j] - VX[i]) * nx + (VY[j] - VY[i]) * ny;
+          let d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = (VX[j] - VX[i]) * nx + (VY[j] - VY[i]) * ny;
+          /* A pair that met during this step, in the first pass: τ, the time since they touched, from running both
+             back along their velocities until they are a radius sum apart. They are set back to that moment, bounce
+             there, and run on with their new velocities for τ, so the bounce happens where the two met and neither
+             loses ground. A pair whose overlap is older than the step (a resting contact in a pile, or balls added
+             overlapping) is pushed apart along the line of centres instead. */
+          let tau = -1;
+          if (it === 0 && vn < 0) {
+            const ux = VX[j] - VX[i], uy = VY[j] - VY[i], uu = ux * ux + uy * uy, ud = ux * dx + uy * dy, q = ud * ud - uu * (d2 - rr * rr);
+            if (uu > 1e-12 && q >= 0) tau = (ud + Math.sqrt(q)) / uu;
+            if (tau > dt * 1.001) tau = -1;
+          }
+          if (tau > 0) {
+            X[i] -= VX[i] * tau; Y[i] -= VY[i] * tau; X[j] -= VX[j] * tau; Y[j] -= VY[j] * tau;
+            const cx = X[j] - X[i], cy = Y[j] - Y[i];
+            d = Math.hypot(cx, cy) || rr; nx = cx / d; ny = cy / d; vn = (VX[j] - VX[i]) * nx + (VY[j] - VY[i]) * ny;
+          } else {
+            const corr = (rr - d) / ws * 0.9;
+            if (rr - d > deep) deep = rr - d;
+            X[i] -= nx * corr * wi; Y[i] -= ny * corr * wi; X[j] += nx * corr * wj; Y[j] += ny * corr * wj;
+          }
           if (vn < 0) {
             const ee = -vn < rest ? 0 : e, J = -(1 + ee) * vn / ws;
             VX[i] -= J * nx * wi; VY[i] -= J * ny * wi; VX[j] += J * nx * wj; VY[j] += J * ny * wj;
@@ -361,6 +407,7 @@ export const collisions = {
             }
             if (it === 0) { this.hits++; this.mfpHits++; }
           }
+          if (tau > 0) { X[i] += VX[i] * tau; Y[i] += VY[i] * tau; X[j] += VX[j] * tau; Y[j] += VY[j] * tau; }
         }
       }
       // The walls take part in every pass, as positions only: a ball the pass pushed into the floor is set back on it
@@ -374,8 +421,7 @@ export const collisions = {
       if (F) for (let i = 0; i < n; i++) { const p = this.fenceHit(i, F); if (p > 0) { X[i] += this.fnx * p; Y[i] += this.fny * p; } }
       if (it >= 1 && deep < 0.5) break;
     }
-    // Bounces and the pressure count, for a ball touching a wall while moving into it.
-    let imp = 0;
+    // Bounces and the pressure count, for a ball the passes left touching a wall while moving into it.
     for (let i = 0; i < n; i++) {
       const r = R[i], m = IM[i] ? 1 / IM[i] : 0;
       let jx = 0, jy = 0, nx = 0, ny = 0;

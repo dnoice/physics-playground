@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.23)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.24)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls this round: the release badge at 2.24.0; Waves' three new
+      scenes in the labs table and a section on probes, the cavity, the
+      mirror, beats and the two experiments; bounces timed to contact under
+      Collisions; the softer haze; the 3D, narrator, director, dataset and
+      selection rows name probes.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: the release badge at 2.23.0;
       Floats among Fluid's scenes and a section on the Float tool, Archimedes,
@@ -188,8 +194,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.23.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.23.0">
+    <img src="https://img.shields.io/badge/release-v2.24.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.24.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -336,7 +342,7 @@ pictured below; each image is a 3D capture from the playground.
 | 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Gravity well, Empty sky |
 | 2 | Collisions | Hard discs with restitution and contact friction, and a divider with a gap or Maxwell's demon | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface, floats that ride by Archimedes, and a map of where the energy is | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision, Floats |
-| 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source |
+| 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source, Standing waves, Elliptical mirror, Beats |
 | 5 | Chaos | Double pendulums and their phase map | Sensitive start, Near inverted, Small swing, Normal mode |
 | 6 | Cloth | Verlet cloth that stretches, tears and can be cut | Curtain, Hammock, Flag in wind, Fragile net |
 | 7 | Fields | Point charges, electric potential, field lines and the Lorentz force | Dipole, Quadrupole, Parallel plates, Cyclotron motion, E × B drift, Grad-B drift |
@@ -385,6 +391,11 @@ Two experiments go with the divider: **Let heat flow until the sides
 agree** in Two temperatures, and **Sort the gas with a demon**, which runs
 until the right side is half as hot again as the left.
 
+**Bounces are timed to the moment of contact.** A ball that flies into a
+wall, the divider or another ball between two steps is wound back to where
+they touched, bounced there, and sent on for the rest of the step. It keeps
+the path it would have taken, with no pause or jump as it turns.
+
 ### Fluid: floats and the energy map
 
 **Float** (K) is a tool in Fluid's dock. A click sets a free disc on the
@@ -422,6 +433,46 @@ an even spread.
 **Start a slosh**, a quick action, sets the whole pool sloshing in its
 first mode. Two experiments go with these: **Float one three-quarters
 under** in Floats, and **Watch the energy spread** in Dam break.
+
+### Waves: probes, standing waves, the elliptical mirror and beats
+
+**Probe** (I), a tool in the dock, floats a probe on the water that records
+the surface under it, 60 readings a second for the last 8 s.
+
+- **A trace beside each probe** shows its last three seconds, scaled to
+  fill its box, so you see the wave's shape: a steady tone, or beats
+  swelling and falling quiet.
+- **Inspect** reads the height now, the amplitude, the frequency counted
+  from the passing crests, the beat period and the time-averaged
+  intensity. **Probe frequency** and **Beat period** join the readouts.
+- **Up to four** float at once; a fifth replaces the oldest. Drag one with
+  the Probe tool to move it, and it starts its record again. Click one
+  with any tool, or with Select, to inspect it.
+- **On the 3D tank** each probe is a white buoy with a green cap that rides
+  the surface and tips with its slope, its trace beside the mast.
+- **Datasets** record the first two probes' heights; a data rate of 30 or
+  60 Hz follows the wave itself.
+
+Three new scenes:
+
+- **Standing waves** faces a line source with a wall. The wave and its
+  reflection add into nodes that stand still half a wavelength apart. The
+  cavity rings only when a whole number of half-wavelengths fits, at
+  f = m c / 2D: at 2.4, 2.8 and 3.2 Hz in this scene, which starts at 2.8.
+  Between them it stays nearly still. **Cavity gain** reads how far it has
+  built, against the source's own swing.
+- **Elliptical mirror** puts a source at one focus of a closed elliptical
+  wall. Every path from one focus, off the wall, to the other has the same
+  length, so the reflections arrive in step and gather at the far focus.
+- **Beats** runs two sources a fifth of f apart, with a probe where they
+  arrive. They fall into and out of step every 1 / |f₁ − f₂|, 2 s here.
+
+The Math page checks the node spacing, the far focus and the beat period
+against their formulas, and the Story tells each as it forms, along with
+what a probe counts in water, in glass and from a moving source. Two
+experiments go with these: **Find another resonance** in Standing waves,
+and **Halve the beat period** in Beats. Every scene now sets its own
+damping, which the cavity and the mirror need.
 
 ## Our Solar System
 
@@ -642,7 +693,7 @@ load, the workspace stays in 2D and says why.
 | Gravity | Open space: a nebula, plasma stars, and worlds that vary within their planet class: rocky terrestrials and super-Earths, ocean worlds, calm hazy sub-Neptunes and ice giants, banded gas giants in several hues, some ringed, some stormy; each dressed by its climate, from glowing lava and pale hothouse skies to oceans, ice caps, snowballs and eyeball worlds locked to their stars |
 | Collisions | A slate air table in walnut and brass, which tilts when gravity is on |
 | Fluid | A glass aquarium of real-looking liquid, with refraction and caustics; floats are wooden logs, and the back panel maps the liquid's energy |
-| Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes |
+| Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes; each probe is a buoy riding the surface |
 | Chaos | A slate dial in a brass bezel; the phase screen beside it, or beside a glass torus |
 | Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail |
 | Fields | A black glass bench with the potential as a relief of light |
@@ -657,7 +708,9 @@ The studio works like a photographer's:
 - a soft fill light follows the camera too, so the side facing you is never
   lost in shadow;
 - a soft contact shadow grounds every apparatus on its floor, even on Lite;
-- a faint beam of haze crosses the air on High and Ultra.
+- a faint beam of haze crosses the air on High and Ultra, traced as a
+  volume with the lamp's own soft edge, so it fades rather than cuts off
+  from any angle.
 
 In space, a world seen against its star shows a thin ring of light round
 its night side, scattered forward through its air.
@@ -894,7 +947,7 @@ full-height Inspector beside them.
 - **Selecting things**: three ways, in every lab. Click the object with the
   lab's own tool: a body in Gravity, a ball in Collisions (with Grab), a
   particle in Fields (with Move, G), a post in Fluid (with any tool but
-  Obstacle), a source in Waves, or a pendulum or a dot on the map in Chaos.
+  Obstacle), a source or a probe in Waves, or a pendulum or a dot on the map in Chaos.
   Or turn on **Select** (Q) in the camera controls, where every click picks
   and nothing else happens; it also picks Cloth's pins. Or pick a row in
   Inspect's list. In Gravity a click counts where the body was when you
@@ -925,7 +978,7 @@ a capture or a warning, is also announced to screen readers.
 | Gravity | Each throw or drop and the orbit it starts, measured against the escape speed; a giant pulling the barycentre out of the star, the star's wobble speed and period, and how little that tide disturbs the planets close in; orbits that drift, naming the likely perturber by its tide; passes through a Hill sphere with their slingshot, flybys and their bending angle; captured and lost moons, binaries forming; mergers and what they formed, falls into the star, ejections; mean-motion resonances, crossing orbits and pairs packed closer than 2√3 mutual Hill radii; ellipses turning; first orbits timed against Kepler's law; a disk clearing; energy holding; and, once a scene, why the drawn sizes are larger than life |
 | Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the wall pressure against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
 | Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; each float at rest against Archimedes, and a sinker reaching the floor; a surge's energy spreading through the liquid; the liquid settling |
-| Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus |
+| Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus; the cavity's nodes, resonances and quiet between them; the elliptical mirror's far focus; beats timed by a probe; what a probe counts |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes; damping |
 | Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go |
 | Fields | Each gyration timed against 2πm/\|q\|B, and the same time round at every speed; the E × B and grad-B drifts measured against theory; particles trapped by a charge or falling into one; the beam pulled into a plate |
@@ -1048,7 +1101,7 @@ view the way a camera crew would:
 | Gravity | Close encounters, mergers, the fastest body, a body being ejected, the heaviest body and its system; in Our Solar System, each world with its moons |
 | Collisions | The Brownian tracer, the densest cluster, the fastest ball, the demon's door |
 | Fluid | The splash front and the fastest flow |
-| Waves | The sources, the interference pattern, the detector line, the brightest spot |
+| Waves | The sources, the interference pattern, the detector line, the brightest spot, each probe, the elliptical mirror's far focus |
 | Chaos | The pendulum tips, where the copies part, the copies on the phase map |
 | Cloth | The tear or the most strained weave, the wind-blown edge |
 | Fields | The tracked particle, the swarm of particles, the charges |
@@ -1111,7 +1164,7 @@ What each lab tracks, every object with a stable number:
 | Gravity | Every body: position, velocity, mass, name, class, what it orbits, temperature and starlight | The bodies at the start, G, softening |
 | Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ and the divider |
 | Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post and float |
-| Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source |
+| Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source and probe |
 | Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread, every copy's start |
 | Cloth | Every third point along each row and column, and every pinned point | The weave, its spacing, links and pins |
 | Fields | Up to 64 particles: position, velocity, charge-to-mass ratio | The world, k, B and E₀, the probe, every charge |
@@ -1303,7 +1356,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.23.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.24.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df
