@@ -1,17 +1,21 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.19)
+    - Title: Changelog (digiSpace Edition - v2.20)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.20.0: the engine's release in the colophon, no amber washes behind
+      active controls, a calmer Settings dialog with Graphics led by one
+      quality row, and docs/ICONS.md, the inventory of every glyph.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.19.0: easier selection (a Select tool, an objects list in Inspect,
       orbit-line picking), one timeline with capture beside it, drag handles,
@@ -88,6 +92,167 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.20.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Dennis's first round of refinements, on four calls:
+
+- the engine's release moves down into the colophon, with the foot kept in
+  balance around it;
+- no more yellow tints behind active elements: a translucent amber over the
+  dark tiles reads as muddy brown;
+- a Settings dialog, and above all a Graphics section, that reads less busy
+  and dense;
+- a list of every icon in the interface and where it sits.
+
+### The engine's release, in the colophon
+
+- **The top bar keeps the name alone.** The release now sits at the centre
+  of the colophon, between "Brought to you by digiSpace Studio" and "Made
+  with epic amounts of coffee by Dennis Smaltz", with a ✦ either side. It
+  still reads from `js/core/version.js` and still links to this changelog.
+- **Balanced on the page's centre line.** The colophon is a three-column
+  grid whose outer columns are equal. The release falls on the centre line
+  however long the credits are, and each credit leans in toward it.
+- **Stacked on narrow screens.** Below 800 px, where one line no longer
+  holds all three, the credits and the release stack, centred. Below 620 px
+  they used to stack as two credits only.
+
+### No amber washes
+
+- **A neutral lift.** `css/tokens.css` gains `--lift`, a 10 % lift of the
+  text colour, and `--lift-ring`, a faint edge to go with it. A selected,
+  pressed or open control now stands on these. Amber stays in its glyph, a
+  thin edge or a solid fill. Hover lifts less than the chosen state, so the
+  chosen control always stands above a hovered one.
+- **Moved onto the lift:**
+  - the selected lab tab;
+  - the pressed and open top-bar buttons (Instruments, Focus, Settings);
+  - the pressed Random dice;
+  - the chosen scene preset;
+  - the selected row of Inspect's objects list, which keeps its amber edge;
+  - the selected deck pane and Inspect view tabs;
+  - a clip's tile, tag and main action in the Library;
+  - the chosen Settings section, the chosen unit system's card in Units,
+    and Capture's Preview direction while it plays.
+- **Grey hovers.** A control's value, a dial's value and the stage's chips
+  lift in grey on hover instead of amber.
+- **Solid amber keeps its ink.** A chosen option, a switch that is on, the
+  Play button and the chosen tool, view and camera buttons stay solid amber,
+  with one shared ink on them, `--on-amber`.
+- **Disabled, but on.** A disabled choice or switch that is on reads muted
+  grey, where a faded amber had read as brown.
+- **Not changed:** the cool washes (cyan, green) of datasets and saved
+  states, and the alert washes (an insight card's caution, the head-up
+  display's caution box, the primary gauge's warm field), which are signals
+  rather than states.
+
+### Settings, calmer
+
+- **A quieter frame.** The dialog's mark sits on a small lifted tile, and
+  "Kept in this browser" is a muted line beside the title.
+- **The section nav** puts the chosen section on the lift, with its glyph and
+  a short bar at its edge in amber. On a phone the bar runs along the
+  bottom.
+- **Headings in sentence case.** A section's sub-headings are set apart from
+  the labels under them, which are smaller and muted.
+- **Choice cards,** the unit systems in Units, carry a radio ring that
+  fills with an amber dot when chosen.
+
+### Graphics: one choice first
+
+The section was a stack of tier cards, the machine's verdicts and a card for
+every setting, all open at once. It now leads with the one choice most
+people make, and folds the rest away.
+
+- **Quality.** One row: **Auto**, then **Lite** up to **Ultra**, cheapest to
+  costliest from left to right.
+  - It is one radio group; the arrow keys move along it.
+  - A dot marks the tier this machine suggests, explained by a key, "Suggested
+    for this machine", and named to a screen reader.
+  - Each tier's description is its accessible description and its tooltip.
+- **The chosen tier, explained.** A panel under the row names the pick and
+  what it is for. Under that, "Running Lite" (or Auto's current tier) lists
+  what the tier spends as chips: resolution, antialiasing, shadows and
+  reflections, with what it leaves out muted. Reset to tier shows here once
+  a setting of one's own is set.
+- **This machine,** a fold: the four verdicts, with the part that set the
+  suggestion marked. Its summary reads, for instance, "suggests Lite, set by
+  the GPU".
+- **Fine-tune,** a fold: the settings of one's own, grouped as before.
+  - Each setting is one row: its name and note on the left, its switch or
+    joined choice on the right.
+  - A setting of one's own carries an amber edge, a Yours tag and its own
+    reset, and a dot under the tier's own value among its choices, so what
+    it departs from stays in view.
+  - The summary counts them ("2 settings of your own") or says every
+    setting follows the tier.
+- **Folds remember.** Each fold opens where it was left, across reloads
+  (`psp:gfxFolds`).
+- **Narrow screens.** In a narrow section Auto takes a row of its own above
+  the five tiers, and a setting's choices drop under its name.
+
+### Icons
+
+- **[docs/ICONS.md](docs/ICONS.md),** new. It lists every glyph in the
+  interface with:
+  - where it appears, region by region, with each control's element id and
+    the file that draws it;
+  - tables for what varies by lab: tools, views, control sections and the
+    Story's moments;
+  - an alphabetical index of all 87;
+  - the steps for adding, swapping or removing one.
+- **An orphan glyph, gone.** The survey found `deployed_code` in the font
+  subset with nothing drawing it. `icons.js` mapped it to a `cube` key that no
+  code read, and `tools/check.mjs` counts every table value as used. The key
+  and the glyph are gone.
+- **Every drawn glyph is in the subset.** A scan of the running app caught
+  the Guide's Random row drawing a bare `dice` once its key had gone with
+  `cube`: the Guide reads the key through a variable, out of the checker's
+  sight. The key stayed, and `tests/boot.py` now checks, in every lab, that
+  each glyph on the page is one the font subset carries.
+- **One meaning per glyph.** The Fine-tune fold first wore `tune`, the
+  Controls tab's glyph. It takes `instant_mix` instead, and This machine
+  takes `memory`; both join the subset.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `boot.py` | The engine's release is in the colophon, between the credits, and matches `package.json`; the top bar carries no changelog link. In every lab, each glyph on the page is in the icon font's subset. |
+| `world.py` | The quality row reads Auto, then Lite up to Ultra, with the suggestion marked and named; the tier panel names the pick and lists what it spends. The folds start shut, open before their contents are read or clicked, and open again where they were left after a reload; a setting of one's own marks the tier's value among its choices. |
+| `shell.py` | The focus trap opens Graphics' Fine-tune fold first, so the Tab round takes in every setting. |
+
+Every suite was run against this release, with no console errors in any
+of them. These pass in full:
+
+- boot 47 (40 before)
+- shell 178
+- hud 22
+- workspace 107
+- world 116 (114 before)
+- nav 45
+- check 65
+- capture 70
+- interact 17
+- labs3 32
+- planets 38
+
+Four checks fail; three of them fail the same way on 2.19.0, and none
+touches this release's changes:
+
+- **placement:** `fluid_post_radius_and_random`.
+- **solar:** `sol_earth_inspect` expects "1.00 AU" and "1.00 yr" where
+  Inspect reads "1.000 AU" and "365 days", and `sol_tilts_to_the_ecliptic`
+  measures the Moon at 5.3° against 5.24 ± 0.05.
+- **notebook:** `collisions_speed_check_agrees` passed and failed in two
+  runs of the same code; its gas's mean speed lands either side of the 5 %
+  line.
+
+The glyph check was run with the `dice` key removed, and fails in exactly
+the five labs that show the dice.
 
 ## 2.19.0 (11/17/2026)
 
