@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Solar System Tests (digiSpace Edition - v2.21)
+    - Title: Solar System Tests (digiSpace Edition - v2.23)
     - File Name: solar.py
     - Relative Path: tests/solar.py
     - Artifact Type: test
-    - Version: 2.21.1
+    - Version: 2.23.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Pluto's
+      Inspect orbit size is compared as a number, not as text: it may step by
+      one in its last place shown, no more. The orbit sits near 39.45 AU, on
+      the edge between 39.4 and 39.5 AU, and matching the text failed a run of
+      the 2.22.0 suites whose orbit held to 2 parts in 100,000.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The short
       mass units read M Sun, M Jup and M Earth, the long ones stay words, and
       the hover tag carries the short form.
@@ -212,7 +217,11 @@ with sync_playwright() as p:
 
     # ---- Pluto's orbit holds still through a turn of Charon. Charon swings Pluto round their barycentre at about 24 m/s,
     # and an orbit taken from Pluto alone swung with it, 0.4 AU each 6.4 days: the drawn line, Inspect's figures and
-    # the live Math all read the Pluto–Charon system instead, and the line still passes through Pluto.
+    # the live Math all read the Pluto–Charon system instead, and the line still passes through Pluto. Inspect's orbit
+    # size is compared as a number, not as text: the pair's orbit is about 39.45 AU, on the rounding edge between
+    # "39.4 AU" and "39.5 AU", so a wobble of a few parts in 100,000 can tip the readout across: matching the text once
+    # failed a run whose orbit held to 2e-5. The readout may step by one in its last place shown, no more; Pluto alone
+    # moved it by several tenths of an AU.
     hoop = pg.evaluate(f"""(() => {{ {HELP} const pl = by('Pluto'), sun = by('Sun'), yr = 2 * Math.PI * Math.sqrt(135 ** 3 / (5000 * 1000)), t0 = L.t;
       const lone = () => {{ const mu = 5000 * L.p.G * (sun.m + pl.m), rx = pl.x - sun.x, ry = pl.y - sun.y, rz = pl.z - sun.z, v2 = (pl.vx - sun.vx) ** 2 + (pl.vy - sun.vy) ** 2 + (pl.vz - sun.vz) ** 2;
         return 1 / (2 / Math.hypot(rx, ry, rz) - v2 / mu); }};
@@ -227,8 +236,12 @@ with sync_playwright() as p:
       L.track = null; L.after();
       const spread = v => (Math.max(...v) - Math.min(...v)) / Math.min(...v);
       return {{ a: spread(A), e: Math.max(...E) - Math.min(...E), alone: spread(B), sizes: [...new Set(S)], miss: Math.max(...miss), n: A.length }}; }})()""")
+    # Each size as a figure and its unit; a reading that is not one, such as 'unbounded', fails the check.
+    read = [re.fullmatch(r"(\d+(?:\.(\d+))?)\s+(\S.*)", s) for s in hoop["sizes"]]
+    nums = [float(m[1]) for m in read if m]
+    step = 10.0 ** -max((len(m[2] or "") for m in read if m), default=0)
     ok("sol_pluto_orbit_holds_through_charon_turn", hoop["n"] > 20 and hoop["a"] < 1e-4 and hoop["e"] < 1e-4 and hoop["alone"] > 3e-3
-       and len(hoop["sizes"]) == 1 and hoop["miss"] < 1e-9, hoop)
+       and all(read) and len({m[3] for m in read}) == 1 and round((max(nums) - min(nums)) / step) <= 1 and hoop["miss"] < 1e-9, hoop)
 
     # ---- Rewind and saved states keep names, moons, radii and floors
     keep = pg.evaluate(f"""(() => {{ {HELP}
