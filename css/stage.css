@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Stage Styles (digiSpace Edition - v2.20)
+    - Title: Stage Styles (digiSpace Edition - v2.21)
     - File Name: stage.css
     - Relative Path: css/stage.css
     - Artifact Type: stylesheet
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: a [data-tip] tooltip wraps at
+      240 px in balanced lines instead of running on as one.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call against muddy tints: hovered chips lift in grey, the
       pressed dice stands on the neutral lift with its amber glyph and edge,
@@ -28,9 +31,6 @@
       not look clickable: the status line's readings are plain monospaced text
       with no pill, hover or pointer, the recording light is status, and only
       the notices and the director's chip are buttons, with a focus ring.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for recordings shot like a film: the director's chip,
-      amber with a steady dot.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -303,7 +303,7 @@ html.no-icons .cap-btn[data-kind="state"] .cap-mark::before { content: ""; width
 .view-btn:active { transform: scale(0.97); }
 [data-tip]::after {
   content: attr(data-tip); position: absolute; right: calc(100% + 12px); top: 50%; transform: translate(4px, -50%); opacity: 0; pointer-events: none; z-index: 6;
-  padding: 6px 9px; border-radius: 8px; white-space: nowrap; font: 500 12px/1 var(--font-body); color: var(--text); background: #05070b; box-shadow: inset 0 0 0 1px var(--hair), 0 8px 20px rgba(0, 0, 0, 0.5);
+  width: max-content; max-width: 240px; padding: 6px 9px; border-radius: 8px; font: 500 12px/1.35 var(--font-body); text-wrap: balance; color: var(--text); background: #05070b; box-shadow: inset 0 0 0 1px var(--hair), 0 8px 20px rgba(0, 0, 0, 0.5);
   transition: opacity 0.12s, transform 0.12s var(--ease);
 }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translate(0, -50%); transition-delay: 0.18s; }

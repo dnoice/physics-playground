@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Icon Glyphs (digiSpace Edition - v2.20)
+    - Title: Icon Glyphs (digiSpace Edition - v2.21)
     - File Name: icons.js
     - Relative Path: js/core/icons.js
     - Artifact Type: javascript
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a camera that can hold still: ICON.chase,
+      videocam, for Gravity's Chase in the view controls.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The cube
       key, which no code read, is gone, and deployed_code leaves the font
       subset with it. Found in the survey of every glyph for docs/ICONS.md,
@@ -21,9 +24,6 @@
       Dennis's call for a duplication sweep: the pan entry, left over from
       Gravity's removed Pan tool, is gone; the view controls' hand keeps its
       glyph.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for Insights that narrate the run: STORY_ICON, the glyph
-      of each kind of moment, all from glyphs the font subset already carries.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -56,7 +56,7 @@ export const ICON = {
   drain: 'format_color_reset', pulse: 'radar', wall: 'view_column', eraser: 'ink_eraser', source: 'adjust', glass: 'lens_blur',
   pend: 'linear_scale', phase: 'scatter_plot', both: 'vertical_split', disp: 'waves', int: 'blur_on', cut: 'content_cut', pin: 'keep', ball: 'sports_baseball',
   plus: 'add_circle', minus: 'do_not_disturb_on', move: 'open_with', launch: 'rocket_launch', probe: 'point_scan',
-  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location', dice: 'casino',
+  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location', chase: 'videocam', dice: 'casino',
   crit: 'error', warn: 'warning', info: 'info',
   download: 'download', rename: 'edit', preview: 'play_arrow', details: 'visibility', load: 'history',
 };

@@ -1,17 +1,19 @@
 <!--
 ✒ Metadata
-    - Title: Contributing Guide (digiSpace Edition - v2.14)
+    - Title: Contributing Guide (digiSpace Edition - v2.21)
     - File Name: CONTRIBUTING.md
     - Relative Path: CONTRIBUTING.md
     - Artifact Type: docs
-    - Version: 2.14.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: Short tooltips under Words.
     - 2.14.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — House
       style: nothing selects by accident, and .selectable is how content opts
       in.
@@ -245,6 +247,9 @@ The playground's promise is that what you see is real physics.
 - **Plain and specific.** Say what something does, in everyday words.
 - **British spelling**, to match the interface and docs: colour, centre,
   metre. (It's not a big deal, honestly! Geez, Claude, you're gonna scare all of our future maintainers away... 🤖)
+- **Short tooltips.** A tooltip is a name, or a name and one short clause,
+  80 characters at most. Explanations go in visible text: a note, a caption
+  or the Guide. `tests/shell.py` checks the limit.
 - **Dates as MM/DD/YYYY**, as in the file headers.
 - **Markdown prose wraps at 80 characters**, as `.markdownlint.jsonc` sets
   out. Tables and code blocks may run longer.

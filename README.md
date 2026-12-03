@@ -4,7 +4,7 @@
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      release badge at 2.21.1; This machine reads each part as a value over a
+      quieter line, the GPU by its model and backend. On Dennis's calls this
+      round: the deck shows each part whole or not at all; Chase in the stage
+      rail and under Selecting things; the flat view's potential field as a
+      glow under crisp contour lines. A doubled line in Selecting things is
+      gone.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene: the release badge at 2.21.0;
       Gravity well among Gravity's scenes; Well and Well depth under Display
@@ -169,8 +176,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.21.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.21.0">
+    <img src="https://img.shields.io/badge/release-v2.21.1-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.21.1">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -590,8 +597,10 @@ the walls, fading toward the edge of the system.
 - **The orbits are still exact Newtonian gravity.** The sheet is a picture
   of the potential, not a rubber sheet that the bodies roll on.
 - **Where it stays off.** In the flat view the potential field shows the
-  same well as contour bands. Our Solar System leaves Well off: its Sun, at
-  its real size, would be a needle far deeper than the sheet can show.
+  same well as a glow under crisp contour lines, one for every factor of
+  10^¼ in the potential and brighter at each tenfold step. Our Solar System
+  leaves Well off: its Sun, at its real size, would be a needle far deeper
+  than the sheet can show.
 
 The **Gravity well** scene turns Well on: a star, five worlds and a comet
 that dives through the throat and climbs back out. Its experiment, **Climb
@@ -626,7 +635,10 @@ cheapest of four verdicts on
 - the largest texture the GPU takes.
 
 A dot in the row marks the tier Auto suggests, and the **This machine** fold
-shows each verdict and names the part that set it. Auto
+shows each verdict and names the part that set it. Each part reads as a value
+over a quieter line saying what it is: the GPU by its model and the graphics
+backend it runs through (say, NVIDIA GeForce RTX 5050 Laptop GPU over
+High-end GPU · Direct3D 11). Auto
 then adjusts to the frame rate. It steps down when frames run long and back up
 when there is room. If a step down buys nothing, it undoes it and stops
 adapting, because the limit is then the solver or the display rather than the
@@ -666,8 +678,8 @@ full-height Inspector beside them.
   lab. **Camera** comes first (the axis ball in 3D, zoom, **Select**, pan
   and frame), then what belongs to this lab: its **Tools** (what a click
   does), its **View** (what the stage shows, in Chaos and Waves) and its
-  scene extras, such as Gravity's Follow. With **Select** on (the arrow
-  button, or **Q**), a click only ever picks the object nearest it, with a
+  scene extras, such as Gravity's Follow and Chase. With **Select** on (the
+  arrow button, or **Q**), a click only ever picks the object nearest it, with a
   ring showing what it would take, and a click on empty space clears the
   selection: nothing is thrown, dropped, painted or erased, however fast the
   run. The hand turns it off, as does Q or picking a tool. Tools and views
@@ -750,7 +762,10 @@ full-height Inspector beside them.
   The grip in the gap above the deck sets its height: drag it, or focus it
   and use the arrow keys (the Page keys step further). Home, Enter and End
   pick the compact, standard and tall sizes, and a double-click steps through
-  them. However tall the deck, the stage keeps 260 px.
+  them. However tall the deck, the stage keeps 260 px. Whatever the height, a
+  part of the deck shows whole or not at all: the chart's caption goes first,
+  then the chart, then the readings, and Inspect lets its list, its notes and
+  its focus chart go before the selected object's name and figures.
 - **Inspector**: the lab's formula above five tabs. The grip in the gap on
   its inner edge sets its width the same way; Home and End give the narrowest
   and widest, Enter or a double-click the standard width, and the stage always
@@ -778,7 +793,6 @@ full-height Inspector beside them.
     what to do with each item.
 - **Selecting things**: three ways, in every lab. Click the object with the
   lab's own tool: a body in Gravity, a ball in Collisions (with Grab), a
-  particle in Fields (with Move), a post in Fluid (with any tool but
   particle in Fields (with Move, G), a post in Fluid (with any tool but
   Obstacle), a source in Waves, or a pendulum or a dot on the map in Chaos.
   Or turn on **Select** (Q) in the camera controls, where every click picks
@@ -786,7 +800,11 @@ full-height Inspector beside them.
   Inspect's list. In Gravity a click counts where the body was when you
   pressed, so a fast planet is followed rather than a new body dropped where
   it was, and a click on a drawn orbit (or, with Select, a trail) follows its
-  body, which helps when only the lines show. Inspect opens on its own and
+  body, which helps when only the lines show. With **Chase** on (the
+  default, in the stage rail) the camera rides with a selected body; turn it
+  off and the view holds still while the body's ring and the head-up target
+  stay on it, which is gentler on a fast inner planet. The choice is
+  remembered. Inspect opens on its own and
   returns to where you were when you clear the selection, unless you picked
   in its list. Gravity shows a rendered portrait of the body and its orbit:
   distance, period, eccentricity and inclination.
@@ -1185,7 +1203,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.21.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.21.1-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

@@ -1,17 +1,26 @@
 /*
 ✒ Metadata
-    - Title: Instruments Deck Workspace (digiSpace Edition - v2.19)
+    - Title: Instruments Deck Workspace (digiSpace Edition - v2.21)
     - File Name: deck.js
     - Relative Path: js/shell/deck.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a deck that shows each part whole or not at all as the
+      grip moves: fit() takes each pane's parts, least needed first (the
+      chart's caption, then the chart, then the readings; in Inspect the
+      objects list, the how-to, the actions, the portrait and the name, the
+      focus chart and the figures, the empty note's second half; the timing
+      strip in Insights), and hides whichever its box would cut, at once on a
+      resize, and on the next frame when a part's own content changes or a
+      card's entrance ends. The fixed 196 px short-deck switch is gone.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for drag handles and a duplication sweep: the grip is the
       deck's one size control, and the size button is gone. It lies across the
@@ -24,16 +33,13 @@
       still opens the pane.
     - 2.6.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Removed the
       unused deckPane() export.
-    - 2.4.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's brief for an exploration workspace: the deck's three panes
-      (Telemetry, Inspect, Insights), its size presets and its resize grip.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
     The frame of the instruments deck: which pane shows, how tall the deck
-    is, and the rules that move between panes on their own. The panes'
-    contents belong to instruments.js (Telemetry), details.js (Inspect) and
-    diagnostics.js (Insights).
+    is, which of its parts fit whole, and the rules that move between panes
+    on their own. The panes' contents belong to instruments.js (Telemetry),
+    details.js (Inspect) and diagnostics.js (Insights).
 
 ✒ Key Features:
     - A tablist with the roving-tabindex keyboard contract: arrows, Home and
@@ -43,7 +49,8 @@
     - One grip over the gap above the deck: a drag or the arrow keys set any
       height, Home, Enter and End pick the compact, standard and tall
       presets, and a double-click steps through them.
-    - A deck too short for a plot hides it and keeps the readings; the plot
+    - Whole or nothing: as the deck resizes, each part of the showing pane
+      is shown whole or hidden, least needed first, never cut; the chart
       redraws whenever the deck changes size.
 
 ✒ Other Important Information:
@@ -75,9 +82,49 @@ export function showPane(id, { focus = false, auto = false, reveal = false } = {
     if (on && focus) t.focus();
   }
   tile().dataset.pane = id;
+  fit();
   if (reveal) revealTile(tile());
   if (id === 'telemetry') requestAnimationFrame(() => drawChart());
 }
+
+/* ---------- whole or nothing ----------
+   However far the grip goes, each part of a pane shows whole or not at all. Every list is one column of a pane, its
+   least needed part first: while any part in a list runs past the box it sits in (its parent, up to the pane), the
+   next one in it goes (.unfit, tiles.css). A part counts down to the lowest of its own children; a list that scrolls
+   up and down counts by its own box, which tiles.css keeps at least one row tall, so it shows a whole row or goes.
+   The objects list is settled first because its going widens the rest of Inspect. */
+const FIT = {
+  telemetry: [['#chart-caption', '.deck-chart', '#readouts']],
+  inspect: [['#objects'], ['.details-how', '#details-actions', '.details-portrait', '.details-name'], ['.details-focus', '#details-rows'], ['.inspect-more', '#inspect-empty']],
+  insights: [['.perf']],
+};
+const shows = n => !n.classList.contains('unfit') && n.getClientRects().length > 0;
+function low(n) {
+  let b = n.getBoundingClientRect().bottom;
+  if (/auto|scroll/.test(getComputedStyle(n).overflowY)) return b;
+  for (const c of n.children) { const r = c.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); }
+  return b;
+}
+// The lowest a part may reach: the nearest bottom among the boxes it sits in, so a part that would spill over a
+// neighbour below it in the same pane counts as cut as surely as one past the deck's edge.
+function edge(n, p) {
+  let e = Infinity;
+  for (let a = n.parentElement; a; a = a.parentElement) { e = Math.min(e, a.getBoundingClientRect().bottom); if (a === p) break; }
+  return e + 1;
+}
+function fit() {
+  const p = $(`#dp-${pane}`);
+  for (const n of tile().querySelectorAll('.unfit')) n.classList.remove('unfit');
+  if (!p || p.hidden) return;
+  for (const list of FIT[pane]) {
+    const parts = list.map(s => p.querySelector(s)).filter(Boolean);
+    for (let i = 0; i < parts.length && parts.some(n => shows(n) && low(n) > edge(n, p)); i++) parts[i].classList.add('unfit');
+  }
+}
+// A part whose own content changes (a selection, a lab's new readings or caption) asks again on the next frame; a
+// change of the deck's own size asks at once, inside its observer, so no frame paints a cut part.
+let fitAsked = 0;
+const askFit = () => { if (!fitAsked) fitAsked = requestAnimationFrame(() => { fitAsked = 0; fit(); }); };
 /* Called by the Inspect pane whenever the selection changes: a new one opens Inspect, a cleared one goes back. A
    selection puts no mark on the Inspect tab: a tab's mark means a problem stands or something is unseen, and the
    selection is in plain view on the stage. */
@@ -89,7 +136,7 @@ export function noteSelection(had, has) {
 /* ---------- size ---------- */
 // The deck's height lives in --bay on the bento grid (workspace.css). A custom height is in pixels; the presets are
 // the stylesheet's own, so they follow the viewport. The grip in the gap above the deck is the one control for both.
-const MIN = 112, SHORT = 196;
+const MIN = 112;
 const SIZES = ['compact', 'standard', 'tall'];
 let size = 'standard', px = 0;
 function applySize() {
@@ -149,14 +196,15 @@ export function init() {
     step: v => (typeof v === 'number' ? resize(height() + v) : setSize(v)),
   });
   grip.addEventListener('dblclick', () => setSize(nextSize()));
-  // Too short for a plot: keep the readings and hide the plot. Any size change redraws it at the new size.
-  // The grip's range follows the console's height, so the console is watched too.
-  const ro = new ResizeObserver(() => {
-    const h = height();
-    tile().classList.toggle('deck-short', h < SHORT && h > 0);
-    syncGrip();
-    drawChart();
-  });
+  // Any size change settles which parts fit whole, then redraws the chart at its new size. The grip's range
+  // follows the console's height, so the console is watched too.
+  const ro = new ResizeObserver(() => { fit(); syncGrip(); drawChart(); });
   ro.observe(tile()); ro.observe($('#bento'));
+  // Parts sized by their own content are watched for size; parts that fill the pane only come and go.
+  const grown = new ResizeObserver(askFit), shown = new MutationObserver(askFit);
+  for (const s of ['#readouts', '#chart-caption', '.details-name']) grown.observe($(s));
+  for (const s of ['#details', '#inspect-empty', '#objects', '#ip-now']) shown.observe($(s), { attributes: true, attributeFilter: ['hidden'] });
+  // A card's entrance slides it in from 8 px down, so what was measured mid-slide is settled again once it lands.
+  tile().addEventListener('animationend', askFit);
   showPane('telemetry');
 }

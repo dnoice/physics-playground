@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: View Mode and Graphics Tiers (digiSpace Edition - v2.20)
+    - Title: View Mode and Graphics Tiers (digiSpace Edition - v2.21)
     - File Name: mode.js
     - Relative Path: js/shell/mode.js
     - Artifact Type: javascript
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a This machine that reads easily: each part is a value
+      and a quieter line, the GPU by its model and backend (gpuLabel). On his
+      call for shorter tooltips, a tier's is the machines it fits.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for Graphics settings that read less busy: the tiers are
       one quality row, Auto then Lite up to Ultra, the machine's suggestion
@@ -27,11 +31,6 @@
       on its own or with Reset to tier, is kept in this browser and reaches
       the engine through the change-of-tier path. The GPU's caps still bound
       the budget, and nothing above them is offered.
-    - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The engine
-      gets the tier's budget capped at what the GPU reports (MSAA samples,
-      anisotropy, texture size), and the Graphics sheet reads the whole
-      machine: threads, the CPU's measured speed, memory, the suggestion and
-      the part that set it.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -61,7 +60,7 @@
       16.4+)
 ---------
 */
-import { KNOBS, KNOB_GROUPS, TIERS, cleanOverrides, knobByKey, knobText, layered, probeDevice, tierById, tierStep } from '../core/tiers.js';
+import { KNOBS, KNOB_GROUPS, TIERS, cleanOverrides, gpuLabel, knobByKey, knobText, layered, probeDevice, tierById, tierStep } from '../core/tiers.js';
 import { $, el, reduceMotion, store } from '../core/util.js';
 import { msEl } from '../core/icons.js';
 import { view } from '../core/view.js';
@@ -290,16 +289,24 @@ function renderGfx() {
 }
 
 /* ---------- Settings: the Graphics section ---------- */
-/* What this machine reports and what each part of it can carry, with the part that set the suggestion marked. */
+/* What this machine reports and what each part of it can carry, with the part that set the suggestion marked. Each
+   part reads as a value, then a quieter line saying what it is; the GPU by its model and the backend it runs through. */
 function renderDevice() {
   const d = world.device, v = d.verdict, host = $('#gfx-device'), sum = $('#gfx-suggest');
   if (!v) { host.textContent = 'This browser did not report its graphics hardware.'; sum.textContent = 'did not report its hardware'; return; }
+  const gpu = gpuLabel(d.name), kind = v.parts[0][1].kind;
   const what = {
-    GPU: `${v.parts[0][1].kind}: ${d.name}`, CPU: `${d.cores} threads at ${d.cpu.toFixed(1)}× a laptop core`,
-    Memory: d.memory == null ? 'memory not reported' : `${d.memory} GB memory`, 'GPU limits': d.maxTexture ? `${d.maxTexture} px textures at most` : 'texture limit not reported',
+    GPU: [gpu.name, `${kind[0].toUpperCase()}${kind.slice(1)}${gpu.via ? ` · ${gpu.via}` : ''}`],
+    CPU: [`${d.cores} threads`, `Measured at ${d.cpu.toFixed(1)}× a laptop core`],
+    // A no-break space keeps each number with its unit when a phone wraps the line.
+    Memory: d.memory == null ? ['Not reported', 'This browser does not say'] : [`${d.memory}\u00a0GB`, d.memory >= 8 ? 'As the browser reports it, which stops at 8\u00a0GB' : 'As the browser reports it'],
+    'GPU limits': d.maxTexture ? [`${d.maxTexture}\u00a0px`, 'The largest texture the GPU takes'] : ['Not reported', 'The GPU did not say'],
   };
-  const rows = v.parts.map(([part, pv]) => el('div', { class: 'dev-row', 'data-sets': String(part === v.by) },
-    el('dt', { text: part === 'GPU limits' ? 'Texture limit' : part }), el('dd', {}, el('span', { class: 'dev-what', text: what[part] }), el('span', { class: 'dev-tier', text: tierById(pv.tier).label }))));
+  const rows = v.parts.map(([part, pv]) => { const [val, note] = what[part];
+    return el('div', { class: 'dev-row', 'data-sets': String(part === v.by) },
+      el('dt', { text: part === 'GPU limits' ? 'Texture limit' : part }),
+      el('dd', {}, el('span', { class: 'dev-what' }, el('span', { class: 'dev-val', text: val }), el('span', { class: 'dev-note', text: note })),
+        el('span', { class: 'dev-tier', text: tierById(pv.tier).label }))); });
   // The fold's summary finishes the sentence its name starts: "This machine suggests Lite, set by the GPU".
   host.replaceChildren(el('dl', { class: 'dev-list' }, ...rows));
   sum.textContent = `suggests ${tierById(d.suggest).label}${v.by ? `, set by the ${v.by}` : ''}`;
@@ -382,14 +389,15 @@ export function init() {
   world.device = probeDevice();
   if (!world.device.webgl2) { world.fail = 'This browser did not provide WebGL 2, so the playground stays in 2D.'; world.mode = '2d'; }
   // Auto, then the tiers from the lightest up, so the row reads as a scale and the arrow keys climb it. Each tier's
-  // words describe its button (and are its tooltip); the panel under the row shows the chosen one's.
+  // words describe its button to a screen reader, and the machines it fits are its tooltip; the panel under the row
+  // shows the chosen one's words.
   const list = $('#gfx-list'), rows = [AUTO_ROW, ...[...TIERS].reverse()], suggest = world.device.webgl2 ? world.device.suggest : null;
   if (world.device.webgl2) { renderDevice(); buildKnobs(); }
   $('#gfx-key').hidden = !suggest;
   rows.forEach((t, i) => {
     const sug = t.id === suggest;
     $('#gfx-descs').append(el('span', { id: `gfx-d-${t.id}`, text: t.blurb }));
-    const b = el('button', { type: 'button', role: 'radio', class: 'gfx-seg', 'data-tier': t.id, 'data-suggest': String(sug), 'aria-checked': 'false', 'aria-describedby': `gfx-d-${t.id}`, title: t.blurb },
+    const b = el('button', { type: 'button', role: 'radio', class: 'gfx-seg', 'data-tier': t.id, 'data-suggest': String(sug), 'aria-checked': 'false', 'aria-describedby': `gfx-d-${t.id}`, title: t.fits || t.blurb },
       el('span', { class: 'gfx-seg-name', text: t.label }), sug ? el('span', { class: 'sr-only', text: ', suggested for this machine' }) : null);
     b.addEventListener('click', () => pickTier(t.id));
     b.addEventListener('keydown', e => {

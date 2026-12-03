@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <!--
 ✒ Metadata
-    - Title: Physics Playground (digiSpace Edition - v2.20)
+    - Title: Physics Playground (digiSpace Edition - v2.21)
     - File Name: index.html
     - Relative Path: index.html
     - Artifact Type: markup
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -13,6 +13,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The import
+      map stamps the modules that load late, the 3D engine, its helpers and
+      the seven scenes, with the release (?v=2.21.1), so a browser never runs
+      an earlier release's cached copy beside this page. The deck grip's
+      tooltip is shorter; videocam joins the icon subset for Gravity's Chase.
+      Inspect's empty note keeps its second half in .inspect-more, which goes
+      first when the deck is short.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a first round of refinements: the engine's release
       leaves the top bar for the centre of the colophon, between the two
@@ -110,7 +117,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Raleway:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap">
-<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,history,info,ink_eraser,instant_mix,keep,keyboard,lens_blur,linear_scale,local_fire_department,memory,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,scatter_plot,school,science,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,view_column,view_in_ar,visibility,warning,water_drop,waves&display=block">
+<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,history,info,ink_eraser,instant_mix,keep,keyboard,lens_blur,linear_scale,local_fire_department,memory,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,scatter_plot,school,science,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,videocam,view_column,view_in_ar,visibility,warning,water_drop,waves&display=block">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/icons.css">
@@ -127,7 +134,19 @@
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-    "katex": "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.mjs"
+    "katex": "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.mjs",
+    "./js/render/world/engine.js": "./js/render/world/engine.js?v=2.21.1",
+    "./js/render/world/materials.js": "./js/render/world/materials.js?v=2.21.1",
+    "./js/render/world/ribbons.js": "./js/render/world/ribbons.js?v=2.21.1",
+    "./js/render/world/shapes.js": "./js/render/world/shapes.js?v=2.21.1",
+    "./js/render/world/studio.js": "./js/render/world/studio.js?v=2.21.1",
+    "./js/render/world/scenes/gravity.js": "./js/render/world/scenes/gravity.js?v=2.21.1",
+    "./js/render/world/scenes/collisions.js": "./js/render/world/scenes/collisions.js?v=2.21.1",
+    "./js/render/world/scenes/fluid.js": "./js/render/world/scenes/fluid.js?v=2.21.1",
+    "./js/render/world/scenes/waves.js": "./js/render/world/scenes/waves.js?v=2.21.1",
+    "./js/render/world/scenes/chaos.js": "./js/render/world/scenes/chaos.js?v=2.21.1",
+    "./js/render/world/scenes/cloth.js": "./js/render/world/scenes/cloth.js?v=2.21.1",
+    "./js/render/world/scenes/fields.js": "./js/render/world/scenes/fields.js?v=2.21.1"
   }
 }
 </script>
@@ -264,7 +283,7 @@
        the selected object, read-only (its settings stay in Controls); Insights is diagnostics grounded in the run.
        The grip in the gap above it sets the height: drag it, step it with the keys, or pick compact, standard or
        tall with Home, Enter or End or by double-clicking. -->
-  <div class="grip grip-deck bay" id="deck-grip" role="separator" aria-orientation="horizontal" aria-controls="tile-deck" aria-label="Instruments height" aria-valuemin="112" aria-valuemax="600" aria-valuenow="240" tabindex="0" title="Drag to resize the instruments · double-click to step through compact, standard and tall"></div>
+  <div class="grip grip-deck bay" id="deck-grip" role="separator" aria-orientation="horizontal" aria-controls="tile-deck" aria-label="Instruments height" aria-valuemin="112" aria-valuemax="600" aria-valuenow="240" tabindex="0" title="Drag to resize the instruments · double-click to step the size"></div>
   <section class="tile tile-deck bay" id="tile-deck" aria-label="Instruments" data-pane="telemetry">
     <header class="tile-head deck-head">
       <div class="deck-tabs" role="tablist" aria-label="Instruments" id="deck-tabs">
@@ -300,7 +319,7 @@
         </article>
         <div class="inspect-empty" id="inspect-empty">
           <span class="ms" aria-hidden="true">ads_click</span>
-          <p><b>Nothing selected.</b> <span id="inspect-how">Click an object on the stage to inspect it here.</span> Or pick one in the list, or turn on Select (Q) in the view controls, where a click only ever selects. Its live figures appear here, read-only; follow any of them over time and pin it to Telemetry. Settings stay in Controls.</p>
+          <p><b>Nothing selected.</b> <span id="inspect-how">Click an object on the stage to inspect it here.</span><span class="inspect-more"> Or pick one in the list, or turn on Select (Q) in the view controls, where a click only ever selects. Its live figures appear here, read-only; follow any of them over time and pin it to Telemetry. Settings stay in Controls.</span></p>
         </div>
         <!-- Every object in the scene (objects.js): sortable, the selection marked; a click or Enter selects. Only the
              rows in view exist, so a thousand balls scroll as lightly as five posts. -->

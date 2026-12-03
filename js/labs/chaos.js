@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Chaos Lab (digiSpace Edition - v2.19)
+    - Title: Chaos Lab (digiSpace Edition - v2.21)
     - File Name: chaos.js
     - Relative Path: js/labs/chaos.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Math page's potential energy
+      reads in one short line.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: the selection contract (objects,
       select, selectedId, pick and spot) for the copies, which Inspect lists
@@ -23,10 +26,6 @@
       Dennis's call for recordings shot like a film: interest() names the
       pendulum tips, where the copies part and the copies on the phase map for
       the director.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — A dataset
-      records the arms, bobs, g, the spread between copies as the code applies
-      it (each lower angle δ₀ beyond the last) and every copy's starting
-      state.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -850,7 +849,7 @@ export const pendulum = {
     },
     potential: {
       params: ['g'],
-      vars: L => { if (!L.N) return []; const V = L.potential(L.s[0], L.s[1]), E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return [['V', fmtQ(L, 'spec', V, { digits: 3 }), 'Potential energy of the front pendulum now, per kilogram of the upper bob (m₁ = 1 kg).'], ['E', fmtQ(L, 'spec', E, { digits: 3 }), 'Its total energy, per kilogram of the upper bob.'], ['V max', fmtQ(L, 'spec', top, { digits: 3 }), 'Both arms straight up: the top of the landscape.']]; },
+      vars: L => { if (!L.N) return []; const V = L.potential(L.s[0], L.s[1]), E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return [['V', fmtQ(L, 'spec', V, { digits: 3 }), 'Potential energy of the front pendulum, per kilogram of the upper bob.'], ['E', fmtQ(L, 'spec', E, { digits: 3 }), 'Its total energy, per kilogram of the upper bob.'], ['V max', fmtQ(L, 'spec', top, { digits: 3 }), 'Both arms straight up: the top of the landscape.']]; },
       check: L => { if (!L.N) return null; const E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return { text: E >= top ? 'E is above the top of the landscape: both arms can flip, and the whole map is open.' : `E is ${((1 - E / top) * 100).toFixed(0)} % short of the top: the curve V = E fences the motion in.`, state: 'ok' }; },
     },
     modes: {

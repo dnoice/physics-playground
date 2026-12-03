@@ -4,7 +4,7 @@
     - File Name: gravity3d.js
     - Relative Path: js/labs/gravity3d.js
     - Artifact Type: javascript
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a camera that can hold still: the 3D camera aims
+      at chased(), so with Chase off a selected body leaves it where it is
+      and the near zoom limit is the usual one.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene: with Well on, every point and
       body is projected through well.js's lift, the pointer lands on the
@@ -21,10 +25,6 @@
       the throw, the follow ring and the hover tag give way to gravity.js's
       one projector, tracked3() to its selected(), and projectTo3 projects a
       point without allocating.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for recordings shot like a film: aim3() and home3() give
-      the director an orbit target for a simulation point and the framing
-      frame3() goes to.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -162,7 +162,7 @@ export const gravity3d = {
      and out to eight times it. */
   zoomLimits3() { return this.sky ? [1e-6, 80] : [0.02, 8]; },
   zoom3(f, s, instant) {
-    const c = this.c3(), D0 = this.dist0(), tb = this.selected(), [lo, hi] = this.zoomLimits3();
+    const c = this.c3(), D0 = this.dist0(), tb = this.chased(), [lo, hi] = this.zoomLimits3();
     const nd = clamp(c.distT / f, tb ? Math.min(tb.r * 2.5, D0 * lo) : D0 * lo, D0 * hi);
     if (s && !this.camLocked()) { const p = this.pick3(s); if (p) { const k = 1 - nd / c.distT; c.txT += (p.x - c.txT) * k; c.tzT += (p.y - c.tzT) * k; } }
     c.distT = nd;
@@ -186,8 +186,10 @@ export const gravity3d = {
   aim3(x, y, z = 0) { return { x, y: z + this.wellLift(x, y), z: y, k: 1 }; },
   home3() { const m = this.com3(); return { yaw: this.c3().yaw, pitch: this.pitch3(), dist: this.dist0(), tx: m.x, ty: this.aimY3(m), tz: m.y }; },
   tick3(real) {
-    const c = this.c3(), k = reduceMotion ? 1 : 1 - Math.exp(-real * 10), tb = this.selected();
-    if (this.track != null && !tb) this.track = null;
+    const c = this.c3(), k = reduceMotion ? 1 : 1 - Math.exp(-real * 10);
+    if (this.track != null && !this.selected()) this.track = null;
+    // The chased body: the selection, unless Chase is off, when the camera holds still and only the marks go with it.
+    const tb = this.chased();
     if (this.camLocked()) { const m = tb || this.com3(); c.txT = m.x; c.tyT = tb ? this.bodyY3(tb) : this.aimY3(m); c.tzT = m.y; }
     // Tracking eases in, then sits exactly on the body, so a fast planet holds still under a close camera.
     const kt = tb ? (this.trackEase = Math.min(1, this.trackEase + real * 2.5)) : k;

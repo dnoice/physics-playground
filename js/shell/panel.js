@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Panel Builder (digiSpace Edition - v2.19)
+    - Title: Panel Builder (digiSpace Edition - v2.21)
     - File Name: panel.js
     - Relative Path: js/shell/panel.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: a dial's note and the chart's
+      caption carry a tooltip only while cut off (tipWhenClipped).
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a duplication sweep: syncPanel() refreshes the Random
       dice too, so a scene, a section's Reset or a rewind moves it at once,
@@ -19,10 +22,6 @@
     - 2.11.0 (11/14/2026) [dendogg + Anthropic - Claude Opus 5.5] — Dials show
       their value through the wheel's text(), unit set back; a degree sign
       sits against its number (120°), as the SI writes plane angles.
-    - 2.8.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — A quantity
-      on a log scale without a step shows three significant figures, where
-      fixed decimals rounded its low end to nothing (Gravity's softening read
-      0.00 AU).
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -43,8 +42,9 @@
       full name as tooltip.
     - Quick actions first, where they are seen without scrolling.
     - Dials and switches honour the lab's enabled() and show the reason when
-      disabled; a dial shows two lines of its note and the whole note as its
-      tooltip.
+      disabled; a dial shows two lines of its note, and the whole note as its
+      tooltip only when it runs past them.
+    - The chart's caption takes two lines, with a tooltip only when cut off.
     - syncControl() and syncPanel() also refresh the rail's Random dice, so
       it moves with its switch however the setting changed.
     - Formula cards typeset with KaTeX; readouts update in place.
@@ -59,7 +59,7 @@
 import { canvasContext, chartMessage } from '../core/chart.js';
 import { typeset } from '../core/tex.js';
 import { fmtQ, toDisplay, toNative, unitDecimals } from '../core/units.js';
-import { $, clamp, decimalsFor, el, reduceMotion, store } from '../core/util.js';
+import { $, clamp, decimalsFor, el, reduceMotion, store, tipWhenClipped } from '../core/util.js';
 import { evaluateDiagnostics } from './diagnostics.js';
 import { drawScope, resetGauges, scopeOn, updateGauges } from './instruments.js';
 import { renderExperiments } from './experiments.js';
@@ -71,6 +71,9 @@ import { buildGuide } from './guide.js';
 import { applyPreset, rebuild, setParam } from './lifecycle.js';
 
 import { active, announce, ui } from './state.js';
+
+// The chart's caption takes two lines; past them, the rest is its tooltip.
+tipWhenClipped($('#chart-caption'));
 
 /* ---------- controls ---------- */
 export const RESET_SVG = '<span class="ms" aria-hidden="true">restart_alt</span>';
@@ -132,8 +135,8 @@ export function buildRange(lab, c) {
   const q = c.qty, shown = v => (q ? toDisplay(lab, q, v) : v);
   const fmt = controlFormat(lab, c);
   const reset = el('button', { type: 'button', class: 'ctl-reset', html: RESET_SVG, hidden: true });
-  // A dial shows two lines of its note; the whole note is its tooltip, and screen readers read all of it.
-  const note = el('span', { class: 'ctl-note', id: id + '-note', text: c.note || '', title: c.note || null });
+  // A dial shows two lines of its note; when it runs longer the rest is its tooltip, and screen readers read all of it.
+  const note = tipWhenClipped(el('span', { class: 'ctl-note', id: id + '-note', text: c.note || '' }));
   const round = v => c.log ? Number(v.toPrecision(3)) : (c.step ? Number((Math.round(v / c.step) * c.step).toFixed(decimalsFor(c.step) + 2)) : v);
   const same = (a, b) => Math.abs(a - b) <= Math.max(1e-12, Math.abs(b) * 1e-9);
   const show = v => {
@@ -180,7 +183,7 @@ export function buildRange(lab, c) {
   ui.enable.set(c.key, s => {
     const ok = s === true;
     input.disabled = !ok; node.classList.toggle('is-disabled', !ok); val.disabled = !ok;
-    note.textContent = ok ? (c.note || '') : s; note.title = note.textContent;
+    note.textContent = ok ? (c.note || '') : s;
   });
   return node;
 }
@@ -276,7 +279,6 @@ export function buildPanel(lab) {
   $('#chart-title').textContent = lab.chart ? lab.chart.title : 'Chart';
   $('#chart').setAttribute('aria-label', lab.chart ? lab.chart.title : 'No chart for this lab');
   $('#chart-caption').textContent = lab.chart ? lab.chart.caption : '';
-  $('#chart-caption').title = lab.chart ? lab.chart.caption : '';
   buildGuide(lab);
   const math = $('#math');
   math.innerHTML = lab.math;
@@ -308,5 +310,5 @@ export function drawChart() {
   if (scopeOn(active)) { drawScope(c); return; }
   if (!active.chart) { chartMessage(c.g, c.w, c.h, 'This lab has no running chart'); return; }
   active.chart.draw(c);
-  const cap = $('#chart-caption'); if (cap && cap.textContent !== active.chart.caption) { cap.textContent = active.chart.caption; cap.title = active.chart.caption; }
+  const cap = $('#chart-caption'); if (cap && cap.textContent !== active.chart.caption) cap.textContent = active.chart.caption;
 }

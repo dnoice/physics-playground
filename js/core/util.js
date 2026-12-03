@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Core Utilities (digiSpace Edition - v2.19)
+    - Title: Core Utilities (digiSpace Edition - v2.21)
     - File Name: util.js
     - Relative Path: js/core/util.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: tipWhenClipped(), a tooltip that
+      appears only when a note or caption is cut off, holding the rest.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for drag handles on the panels: dragHandle(), one captured
       pointer drag that ends exactly once, on release, cancel or a lost
@@ -20,10 +23,6 @@
       inspector's grips and the Telemetry plot's scrub use it.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Added
       keepFocus, so rebuilt controls do not drop keyboard focus.
-    - 2.0.0 (11/05/2026) [dendogg + Anthropic - Claude Opus 5.5] — Split out
-      of the v1.3 single-file playground when Dennis asked for a proper
-      separation of concerns so the stack can keep growing; behaviour
-      unchanged.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -34,6 +33,8 @@
 ✒ Key Features:
     - el(tag, attrs, ...kids) builds DOM nodes with text, html, attributes
       and listeners.
+    - tipWhenClipped(node) gives a clamped note or caption a tooltip only
+      while its text is cut off, so text shown in full is never repeated.
     - store.get/set wraps localStorage and survives browsers that block it.
     - dragHandle gives a grip or a plot one captured pointer drag that ends
       exactly once, keyboard steps and a save after each.
@@ -75,6 +76,15 @@ export function el(tag, attrs = {}, ...kids) {
   }
   for (const kid of kids) if (kid != null) n.append(kid);
   return n;
+}
+/* A tooltip only where the text is cut off. A clamped note or a one-line caption shows the rest of itself on hover;
+   one shown in full carries none, so nothing is read twice. Checked as the pointer arrives, when the layout is known. */
+export function tipWhenClipped(node) {
+  node.addEventListener('pointerenter', () => {
+    const cut = node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1;
+    if (cut && node.textContent) node.title = node.textContent; else node.removeAttribute('title');
+  });
+  return node;
 }
 /* Rebuild part of the page without dropping keyboard focus: the element that
    had it is found again by its data-fk key, else `fallback` takes it. */

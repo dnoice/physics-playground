@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: Solar System Tests (digiSpace Edition - v2.19)
+    - Title: Solar System Tests (digiSpace Edition - v2.21)
     - File Name: solar.py
     - Relative Path: tests/solar.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The short
+      mass units read M Sun, M Jup and M Earth, the long ones stay words, and
+      the hover tag carries the short form.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — A click on
       a drawn orbit follows its body with Throw and with Select, in the flat
       view and in 3D.
@@ -271,6 +274,9 @@ with sync_playwright() as p:
     ok("sol_softening_in_significant_figures", soft[:2] == ["7.41e-7 AU", "0.000100 px"] and soft[2] == "", soft)
     hov = pg.evaluate(f"""(() => {{ {HELP} const belt = L.bodies.find(q => q.m === 0 && !q.name); return [L.hoverText(by('Io')), L.hoverText(belt)]; }})()""")
     ok("sol_hover_names_the_body", hov[0].startswith("Io · ") and "Jupiter masses" not in hov[1] and hov[1].count("·") == 0 and hov[1].endswith("km/s"), hov)
+    # The short mass units read M Sun, M Jup and M Earth, the M held to its body by a no-break space; the long ones stay words.
+    units = pg.evaluate(f"""(() => {{ {HELP} return [...['Sun', 'Jupiter', 'Earth'].map(n => L.massText(by(n).m, true)), L.massText(by('Sun').m), L.hoverText(by('Sun'))]; }})()""")
+    ok("sol_mass_units_spaced", units[:4] == ["1.00 M\u00a0Sun", "1.00 M\u00a0Jup", "1.00 M\u00a0Earth", "1.00 solar masses"] and "1.00 M\u00a0Sun · " in units[4], units)
     # Followed from afar, Io keeps its follow ring though it is still inside Jupiter's disc, neither drawn nor picked
     # there: the stage round it changes with the ring and without, the camera held still between the two looks. Each
     # look copies the square round the ring off the stage, so the stage itself is read once.
