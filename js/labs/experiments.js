@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.6)
+    - Title: Guided Experiments (digiSpace Edition - v2.21)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.6.0
-    - Date: 11/10/2026
-    - Update: Tuesday, November 10, 2026
+    - Version: 2.21.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Climb
+      out of the well, Gravity's third experiment, for the Gravity well scene
+      made on Dennis's call: throw a body from the sheet until it escapes.
     - 2.6.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — The virial
       experiment averages K and U separately, as its goal states, rather than
       their ratio at each instant. K is taken in the centre-of-mass frame; the
@@ -19,9 +22,6 @@
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
       now measure what they claim: return error, drift against E/B, a real
       pull, detector and beam readings.
-    - 2.0.0 (11/05/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for v2.0 on Dennis's direction: guided experiments, one of the
-      recommendations he asked to implement.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -29,8 +29,8 @@
     scene, a goal, steps and a live check against the lab's own state.
 
 ✒ Key Features:
-    - 15 experiments across the seven labs, from the virial theorem to E × B
-      drift.
+    - 16 experiments across the seven labs, from the virial theorem and
+      climbing out of a gravity well to E × B drift.
     - Checks read lab state (energy, peaks, counts), never formatted
       readouts.
     - Each check returns progress and a one-line reading for the banner and
@@ -85,6 +85,13 @@ export const EXPERIMENTS = {
       steps: ['Pick the Throw tool.', 'Fling a body fast, away from the star.', 'Keep play running until it leaves the system.'],
       init: lab => ({ base: lab.escaped }),
       check(lab, c) { const k = lab.escaped - c.base; return { p: k > 0 ? 1 : 0, note: k > 0 ? 'A body escaped' : 'No escapes yet' }; },
+    },
+    {
+      id: 'climb', title: 'Climb out of the well', scene: 'well',
+      goal: 'The well\'s depth under a body is the energy per unit mass it needs to leave: it escapes when ½v² is more than GM/r, so a throw from deep in the throat must be faster than one from the rim.',
+      steps: ['Switch to 3D and keep Well on under Display.', 'With the Throw tool, drag a long throw out from the sheet near the star.', 'Watch it climb the walls and leave the sheet.'],
+      init: lab => ({ base: lab.escaped }),
+      check(lab, c) { const k = lab.escaped - c.base; return { p: k > 0 ? 1 : 0, note: k > 0 ? 'A body climbed out of the well' : 'Nothing has left the well yet' }; },
     },
   ],
   collisions: [

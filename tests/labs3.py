@@ -1,17 +1,22 @@
 """
 ✒ Metadata
-    - Title: v2 Feature Test (digiSpace Edition - v2.19)
+    - Title: v2 Feature Test (digiSpace Edition - v2.21)
     - File Name: labs3.py
     - Relative Path: tests/labs3.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene: in the flat view the Gravity
+      well shows the potential field, its Well switch and depth are off
+      duty and name the field as the well's flat twin, and Climb out of the
+      well is Gravity's third experiment.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — A click on
       a moving Gravity body follows it and drops nothing; Select (Q) never
       adds a body and a click on a trail follows its body; Tilt marks is off
@@ -28,10 +33,11 @@
 ✒ Description:
     Checks the v2.0 additions: the Fields lab tools and scenes, stage size
     stability, guided experiments and the banner, the tilted gravity scene
-    in the flat view, and the fallback when the 3D mode cannot load.
+    and the gravity well in the flat view, and the fallback when the 3D mode
+    cannot load.
 
 ✒ Key Features:
-    - 28 named checks.
+    - 35 named checks.
     - Blocks the three.js CDN to test the honest fallback.
     - Confirms the banner Stop button is never replaced under a click.
 
@@ -150,6 +156,13 @@ with sync_playwright() as p:
     pg.keyboard.press("q"); pg.evaluate(G + ".select(null)")
     # Tilt marks belong to the 3D view, so in the flat view the switch is off duty and says why.
     ok("tilt_marks_switch_3d_only", pg.is_disabled("#ctl-gravity-marks") and "3D view only" in pg.inner_text("#ctl-gravity-marks") and pg.get_attribute("#ctl-gravity-marks", "aria-checked") == "true")
+    # The gravity well is drawn in 3D; in the flat view its scene shows the potential field, the well's flat twin, and
+    # the Well switch is off duty and says so.
+    scene(pg, "#preset-gravity-well"); pg.wait_for_timeout(800)
+    ok("well_scene_flat_shows_the_field", pg.evaluate(G + ".p.well") and pg.evaluate(G + ".p.field") and pg.evaluate(G + ".well3") is None and pg.evaluate(G + ".bodies.length") == 7)
+    ok("well_switch_3d_only", pg.is_disabled("#ctl-gravity-well") and "flat twin" in pg.inner_text("#ctl-gravity-well") and pg.is_disabled("#ctl-gravity-wellK"))
+    pg.click("#nt-experiments"); pg.wait_for_timeout(200)
+    ok("climb_experiment_listed", pg.locator("#experiments .experiment").count() == 3 and pg.locator("#experiments [data-exp=climb]").count() == 1)
     pg.screenshot(path=shot("v20_labs3_end.png"))
 
     # ---- honest fallback: asking for 3D with the CDN blocked leaves a working 2D page that says why

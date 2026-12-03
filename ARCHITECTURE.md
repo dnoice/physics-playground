@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.20)
+    - Title: Architecture Guide (digiSpace Edition - v2.21)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.20.0
+    - Version: 2.21.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene: Gravity's well, its surface,
+      seat and lifts in js/labs/well.js and the sheet in the scene, with
+      well.js in the Labs row, the camera's pitch and framing while it is
+      drawn, and one height for everything as a convention.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a first round of refinements: the colophon with the
       engine's release on its centre line, under Styles; the Graphics
@@ -199,7 +204,7 @@ flowchart TB
 | Core | `js/core/` | nothing outside core | DOM helpers, colour ramps, series, chart and sphere drawing, 3D maths, state codec, icon names, KaTeX loader, unit systems, the measurements behind areas of interest |
 | Render | `js/render/` | core | The 2D SPH liquid surface |
 | World | `js/render/world/` | core, three.js | The 3D mode: engine, studio, materials, shapes, ribbons, and one scene per lab |
-| Labs | `js/labs/` | core, render, a few shell services | One module per lab, the plane camera, the gravity camera, the Solar System's data (`solarsystem.js`), the planets' climate (`climate.js`), the labs' narrators (`story/`), the experiments curriculum, the registry |
+| Labs | `js/labs/` | core, render, a few shell services | One module per lab, the plane camera, the gravity camera, the gravity well (`well.js`), the Solar System's data (`solarsystem.js`), the planets' climate (`climate.js`), the labs' narrators (`story/`), the experiments curriculum, the registry |
 | Shell | `js/shell/` | core, labs; loads World on demand | Everything around a lab: panel and its dials, rail (tools, Random and views), camera, input, loop, modes, deck (instruments, inspect, insights), head-up display, live math, guide, the Settings dialog and its sections, capture and its director, storage, layout, experiments |
 
 Labs may call shell services that are part of their job: `announce`,
@@ -352,6 +357,9 @@ overlays.
 
 Gravity is really three-dimensional, so it keeps its own camera in
 `js/labs/gravity3d.js` with the same hooks, `aim3` and `home3` among them.
+While its [well](#gravitys-well) is drawn, the camera looks down at the
+banner's pitch, frames the whole sheet and picks through the surface rather
+than the plane.
 
 ### A scene
 
@@ -1186,6 +1194,65 @@ the 2D view and the 3D scene only read it.
   Mars thin, the Galilean moons bare, Titan's air). Inspect's rows are
   `climRows(b)`.
 
+## Gravity's well
+
+`js/labs/well.js` is mixed into the gravity lab beside `gravity3d.js`. With
+**Well** on in the 3D view, height over the orbital plane is the
+gravitational potential of the lab's heaviest bodies.
+
+- **The surface.** Up to `WELL_SRC` (16) of the heaviest bodies with mass
+  are sources, and their wells are summed. Each is a uniform ball of its
+  own radius R, with depth constant A:
+  - outside the ball, z = −A/r;
+  - inside it, the shell theorem's bowl, z = −A(3R² − r²)/(2R³), which
+    meets the outside in value and in slope at r = R.
+- **The depth.** `wellUnit()` sets A = m × 3R☉²/1000 × G × Well depth,
+  where R☉ is `bodyRadius(1000)`. A star of one solar mass at G = 1× sinks
+  three of its own radii at its surface, which is the banner's A = 3R².
+- **The seat.** A source sits on the other sources' wells, at the lowest
+  height where its ball touches its own well without passing through:
+  - with A > R², h = −A/R + R³/(2A), touching on the ring
+    r₀ = √(R² − R⁶/A²) (`wellSeat`, `wellContact`);
+  - otherwise h = −1.5A/R + R, resting on the bottom of its bowl.
+- **Riding.** A body that is not a source rides the surface, its centre one
+  radius out along the normal.
+- **Once a frame.** The scene calls `wellSync()` at the top of its `sync`.
+  The call fills `well3`, which is null whenever the well is not drawn,
+  with:
+  - the sources as (x, y, A, R);
+  - the orbital plane's height;
+  - the sources' centre;
+  - the heaviest source;
+  - the deepest the surface can go;
+  - where the sheet's lines start to fade (`near`) and are gone (`far`).
+- **The reach.** `far` is the banner's 11.5 radii of the heaviest body, or
+  a tenth past the farthest body if that is further. A wider system pushes
+  `near` out toward three fifths of `far`, so its outer orbits keep their
+  lines.
+- **One height for everything.** Every picker goes through the lab's
+  `projector()`, so a click selects what is drawn where it is drawn. Four
+  functions give every height and pick:
+  - `bodyY3(b)` gives where a body's centre is drawn, and `projectB3(b)`
+    projects it;
+  - `wellLift(x, y)` lifts any point: trails, orbits, drop lines and the
+    throw preview;
+  - `aimY3(m)` gives the camera's target height, never below the top of
+    the heaviest ball;
+  - `pickY3` marches the pointer's ray down to the surface, then bisects.
+- **The sheet.** `scenes/gravity.js` draws a plane mesh in the grid's place
+  (320 to 128 segments by tier). Its vertex shader bends the mesh with the
+  same formula, from the same sources, and its fragment shader draws:
+  - the banner's square grid, amber in the throat and cyan on the walls;
+  - a smoked sheet under it;
+  - a fade from `near` to `far`, both eased as the system grows.
+- **Off duty.** The well is not drawn in the flat view, whose potential
+  field shows the same well as contour bands. It is also off in Our Solar
+  System, whose real-sized Sun would be a needle far deeper than the sheet
+  can show. `enabled()` says so on the switch.
+- **The orbits do not change.** The simulation stays exact Newtonian
+  gravity in three dimensions. The sheet is drawn from the state and never
+  written back.
+
 ## Guided experiments
 
 `js/labs/experiments.js` holds the curriculum, keyed by lab id:
@@ -1465,6 +1532,11 @@ up, the checks, the house style and the header rules in full.
   Browser-delivered files keep at most three changelog entries in 40
   lines; the full history is in [CHANGELOG.md](CHANGELOG.md).
 - Dates are written MM/DD/YYYY.
+- **In Gravity's 3D view, every height goes through the well.** Anything
+  drawn, projected or picked at a body or a point on the plane takes its
+  height from `bodyY3()`, `wellLift()` or `projectB3()`, never from `b.z`
+  or the plane alone. With the well off they return the plain heights, so
+  the code needs no branch of its own.
 - **Selection is one rule.** `css/tokens.css` makes the whole document
   unselectable, so no drag or double-click paints a highlight. The rule names
   `:modal` beside the root, because the browser's own sheet makes a modal

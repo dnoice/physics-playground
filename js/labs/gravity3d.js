@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Gravity 3D View (digiSpace Edition - v2.19)
+    - Title: Gravity 3D View (digiSpace Edition - v2.21)
     - File Name: gravity3d.js
     - Relative Path: js/labs/gravity3d.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene: with Well on, every point and
+      body is projected through well.js's lift, the pointer lands on the
+      sheet, and the camera aims at the surface from the banner's pitch.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for easier selection: the 3D twins of picking, erasing,
       the throw, the follow ring and the hover tag give way to gravity.js's
@@ -21,12 +25,6 @@
       Dennis's call for recordings shot like a film: aim3() and home3() give
       the director an orbit target for a simulation point and the framing
       frame3() goes to.
-    - 2.13.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The 3D
-      throw and its preview take the lab's throwVel: a drag's screen length
-      against the circular speed about what holds its start, so a throw from
-      the 3D camera no longer leaves at several times escape speed; the
-      reading beside the arrow is throwText's. A throw begun on a body
-      launches from its surface (throwFrom).
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -50,6 +48,9 @@
       its planet's.
     - Gravity is really three-dimensional, so unlike the plane labs it keeps
       its own camera.
+    - The gravity well (well.js): bodies, points and the pointer all go
+      through one lift onto the potential surface, and the camera aims at
+      it from the banner's pitch.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -63,6 +64,7 @@ import { FOV3, m4look, m4mul, m4persp } from '../core/math3d.js';
 import { TAU, clamp, reduceMotion, wrapAngle } from '../core/util.js';
 import { view } from '../core/view.js';
 import { in3D } from '../shell/mode.js';
+import { WELL_PITCH } from './well.js';
 
 /* ================================================================== */
 /*  Gravity · 3D mode: camera, picking, tools and overlays             */
@@ -72,7 +74,8 @@ import { in3D } from '../shell/mode.js';
    target that follows the centre of mass (or a tracked body) exactly as
    the flat view does, and its units are simulation pixels. Simulation
    (x, y, z) is drawn at three.js (X, Z, Y), so z is height. The orbital
-   plane is the horizontal plane through the centre of mass. */
+   plane is the horizontal plane through the centre of mass; with Well on,
+   everything drawn is lifted onto the potential surface (well.js). */
 const PITCH3 = 0.62;
 
 export const gravity3d = {
@@ -86,13 +89,17 @@ export const gravity3d = {
   /* Distance at which the whole system fits the stage; the Solar System frames the planets out to Saturn, as the
      flat view does, and zooms out to the Kuiper belt from there. */
   dist0() {
+    // The well frames its sheet as the banner does: across the stage's width, and three quarters of its foreshortened
+    // depth from the banner's pitch, whichever is further.
+    const W = this.well3;
+    if (W && W.far && this.wellShown()) { const t = Math.tan(FOV3 / 2); return Math.max(0.9 * W.far / (t * view.w / Math.max(1, view.h)), 0.75 * W.far * Math.sin(WELL_PITCH) / t); }
     const c = this.com3(), cap = this.sky ? 1500 : 4000; let R = 120;
     for (const b of this.bodies) { const d = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z) + b.r; if (d < cap && d > R) R = d; }
     const a = Math.min(1, view.w / Math.max(1, view.h));
     return R * 1.15 / Math.tan(FOV3 / 2) / a;
   },
   c3() {
-    if (!this.cam3) { const D = this.dist0(); this.cam3 = { yaw: 0.5, pitch: PITCH3, dist: D, tx: 0, ty: 0, tz: 0, yawT: 0.5, pitchT: PITCH3, distT: D, txT: 0, tyT: 0, tzT: 0 }; }
+    if (!this.cam3) { const D = this.dist0(), P = this.pitch3(); this.cam3 = { yaw: 0.5, pitch: P, dist: D, tx: 0, ty: 0, tz: 0, yawT: 0.5, pitchT: P, distT: D, txT: 0, tyT: 0, tzT: 0 }; }
     return this.cam3;
   },
   camMatrices(w, h) {
@@ -103,16 +110,22 @@ export const gravity3d = {
     return { mvp: m4mul(P, V.m), eye: e, r: V.r, u: V.u, f: V.f, w, h, fovDeg: FOV3 * 180 / Math.PI, near, far };
   },
   basis3() { return this.view3 || (this.view3 = this.camMatrices(view.w, view.h)); },
-  /* Simulation point to stage pixels, written into o with its depth w; false behind the camera. Allocates nothing, for
-     loops over many points (picking a trail). */
-  projectTo3(x, y, z, o) {
-    const V = this.basis3(), m = V.mvp, X = x, Y = z, Z = y;
+  /* The framing's pitch: the banner's, looking further down, while the well is drawn. */
+  pitch3() { return this.wellShown() ? WELL_PITCH : PITCH3; },
+  /* Scene point (x, height, y) to stage pixels, written into o with its depth w; false behind the camera. */
+  projectAt3(X, Y, Z, o) {
+    const V = this.basis3(), m = V.mvp;
     const cx = m[0] * X + m[4] * Y + m[8] * Z + m[12], cy = m[1] * X + m[5] * Y + m[9] * Z + m[13], cw = m[3] * X + m[7] * Y + m[11] * Z + m[15];
     if (!(cw > 1e-6)) return false;
     o.x = (cx / cw + 1) * 0.5 * V.w; o.y = (1 - cy / cw) * 0.5 * V.h; o.w = cw; return true;
   },
+  /* Simulation point to stage pixels, lifted onto the well when it is drawn; false behind the camera. Allocates
+     nothing, for loops over many points (picking a trail). */
+  projectTo3(x, y, z, o) { return this.projectAt3(x, z + this.wellLift(x, y), y, o); },
   /* Simulation point to stage pixels, or null behind the camera. */
   project3(x, y, z) { const o = { x: 0, y: 0, w: 0 }; return this.projectTo3(x, y, z, o) ? o : null; },
+  /* A body's centre on the stage, seated on the well when it is drawn; null behind the camera. */
+  projectB3(b) { const o = { x: 0, y: 0, w: 0 }; return this.projectAt3(b.x, this.bodyY3(b), b.y, o) ? o : null; },
   /* World length to stage pixels at a projected point. */
   scale3(s) { return this.basis3().h / (2 * Math.tan(FOV3 / 2) * s.w); },
   /* A body's radius on the stage, with the same floor the scene draws it at: a real world's own, else the stars' and
@@ -120,16 +133,18 @@ export const gravity3d = {
   radius3(b, s) { return Math.max(b.px || (b.m >= this.STAR_MASS ? 4 : 2.6), b.r * this.scale3(s)); },
   /* Whether a moon is drawn apart from its planet on the stage (the flat view's apart() in 3D); a body without a
      host, or behind the camera, always is. */
-  apart3(b, s = this.project3(b.x, b.y, b.z)) {
+  apart3(b, s = this.projectB3(b)) {
     if (!b.host || !s) return true;
-    const h = this.project3(b.host.x, b.host.y, b.host.z);
+    const h = this.projectB3(b.host);
     return !h || Math.hypot(s.x - h.x, s.y - h.y) >= this.radius3(b.host, h) + this.radius3(b, s);
   },
-  /* Stage pixel to the point on the orbital plane. */
+  /* Stage pixel to the point on the orbital plane, or, with the well drawn, the point on the plane under where the
+     pointer's ray meets the surface. */
   pick3(s) {
     const V = this.basis3(), c = this.c3(), t = Math.tan(FOV3 / 2), a = V.w / Math.max(1, V.h), z0 = this.com3().z;
     const nx = (2 * s.x / V.w - 1) * t * a, ny = (1 - 2 * s.y / V.h) * t;
     const d = [V.f[0] + V.r[0] * nx + V.u[0] * ny, V.f[1] + V.r[1] * nx + V.u[1] * ny, V.f[2] + V.r[2] * nx + V.u[2] * ny];
+    if (this.well3 && this.wellShown()) { const w = this.pickY3(V.eye, d, c.dist * 8 + 2000); return w && { x: w.x, y: w.y, z: z0 }; }
     if (Math.abs(d[1]) < 1e-5) return null;
     const k = (z0 - V.eye[1]) / d[1]; if (k <= 0 || k > c.dist * 8 + 2000) return null;
     return { x: V.eye[0] + d[0] * k, y: V.eye[2] + d[2] * k, z: z0 };
@@ -157,7 +172,7 @@ export const gravity3d = {
   zoomPct3() { return this.dist0() / this.c3().dist * 100; },
   frame3(instant) {
     const c = this.c3(), m = this.com3();
-    Object.assign(c, { yawT: c.yaw, pitchT: PITCH3, distT: this.dist0(), txT: m.x, tyT: m.z, tzT: m.y });
+    Object.assign(c, { yawT: c.yaw, pitchT: this.pitch3(), distT: this.dist0(), txT: m.x, tyT: this.aimY3(m), tzT: m.y });
     if (instant) Object.assign(c, { pitch: c.pitchT, dist: c.distT, tx: c.txT, ty: c.tyT, tz: c.tzT });
   },
   snap3(id) {
@@ -168,12 +183,12 @@ export const gravity3d = {
   },
   /* For the director's camera: a simulation point as an orbit target (simulation z is the scene's height, and one
      simulation pixel is one scene unit), and the home framing that frame3() goes to, at the current heading. */
-  aim3(x, y, z = 0) { return { x, y: z, z: y, k: 1 }; },
-  home3() { const m = this.com3(); return { yaw: this.c3().yaw, pitch: PITCH3, dist: this.dist0(), tx: m.x, ty: m.z, tz: m.y }; },
+  aim3(x, y, z = 0) { return { x, y: z + this.wellLift(x, y), z: y, k: 1 }; },
+  home3() { const m = this.com3(); return { yaw: this.c3().yaw, pitch: this.pitch3(), dist: this.dist0(), tx: m.x, ty: this.aimY3(m), tz: m.y }; },
   tick3(real) {
     const c = this.c3(), k = reduceMotion ? 1 : 1 - Math.exp(-real * 10), tb = this.selected();
     if (this.track != null && !tb) this.track = null;
-    if (this.camLocked()) { const m = tb || this.com3(); c.txT = m.x; c.tyT = m.z; c.tzT = m.y; }
+    if (this.camLocked()) { const m = tb || this.com3(); c.txT = m.x; c.tyT = tb ? this.bodyY3(tb) : this.aimY3(m); c.tzT = m.y; }
     // Tracking eases in, then sits exactly on the body, so a fast planet holds still under a close camera.
     const kt = tb ? (this.trackEase = Math.min(1, this.trackEase + real * 2.5)) : k;
     c.yaw += wrapAngle(c.yawT - c.yaw) * k; c.pitch += (c.pitchT - c.pitch) * k;
@@ -189,7 +204,7 @@ export const gravity3d = {
       const names = [];
       for (const b of this.bodies) {
         if (!b.label) continue;
-        const s = this.project3(b.x, b.y, b.z); if (!s || s.x < -40 || s.y < -20 || s.x > w + 40 || s.y > h + 20) continue;
+        const s = this.projectB3(b); if (!s || s.x < -40 || s.y < -20 || s.x > w + 40 || s.y > h + 20) continue;
         if (this.apart3(b, s)) names.push([b, s.x, s.y, this.radius3(b, s)]);
       }
       this.drawNames(g, names);
