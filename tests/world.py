@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.20)
+    - Title: 3D Mode Test (digiSpace Edition - v2.21)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.20.0
+    - Version: 2.21.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,15 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene: the scene menu holds nine
+      scenes; the Gravity well draws its sheet from six sources, seats its
+      star 2.833 radii down touching its throat on the r0 ring, lets a
+      massless comet ride the sheet, picks a point on the sheet back where
+      it was and a planet where it is drawn; Our Solar System keeps Well off
+      duty. The Star system click pauses the run and waits for the camera
+      to rest: the giant, drawn at 2.6 px, moved a few pixels between aim
+      and click and the click took its moon in about one run in three.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — For the
       rebuilt Graphics section: the quality row reads Auto then Lite to Ultra
       with the machine's suggestion marked and named, and the tier panel names
@@ -80,6 +89,10 @@
       grip steps through its sizes.
     - The scene dropdown, tools in the gizmo, and the Details card with a
       period that matches Kepler's third law and a drawn portrait.
+    - The gravity well: its sheet in the grid's place, the star seated in
+      its throat by the banner's numbers, a light body riding the surface,
+      picks on the sheet and on a seated planet, and the switch off duty in
+      Our Solar System.
     - The pendulum can be seen from behind.
     - Rewind and video capture work on the 3D stage.
     - All five tiers apply; Auto lands on Lite under software rendering and
@@ -288,8 +301,8 @@ with sync_playwright() as p:
     pg = page(ctx, lab="gravity")
     settle(pg, IS3D, 30000); pg.wait_for_timeout(1500)
     pg.click("#scene-btn")
-    # Gravity's eight scenes, Our Solar System among them.
-    ok("scene_menu_opens", pg.locator("#scene-menu [role=radio]").count() == 8 and not pg.evaluate("document.getElementById('scene-menu').hidden"))
+    # Gravity's nine scenes, Our Solar System and the Gravity well among them.
+    ok("scene_menu_opens", pg.locator("#scene-menu [role=radio]").count() == 9 and not pg.evaluate("document.getElementById('scene-menu').hidden"))
     pg.keyboard.press("Escape")
     ok("escape_closes_scene_menu", pg.evaluate("document.getElementById('scene-menu').hidden") and pg.evaluate("document.activeElement.id") == "scene-btn")
     pg.click("#scene-btn"); pg.click("#preset-gravity-kepler"); pg.wait_for_timeout(300)
@@ -299,7 +312,16 @@ with sync_playwright() as p:
     pg.click("#dock-gravity-throw")
     pg.click("#scene-btn"); pg.click("#preset-gravity-solar"); pg.wait_for_timeout(1000)
     ok("nothing_selected_at_first", pg.evaluate("document.getElementById('details').hidden"))
-    spot = pg.evaluate(f"""(() => {{ const L = {P}.active, B = L.bodies.filter(b => b.m < L.STAR_MASS).sort((a, c) => c.m - a.m)[0], q = L.project3(B.x, B.y, B.z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return {{ x: r.left + q.x, y: r.top + q.y, id: B.id }}; }})()""")
+    # The giant is drawn at the 2.6 px floor and moves a few pixels a frame on software GL, so a click aimed at where
+    # it was can land nearer its moon: the run is paused and the camera left to come to rest first. A click on a
+    # moving body is labs3's to check.
+    pg.evaluate(f"{P}.pause()")
+    AIM = f"""(() => {{ const L = {P}.active, B = L.bodies.filter(b => b.m < L.STAR_MASS).sort((a, c) => c.m - a.m)[0], q = L.project3(B.x, B.y, B.z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return {{ x: r.left + q.x, y: r.top + q.y, id: B.id }}; }})()"""
+    spot = pg.evaluate(AIM)
+    for _ in range(20):
+        pg.wait_for_timeout(150); s2 = pg.evaluate(AIM)
+        if abs(s2["x"] - spot["x"]) < 0.25 and abs(s2["y"] - spot["y"]) < 0.25: break
+        spot = s2
     pg.mouse.click(spot["x"], spot["y"]); pg.wait_for_timeout(900)
     ok("click_shows_the_body", not pg.evaluate("document.getElementById('details').hidden") and pg.evaluate(f"{P}.active.track") == spot["id"] and pg.evaluate("document.getElementById('tile-deck').dataset.pane") == "inspect", pg.inner_text("#details-title"))
     ok("details_name_their_reference", "Distance from the star" in pg.inner_text("#details-rows") and "Speed relative to the star" in pg.inner_text("#details-rows"))
@@ -351,6 +373,35 @@ with sync_playwright() as p:
     pg.click("#ctl-gravity-marks"); pg.wait_for_timeout(700); off = pg.evaluate(MARKS)
     pg.click("#ctl-gravity-marks"); pg.wait_for_timeout(700); back = pg.evaluate(MARKS)
     ok("tilt_marks_switch_hides_marks", enabled and on > 0 and off == 0 and back > 0, (enabled, on, off, back))
+    # The gravity well: its scene turns Well on, and the sheet takes the plane grid's place, drawn from the lab's sources.
+    pg.click("#scene-btn"); pg.click("#preset-gravity-well"); pg.evaluate(f"{P}.pause()"); pg.wait_for_timeout(1500)
+    SHEET = f"""(() => {{ const ch = {P}.mode.world.engine.sceneOf('gravity').scene.children, w = ch.find(o => o.material && o.material.uniforms && o.material.uniforms.uSrc), W = {P}.active.well3;
+      return {{ sheet: !!(w && w.visible), n: w ? w.material.uniforms.uN.value : -1, src: W ? W.n : -1, on: {P}.active.p.well, enabled: !document.getElementById('ctl-gravity-well').disabled }}; }})()"""
+    s = pg.evaluate(SHEET)
+    ok("well_scene_draws_the_sheet", s["on"] and s["enabled"] and s["sheet"] and s["n"] == s["src"] == 6, s)
+    # The banner's depth and seat: a star of 1000 at G = 1x sinks three of its radii at its surface, its ball sits
+    # 2.833 radii down, and its underside touches the throat on the ring r0 = 0.943 R, where the sheet meets it.
+    w = pg.evaluate(f"""(() => {{ const L = {P}.active, W = L.well3, s = W.top, R = s.r, A = W.src[2], r0 = R * Math.sqrt(1 - R ** 4 / (A * A)), y = L.bodyY3(s);
+      return {{ ratio: A / (R * R), seat: (y - W.z0) / R, gap: (y - Math.sqrt(R * R - r0 * r0)) - (W.z0 + L.wellAt(s.x + r0, s.y)) }}; }})()""")
+    ok("well_star_seated_in_its_throat", abs(w["ratio"] - 3) < 1e-6 and abs(w["seat"] + 2.833) < 0.05 and abs(w["gap"]) < 0.5, w)
+    # A massless body is no source: it rides the surface, its centre a radius or a little more above the sheet.
+    c = pg.evaluate(f"""(() => {{ const L = {P}.active, c = L.bodies.find(b => b.kind === 'comet'); if (!c) return null; const top = L.bodyY3(c) - (c.z + L.wellAt(c.x, c.y));
+      return {{ src: L.well3.idx.has(c), over: top / c.r }}; }})()""")
+    ok("well_light_body_rides_the_sheet", c is not None and not c["src"] and 1 - 1e-9 <= c["over"] < 3, c)
+    # A point on the sheet between the star and the camera projects to the stage and is picked back where it was.
+    rt = pg.evaluate(f"""(() => {{ const L = {P}.active, s = L.well3.top, e = L.basis3().eye, dx = e[0] - s.x, dy = e[2] - s.y, k = 70 / Math.hypot(dx, dy), x = s.x + dx * k, y = s.y + dy * k;
+      const q = L.project3(x, y, L.well3.z0), p = q && L.pick3(q); return p ? Math.hypot(p.x - x, p.y - y) : null; }})()""")
+    ok("well_pick_round_trip", rt is not None and rt < 0.5, rt)
+    # A planet is picked where it is drawn on the sheet, not where it would stand on the flat plane.
+    # The innermost world sits deepest, tens of pixels below where the flat plane would put it.
+    pk = pg.evaluate(f"""(() => {{ const L = {P}.active, t = L.well3.top, d = q => Math.hypot(q.x - t.x, q.y - t.y), b = L.bodies.filter(q => q.m > 0 && q !== t).sort((a, c) => d(a) - d(c))[0], s = L.projectB3(b), f = {{ x: 0, y: 0, w: 0 }};
+      L.projectAt3(b.x, b.z, b.y, f); return {{ id: b.id, at: L.pick(s), lift: Math.hypot(s.x - f.x, s.y - f.y) }}; }})()""")
+    ok("well_planet_picked_where_drawn", pk["at"] == pk["id"] and pk["lift"] > 20, pk)
+    # Our Solar System's Sun is drawn at its real size, a needle too deep for the sheet: the switch is off duty there.
+    pg.evaluate(f"{P}.preset('sol')"); pg.evaluate(f"{P}.setParam('well', true)"); pg.wait_for_timeout(800)
+    s = pg.evaluate(SHEET)
+    ok("well_off_duty_in_the_solar_system", not s["enabled"] and not s["sheet"] and s["src"] == -1 and "real size" in pg.inner_text("#ctl-gravity-well"), s)
+    pg.evaluate(f"{P}.setParam('well', false)")
     ctx.close()
 
     # Every apparatus can be walked around, front and back.

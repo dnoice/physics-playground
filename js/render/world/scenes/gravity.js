@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Gravity Scene (digiSpace Edition - v2.19)
+    - Title: Gravity Scene (digiSpace Edition - v2.21)
     - File Name: gravity.js
     - Relative Path: js/render/world/scenes/gravity.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene, after his banner: with Well on,
+      the plane's grid gives way to the potential drawn as a sheet, amber in
+      the throat and cyan on the walls; bodies sit on it, and their trails,
+      orbits, drop lines and lights follow it.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for the tilted-orbit indicators under Display: the drop
       lines and foot rings follow the Tilt marks switch.
@@ -22,10 +27,6 @@
       snowball, an eyeball world's ice and dry noon, giants from ammonia bands
       to white water clouds, clear blue skies and a dark envelope, and a glow
       past the Draper point. A locked world keeps one face to what holds it.
-    - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — A world
-      seen against its star shows a thin ring of forward-scattered light round
-      its night side, as Earth's does seen from the Moon in an eclipse, so it
-      reads as a sphere, not a hole; night sides are a touch less black.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -56,7 +57,14 @@
       planet's disc, its orbit with it.
     - Trails, drop lines, velocity arrows and orbits as ribbons, thinned by
       tier.
-    - A faint polar grid on the orbital plane, drawn analytically.
+    - A faint polar grid on the orbital plane, drawn analytically, or with
+      Well on, the gravity well in its place: a sheet bent in its vertex
+      shader by the potential of the lab's heaviest bodies (the formula of
+      js/labs/well.js), a square grid amber in the throat and cyan on the
+      walls that fades toward the system's edge, finer on higher tiers.
+    - Bodies, trails, orbits, drop lines, eclipses and lights take their
+      heights from the lab's bodyY3() and wellLift(), so what is drawn is
+      what is picked.
     - Merges flash and pulse the bloom; the flash is watched from the lab's
       merge count, never written back.
 
@@ -605,6 +613,54 @@ const GRID_FS = `
     ${OUTPUT}
   }`;
 
+/* ---------- the gravity well ---------- */
+/* The potential of the lab's heaviest bodies as height (js/labs/well.js holds the same formula for everything the lab
+   lifts onto it): -A/r outside each ball and the shell theorem's bowl inside. The square mesh is centred on the
+   sources and spans uExt; its lines are drawn analytically at constant x and y, so they lie on the sheet exactly and
+   stay put in space while the mesh follows the system. */
+const wellVS = n => `
+  uniform vec4 uSrc[${n}]; uniform int uN; uniform vec3 uC; uniform float uExt;
+  varying vec3 vW; varying vec3 vN; varying float vD, vRc;
+  void main() {
+    vec2 p = uC.xz + position.xz * uExt, g = vec2(0.0);
+    float h = 0.0;
+    for (int i = 0; i < ${n}; i++) {
+      if (i >= uN) break;
+      vec4 s = uSrc[i]; vec2 d = p - s.xy; float r = length(d), A = s.z, R = s.w, q = max(r, R);
+      h += r >= R ? -A / r : -A * (3.0 * R * R - r * r) / (2.0 * R * R * R);
+      g += A / (q * q * q) * d;
+    }
+    vec4 w = vec4(p.x, uC.y + h, p.y, 1.0);
+    vW = w.xyz; vN = normalize(vec3(-g.x, 1.0, -g.y)); vD = -h; vRc = length(position.xz) * uExt;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+/* The banner's look: lines by distance from the axis, amber in the throat through cyan on the walls, hotter near the
+   mass and faded out from 3.5 to 11.5 radii (later in a wider system: the lab's near and far), over a smoked-glass
+   sheet that fades out past 0.7 of the way. With several masses the distance is
+   read from the depth, rho = A / (R depth) for the heaviest, which is the distance in its radii where it alone would
+   sink the sheet this far. Premultiplied: the sheet darkens what lies behind it and the lines add their light. */
+const WELL_FS = `
+  uniform vec3 uRamp[5], uSheet; uniform float uS, uFade, uAt, uRt, uNear, uFar, uGain;
+  varying vec3 vW; varying vec3 vN; varying float vD, vRc;
+  float lineAt(float v, float s, float w) { float d = abs(fract(v / s - 0.5) - 0.5) * s; return (1.0 - smoothstep(0.15, 0.95, d / w)) * (1.0 - smoothstep(0.08, 0.28, w / s)); }
+  vec3 ramp(float u) {
+    if (u < 0.12) return mix(uRamp[0], uRamp[1], u / 0.12);
+    if (u < 0.3) return mix(uRamp[1], uRamp[2], (u - 0.12) / 0.18);
+    if (u < 0.55) return mix(uRamp[2], uRamp[3], (u - 0.3) / 0.25);
+    return mix(uRamp[3], uRamp[4], (u - 0.55) / 0.45);
+  }
+  void main() {
+    float rho = uAt / max(vD * uRt, 1e-6);
+    float glow = mix(2.4, 1.0, clamp((rho - 0.8) / 2.2, 0.0, 1.0)), fade = 1.0 - smoothstep(uNear, uFar, vRc);
+    float wx = max(fwidth(vW.x), 1e-4), wz = max(fwidth(vW.z), 1e-4), s = uS * 0.25;
+    float lines = max(max(lineAt(vW.x, 2.0 * s, wx), lineAt(vW.z, 2.0 * s, wz)), max(lineAt(vW.x, s, wx), lineAt(vW.z, s, wz)) * (1.0 - uFade));
+    vec3 V = normalize(cameraPosition - vW);
+    float fres = pow(1.0 - abs(dot(V, normalize(vN))), 4.0), a = 0.62 * (1.0 - smoothstep(uFar * 0.7, uFar * 1.04, vRc));
+    vec3 col = ramp(clamp((rho - 0.6) / 3.0, 0.0, 1.0)) * glow * 1.15 * uGain * lines * fade + uSheet * (0.7 + 2.2 * fres) * a;
+    gl_FragColor = vec4(col, a);
+    ${OUTPUT}
+  }`;
+
 /* ---------- body identity ---------- */
 const hash01 = n => { let x = Math.imul(n + 1, 2654435761) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 /* The sequence of a star by mass: ember, amber, gold, then white and blue-white at the top. */
@@ -764,9 +820,25 @@ export function createScene(E, lab) {
   });
   const grid = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), gridMat);
   grid.frustumCulled = false; grid.renderOrder = 1;
+  /* The gravity well, in place of the plane's grid while the lab's Well is on; its mesh is finer on higher tiers. */
+  const NSRC = lab.WELL_SRC, ramp = ['#ffe3a3', '#f2b24c', '#e5a14a', '#40c9e8', '#2aa6d6'].map(h => new THREE.Color(h));
+  const wellU = {
+    uSrc: { value: Array.from({ length: NSRC }, () => new THREE.Vector4()) }, uN: { value: 0 }, uC: { value: new THREE.Vector3() }, uExt: { value: 1 },
+    uRamp: { value: ramp }, uSheet: { value: new THREE.Color('#0b1a26') }, uS: { value: 100 }, uFade: { value: 0 }, uAt: { value: 1 }, uRt: { value: 1 }, uNear: { value: 1 }, uFar: { value: 1 }, uGain: { value: 0.55 },
+  };
+  const wellMat = new THREE.ShaderMaterial({
+    uniforms: wellU, vertexShader: wellVS(NSRC), fragmentShader: WELL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  const wellSegs = t => (t.detail >= 0.85 ? 320 : t.detail >= 0.65 ? 256 : t.detail >= 0.5 ? 192 : 128);
+  let wellBuilt = wellSegs(E.tier), wellFar = 0, wellNear = 0;
+  const wellMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, wellBuilt, wellBuilt).rotateX(-Math.PI / 2), wellMat);
+  wellMesh.frustumCulled = false; wellMesh.renderOrder = 1; wellMesh.visible = false;
   const trails = createRibbons(TRAIL_POINTS, { width: 1.05 }), marks = createRibbons(MARK_POINTS, { width: 1.2 }), orbits = createRibbons(ORBIT_POINTS, { width: 0.8 });
   trails.mesh.renderOrder = 4; marks.mesh.renderOrder = 5; orbits.mesh.renderOrder = 3;
-  scene.add(grid, trails.mesh, marks.mesh, orbits.mesh);
+  scene.add(grid, wellMesh, trails.mesh, marks.mesh, orbits.mesh);
+  /* Where each body's centre is drawn this frame: seated on the well, or at its own height without it. */
+  const Y3 = new Map(), yOf = b => { const y = Y3.get(b); return y === undefined ? b.z : y; };
   // Moons drawn this frame inside their planet's disc: their orbits wait with them.
   const hidden = new Set();
 
@@ -795,7 +867,7 @@ export function createScene(E, lab) {
   const spawnFlash = (b, gain) => {
     let f = flashes[0];
     for (const q of flashes) if (q.age > f.age) f = q;
-    Object.assign(f, { id: b.id, age: 0, gain, x: b.x, y: b.z, z: b.y, r: b.r });
+    Object.assign(f, { id: b.id, age: 0, gain, x: b.x, y: yOf(b), z: b.y, r: b.r });
     pulse = Math.max(pulse, Math.min(0.3, 0.1 * gain));
   };
   function watchMerges(B, dt) {
@@ -824,22 +896,22 @@ export function createScene(E, lab) {
   let gridR = 0, starPx = 0;
   const heroes = new Array(HERO_CAP).fill(null);
 
-  /* A drop line and a small foot ring on the plane, sized in stage pixels. */
-  function dropMark(b, plane, depth, px, c, stageH) {
-    const X = b.x, Y = b.z, Z = b.y, h = Y - plane;
+  /* A drop line and a small foot ring on the plane (or on the well under the body), sized in stage pixels; h is the
+     body's own height over the orbital plane. */
+  function dropMark(X, Y, Z, plane, h, depth, px, c, stageH) {
     // A mark shows where a body stands over the plane by the ring at its foot; one taller than most of the stage
     // (Jupiter's, a few pixels off the ecliptic, seen from beside its moons) has its foot out of sight and only
     // crosses the picture.
     if (Math.abs(h) < 0.6 || Math.abs(h) * px / depth > stageH * 0.75) return;
     const r = c[0] * 0.5 + 0.24, g = c[1] * 0.5 + 0.28, bl = c[2] * 0.5 + 0.34;
-    marks.point(X, Y, Z, r, g, bl, 0.46, 0.55); marks.point(X, plane + h * 0.5, Z, r, g, bl, 0.3, 0.55); marks.point(X, plane, Z, r, g, bl, 0.2, 0.55); marks.strip();
+    marks.point(X, Y, Z, r, g, bl, 0.46, 0.55); marks.point(X, (plane + Y) * 0.5, Z, r, g, bl, 0.3, 0.55); marks.point(X, plane, Z, r, g, bl, 0.2, 0.55); marks.strip();
     const rad = 3.2 * depth / px;
     for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU; marks.point(X + rad * Math.cos(a), plane, Z + rad * Math.sin(a), r, g, bl, 0.4, 0.5); }
     marks.strip();
   }
   /* A velocity arrow: one strip whose width flares at the neck and closes at the tip. */
-  function arrow(b, depth, px) {
-    const k = 0.3, X = b.x, Y = b.z, Z = b.y, tx = X + b.vx * k, ty = Y + b.vz * k, tz = Z + b.vy * k, len = Math.hypot(tx - X, ty - Y, tz - Z);
+  function arrow(b, Y, depth, px) {
+    const k = 0.3, X = b.x, Z = b.y, tx = X + b.vx * k, ty = Y + b.vz * k, tz = Z + b.vy * k, len = Math.hypot(tx - X, ty - Y, tz - Z);
     if (len * px / depth < 3) return;
     const hd = Math.min(0.42, 9 * depth / px / len), nx = tx + (X - tx) * hd, ny = ty + (Y - ty) * hd, nz = tz + (Z - tz) * hd;
     const r = 0.22, g = 0.72, bl = 0.82;
@@ -850,15 +922,17 @@ export function createScene(E, lab) {
   function syncBodies(B, view) {
     const cam = view.camera, ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, px = view.px, e = cam.matrixWorld.elements;
     FW.set(-e[8], -e[9], -e[10]); RT.set(e[0], e[1], e[2]); UP.set(e[4], e[5], e[6]);
-    const fx = FW.x, fy = FW.y, fz = FW.z, vectors = lab.p.vectors, plane = grid.position.y;
+    const fx = FW.x, fy = FW.y, fz = FW.z, vectors = lab.p.vectors, plane = grid.position.y, W = lab.well3;
     farPlanets.n = nearPlanets.n = rings.n = stars.n = corona.n = 0;
+    Y3.clear();
+    for (const b of B) Y3.set(b, lab.bodyY3(b));
     lit[0].b = lit[1].b = lit[2].b = null; starPx = 0;
     marks.setResolution(view.w, view.h); marks.begin();
     // A body is drawn at its own radius, never smaller than its floor in pixels (a real world's own floor, else the
     // stars' and planets'); a moon still inside its planet's drawn disc waits until the camera draws them apart.
     hidden.clear();
     for (const b of B) {
-      const X = b.x, Y = b.z, Z = b.y, front = (X - ex) * fx + (Y - ey) * fy + (Z - ez) * fz, depth = Math.max(1e-6, front), star = b.kind === 'star';
+      const X = b.x, Y = yOf(b), Z = b.y, front = (X - ex) * fx + (Y - ey) * fy + (Z - ez) * fz, depth = Math.max(1e-6, front), star = b.kind === 'star';
       const s = Math.max(b.r, (b.px || (star ? MIN_STAR_PX : MIN_BODY_PX)) * depth / px), rPx = front > 0 ? s * px / depth : 0, f = faceOf(b.id);
       if (b.host && !lab.apart3(b)) { hidden.add(b); continue; }
       if (star) {
@@ -887,9 +961,9 @@ export function createScene(E, lab) {
         // bodies with mass or a name drop one, and never a moon. In the Solar System the orbits, when drawn, show
         // each tilt better than marks would: a steep orbit's mark is a long stick across the view. The Tilt marks switch
         // under Display turns them all off.
-        if (lab.p.marks && (b.m > 0 || b.label) && !b.host && !(lab.sky && lab.p.orbits)) dropMark(b, plane, depth, px, c, view.h);
+        if (lab.p.marks && (b.m > 0 || b.label) && !b.host && !(lab.sky && lab.p.orbits)) dropMark(X, Y, Z, W ? W.z0 + lab.wellAt(X, Z) : plane, b.z - plane, depth, px, c, view.h);
       }
-      if (vectors) arrow(b, depth, px);
+      if (vectors) arrow(b, Y, depth, px);
     }
     marks.end();
     atmo.count = nearPlanets.n; atmo.visible = nearPlanets.n > 0;
@@ -901,16 +975,16 @@ export function createScene(E, lab) {
       const o = i * 4, h = heroes[i];
       let best = null;
       if (sun) {
-        const sx = sun.x - h.x, sy = sun.z - h.z, sz = sun.y - h.y, dist = Math.hypot(sx, sy, sz) || 1, lx = sx / dist, ly = sy / dist, lz = sz / dist;
+        const hy = yOf(h), sx = sun.x - h.x, sy = yOf(sun) - hy, sz = sun.y - h.y, dist = Math.hypot(sx, sy, sz) || 1, lx = sx / dist, ly = sy / dist, lz = sz / dist;
         for (const q of B) {
           if (q === h || q === sun || q.kind === 'star' || (best && q.r <= best.r)) continue;
-          const ox = q.x - h.x, oy = q.z - h.z, oz = q.y - h.y, t = ox * lx + oy * ly + oz * lz;
+          const ox = q.x - h.x, oy = yOf(q) - hy, oz = q.y - h.y, t = ox * lx + oy * ly + oz * lz;
           if (t <= 0 || t >= dist) continue;
           const rx = ox - lx * t, ry = oy - ly * t, rz = oz - lz * t, reach = q.r + h.r + sun.r * t / dist;
           if (rx * rx + ry * ry + rz * rz < reach * reach) best = q;
         }
       }
-      D[o] = best ? best.x : 0; D[o + 1] = best ? best.z : 0; D[o + 2] = best ? best.y : 0; D[o + 3] = best ? best.r : 0;
+      D[o] = best ? best.x : 0; D[o + 1] = best ? yOf(best) : 0; D[o + 2] = best ? best.y : 0; D[o + 3] = best ? best.r : 0;
     }
   }
 
@@ -930,7 +1004,7 @@ export function createScene(E, lab) {
     L.uLN.value = n;
     const share = 1 / Math.sqrt(n);
     for (let k = 0; k < n; k++) {
-      const b = lit[k].b, c = lit[k].c, X = b.x, Y = b.z, Z = b.y;
+      const b = lit[k].b, c = lit[k].c, X = b.x, Y = yOf(b), Z = b.y;
       L.uL.value[k].set(X, Y, Z, 2.3 * Math.min(1.35, Math.max(0.8, Math.pow(b.m / 1000, 0.25))) * share);
       L.uLC.value[k].set(0.62 + 0.38 * c[0], 0.62 + 0.38 * c[1], 0.62 + 0.38 * c[2], b.r);
       // Lens glare: gone behind the camera, and hidden in step with how much of the disc a body covers.
@@ -940,7 +1014,7 @@ export function createScene(E, lab) {
       let vis = 1;
       for (const q of B) {
         if (q === b) continue;
-        const ex = q.x - cam.position.x, ey = q.z - cam.position.y, ez = q.y - cam.position.z, dq = ex * FW.x + ey * FW.y + ez * FW.z;
+        const ex = q.x - cam.position.x, ey = yOf(q) - cam.position.y, ez = q.y - cam.position.z, dq = ex * FW.x + ey * FW.y + ez * FW.z;
         if (dq <= 1 || dq >= depth) continue;
         const rq = q.r * view.px / dq, qx = (ex * RT.x + ey * RT.y + ez * RT.z) * view.px / dq, qy = (ex * UP.x + ey * UP.y + ez * UP.z) * view.px / dq, sep = Math.hypot(qx - sx, qy - sy);
         if (sep < rS + rq) vis = Math.min(vis, 1 - Math.min(1, (rq * rq) / (rS * rS)) * Math.min(1, (rq - sep) / rS * 0.5 + 0.5));
@@ -954,16 +1028,17 @@ export function createScene(E, lab) {
   function syncTrails(B, view) {
     trails.setResolution(view.w, view.h); trails.begin();
     if (lab.p.trails && B.length) {
-      const N = B.length, cam = view.camera, ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, near = cam.near * 3, fx = FW.x, fy = FW.y, fz = FW.z;
+      const N = B.length, cam = view.camera, ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, near = cam.near * 3, fx = FW.x, fy = FW.y, fz = FW.z, well = !!lab.well3;
       const len0 = Math.round(lab.p.trailLen), budget = Math.max(8, Math.floor(TRAIL_POINTS * E.tier.detail / N)), glow = N > 40 ? 0.42 : 0.72, keep = N > 40 ? Math.max(90, 3600 / Math.sqrt(N) * E.tier.detail) : Infinity;
       for (const b of B) {
         const len = Math.min(b.tn, len0, keep); if (len < 2) continue;
-        const stride = Math.max(1, Math.ceil(len / budget)), star = b.kind === 'star', c = star ? starTint(b.m, rgb) : tintOf(lab.bodyColor3(b)), k = star ? 1.1 : 1.3, cl = b.r * b.r * 1.7;
+        const stride = Math.max(1, Math.ceil(len / budget)), star = b.kind === 'star', c = star ? starTint(b.m, rgb) : tintOf(lab.bodyColor3(b)), k = star ? 1.1 : 1.3, cl = b.r * b.r * 1.7, by = yOf(b);
         const r = c[0] * k, g = c[1] * k, bl = c[2] * k;
         for (let i = (len - 1) % stride; i < len; i += stride) {
-          const idx = (b.th - len + i + TRAIL_CAP) % TRAIL_CAP, X = b.trail[idx * 2], Y = b.trailZ[idx], Z = b.trail[idx * 2 + 1], f = i / (len - 1);
+          // On the well a trail lies on the sheet, the track its body leaves.
+          const idx = (b.th - len + i + TRAIL_CAP) % TRAIL_CAP, X = b.trail[idx * 2], Z = b.trail[idx * 2 + 1], Y = b.trailZ[idx] + (well ? lab.wellAt(X, Z) : 0), f = i / (len - 1);
           // A strip must not cross the camera plane: the screen-space ribbon has no meaning behind it.
-          if ((X - ex) * fx + (Y - ey) * fy + (Z - ez) * fz < near || (X - b.x) ** 2 + (Y - b.z) ** 2 + (Z - b.y) ** 2 < cl) { trails.strip(); continue; }
+          if ((X - ex) * fx + (Y - ey) * fy + (Z - ez) * fz < near || (X - b.x) ** 2 + (Y - by) ** 2 + (Z - b.y) ** 2 < cl) { trails.strip(); continue; }
           trails.point(X, Y, Z, r, g, bl, glow * f * Math.sqrt(f) + 0.012, 0.45 + 0.95 * f);
         }
         trails.strip();
@@ -989,7 +1064,7 @@ export function createScene(E, lab) {
         lab.orbitCurve(f, project, (p, s, u) => {
           if (!p) { orbits.strip(); return; }
           const near = clamp((s.w - fade0) / (fade1 - fade0), 0, 1);
-          orbits.point(p[0], p[2], p[1], c[0], c[1], c[2], base * (1 - 0.72 * u) * near * near * (3 - 2 * near), 1);
+          orbits.point(p[0], p[2] + lab.wellLift(p[0], p[1]), p[1], c[0], c[1], c[2], base * (1 - 0.72 * u) * near * near * (3 - 2 * near), 1);
         }, { maxPx: 7, w: view.w, h: view.h, cap: 1400 });
         orbits.strip();
       }
@@ -1007,6 +1082,19 @@ export function createScene(E, lab) {
     gridR = gridR && !reduceMotion ? gridR + (want - gridR) * Math.min(1, view.dt * 3) : want;
     const l = Math.log2(Math.max(dist, 1) * 0.085 / 12.5), o = Math.floor(l);
     gridU.uR.value = gridR; gridU.uS.value = 12.5 * Math.pow(2, o); gridU.uFade.value = l - o;
+    syncWell(view);
+  }
+  /* The well's sources from the lab, and how far its sheet reaches (the lab's far), eased as the plane's grid is. */
+  function syncWell(view) {
+    const W = lab.well3;
+    grid.visible = !W; wellMesh.visible = !!W;
+    if (!W) { wellFar = wellNear = 0; return; }
+    const S = W.src;
+    for (let i = 0; i < W.n; i++) wellU.uSrc.value[i].set(S[i * 4], S[i * 4 + 1], S[i * 4 + 2], S[i * 4 + 3]);
+    const k = wellFar && !reduceMotion ? Math.min(1, view.dt * 3) : 1;
+    wellFar += (W.far - wellFar) * k; wellNear += (W.near - wellNear) * k;
+    wellU.uN.value = W.n; wellU.uC.value.set(W.cx, W.z0, W.cy); wellU.uExt.value = wellFar * 1.06; wellU.uFar.value = wellFar; wellU.uNear.value = wellNear;
+    wellU.uAt.value = S[2]; wellU.uRt.value = S[3]; wellU.uS.value = gridU.uS.value; wellU.uFade.value = gridU.uFade.value;
   }
 
   const api = {
@@ -1015,6 +1103,7 @@ export function createScene(E, lab) {
       const B = lab.bodies;
       L.uClock.value = reduceMotion ? 0 : view.t; L.uSpin.value = reduceMotion ? 0 : lab.t;
       starfield.material.uniforms.uPR.value = view.pr;
+      lab.wellSync();
       syncGrid(B, view);
       syncBodies(B, view);
       syncLights(view, B);
@@ -1040,14 +1129,16 @@ export function createScene(E, lab) {
       coronaMat.uniforms.uGain.value = tier.bloom || tier.grade || tier.msaa ? 1 : 0.45;
       const want = skySize(tier);
       if (want > skyBuilt) { skyBuilt = want; skyDirty = true; }
+      const segs = wellSegs(tier);
+      if (segs !== wellBuilt) { wellBuilt = segs; wellMesh.geometry.dispose(); wellMesh.geometry = new THREE.PlaneGeometry(2, 2, segs, segs).rotateX(-Math.PI / 2); }
     },
     dispose() {
       E.renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
       sky.dispose(); dome.geometry.dispose(); dome.material.dispose(); starfield.geometry.dispose(); starfield.material.dispose();
       for (const b of [farPlanets, nearPlanets, rings, stars, corona, glare, flash]) { b.g.dispose(); b.mesh.dispose(); }
       atmo.dispose();
-      for (const m of [planetMat, atmoMat, ringMat, starMat, coronaMat, glareMat, flashMat, gridMat]) m.dispose();
-      ringGeo.dispose(); fgeo.dispose(); grid.geometry.dispose(); trails.dispose(); marks.dispose(); orbits.dispose();
+      for (const m of [planetMat, atmoMat, ringMat, starMat, coronaMat, glareMat, flashMat, gridMat, wellMat]) m.dispose();
+      ringGeo.dispose(); fgeo.dispose(); grid.geometry.dispose(); wellMesh.geometry.dispose(); trails.dispose(); marks.dispose(); orbits.dispose();
     },
   };
   return api;

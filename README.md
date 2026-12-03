@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.20)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.21)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.20.0
+    - Version: 2.21.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a gravity well scene: the release badge at 2.21.0;
+      Gravity well among Gravity's scenes; Well and Well depth under Display
+      in the 3D section, with what the sheet shows and where it stays off.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a first round of refinements: the release badge at
       2.20.0; Graphics tiers describes the quality row, the tier panel, the
@@ -165,8 +169,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.20.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.20.0">
+    <img src="https://img.shields.io/badge/release-v2.21.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.21.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -310,7 +314,7 @@ pictured below; each image is a 3D capture from the playground.
 
 | Key | Lab | What it simulates | Scenes |
 | --- | --- | --- | --- |
-| 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Empty sky |
+| 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Gravity well, Empty sky |
 | 2 | Collisions | Hard discs with restitution and contact friction | Ideal gas, Gravity pile, Billiard break, Brownian motion |
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source |
@@ -568,6 +572,30 @@ orbital plane, with a ring at its foot, so a tilted orbit shows how far
 above or below the plane each body is. **Tilt marks**, under Display beside
 the trails and velocity vectors, turns them off; it waits in the flat view,
 which has no depth to mark.
+
+**Well**, also under Display, draws the gravitational potential as height:
+the orbital plane bends into a gravity well, amber in the throat and cyan on
+the walls, fading toward the edge of the system.
+
+- **Each heavy body sinks the sheet as deep as its pull.** Outside its
+  radius the well falls as 1/r; inside, it follows the shell theorem's
+  bowl. A star of one solar mass at 1× gravity sinks three of its own
+  radii at its surface, and **Well depth** scales that.
+- **Bodies sit on the sheet.** A star sits in its own throat, touching it
+  on a ring. A lighter body rides the surface, and its trail and orbit
+  lie on the sheet with it.
+- **Everything works on it.** Throwing, following, Inspect, tracks and the
+  Story work as they do on the flat plane, and a click lands on the sheet
+  where you see it.
+- **The orbits are still exact Newtonian gravity.** The sheet is a picture
+  of the potential, not a rubber sheet that the bodies roll on.
+- **Where it stays off.** In the flat view the potential field shows the
+  same well as contour bands. Our Solar System leaves Well off: its Sun, at
+  its real size, would be a needle far deeper than the sheet can show.
+
+The **Gravity well** scene turns Well on: a star, five worlds and a comet
+that dives through the throat and climbs back out. Its experiment, **Climb
+out of the well**, asks you to throw a body fast enough to leave it.
 
 ### Graphics tiers
 
@@ -1029,7 +1057,7 @@ js/core/              pure helpers: DOM, colour, charts, drawing, maths, icons, 
 js/render/            the 2D fluid surface shader
 js/render/world/      the 3D mode: engine, studio, materials, shapes, ribbons
 js/render/world/scenes/  one three.js scene per lab
-js/labs/              one module per lab, the plane camera, the gravity camera, the Solar System's data, the experiments curriculum, the registry
+js/labs/              one module per lab, the plane camera, the gravity camera and well, the Solar System's data, the experiments curriculum, the registry
 js/shell/             workspace: state, panel, rail, deck, head-up display, camera, stage input, loop, modes, units, capture, library, experiments
 tools/                dev server, project checker, Pages stager, README media capture
 tests/                Playwright browser suites and their runner
@@ -1157,7 +1185,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.20.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.21.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

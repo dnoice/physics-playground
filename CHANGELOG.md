@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.20)
+    - Title: Changelog (digiSpace Edition - v2.21)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.20.0
+    - Version: 2.21.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.21.0: the gravity well, a sheet in 3D drawn from the potential of
+      the heaviest bodies, and Gravity well, the scene built around it.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.20.0: the engine's release in the colophon, no amber washes behind
       active controls, a calmer Settings dialog with Graphics led by one
@@ -92,6 +95,122 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.21.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Dennis's call: a gravity well simulation scene. His gravity well banner and
+its Blender build (design 2026-023) set the maths, the look and the camera.
+Of the two directions offered, he chose this scene now and a lab of marbles
+rolling on a funnel for a later round.
+
+### The gravity well
+
+**Well**, a new switch under Display, draws the gravitational potential as
+height in the 3D view. The orbital plane's grid gives way to a sheet that
+bends into the well. `js/labs/well.js` (new) holds the maths, and the
+scene's shaders use the same formula.
+
+- **The surface.** Each of the 16 heaviest bodies with mass is a uniform
+  ball of its own radius R, and their wells are summed:
+  - outside the ball, z = −A/r;
+  - inside it, the shell theorem's bowl, z = −A(3R² − r²)/(2R³), meeting
+    the outside in value and slope at r = R.
+- **The banner's depth.** A star of one solar mass (1000 here) at G = 1×
+  sinks three of its own radii at its surface: A = 3R², as in the banner.
+  A grows with each body's mass and with G. **Well depth** (0.25× to 4×,
+  on a log dial) scales it.
+- **Seated bodies.** A heavy body sits in its own throat, on the other
+  bodies' wells, at the lowest height where it touches without passing
+  through: h = −A/R + R³/(2A), on a ring of radius
+  r₀ = √(R² − R⁶/A²). Where the throat is wider than the ball
+  (A ≤ R²), it rests on the bottom of its bowl. For the banner's star that
+  is 2.833 radii down, touching at 0.943 R. A light body rides the
+  surface, one radius out along the normal.
+- **The sheet.** A square grid in the banner's colours:
+  - pale gold at the bottom of the throat, through amber, to cyan on the
+    walls;
+  - its lines brightest down in the well;
+  - over a smoked sheet that fades out toward the system's edge.
+- **Its reach.** The sheet covers the banner's 11.5 radii of the heaviest
+  body, or reaches a tenth past the farthest body. In a wide system the
+  fade starts later, so the outer orbits keep their lines. The mesh has 320
+  to 128 segments by graphics tier.
+- **Everything on the sheet:**
+  - each body is drawn where it sits;
+  - trails and orbits lie on the sheet;
+  - drop lines fall to the sheet under their bodies;
+  - eclipses, star lights, glare and merge flashes use the drawn heights.
+- **Picks land where they are seen.** A click marches the pointer's ray
+  down to the surface. Picking, following, the throw and its preview, and
+  the hover ring all go through the same lift, so they work on the sheet as
+  on the plane.
+- **The banner's camera.** With the sheet drawn, the camera looks down at
+  the banner's 44°. It frames the whole sheet, and aims no lower than the
+  top of the heaviest ball, as the banner does.
+- **Off duty, and why.** The switch waits in the flat view, where the
+  potential field shows the same well as contour bands; its note says so.
+  Our Solar System keeps it off: its Sun is drawn at its real size, so its
+  well would be a needle far deeper than the sheet can show.
+- **The physics does not change.** Orbits stay exact Newtonian gravity in
+  three dimensions. The sheet is a picture of the potential, drawn from the
+  state, not a rubber sheet that the bodies roll on.
+
+### The Gravity well scene
+
+Gravity's ninth scene, between Tilted orbits and Empty sky:
+
+- **The star:** one of mass 1000.
+- **Five worlds** at least five mutual Hill radii apart, inside the frame
+  where the banner's sheet fades:
+  - a lava world at 2.2 R, where the throat's amber turns to cyan;
+  - a super-Earth on the cyan wall at 3.3 R;
+  - an ocean world;
+  - a sub-Neptune;
+  - a ringed giant.
+- **A massless comet** that falls from the giant's orbit to 1.45 R every
+  three seconds, deep into the throat and out again.
+- **The views.** It turns on Well and the potential field, so the 3D view
+  shows the sheet and the flat view shows its contours at 110 %.
+- **Every scene now sets both switches.** Each scene states its own Well
+  and potential field. A field turned on by hand therefore no longer
+  carries into the next scene, and the Gravity well's switches do not
+  carry into others.
+
+### Math, Guide and Experiments
+
+- **Math.** Two paragraphs and two formula cards: z(r) in its two cases,
+  and the seat h with its contact ring r₀. The live panel reads A/R², h/R
+  and r₀/R for the heaviest body, with the G and Well depth dials.
+- **Guide.** A line on the Gravity well: what the sheet shows, how the
+  comet dives and climbs, and the flat view's contours.
+- **Experiments.** **Climb out of the well** joins Virial and Escape as
+  Gravity's third experiment, 16 in all. The well's depth under a body is
+  the energy per unit mass it needs to leave, so a throw from deep in the
+  throat must be faster than one from the rim.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `world.py` | The scene menu holds nine scenes. The Gravity well draws its sheet from its six sources and seats its star 2.833 radii down, touching its throat on the r₀ ring. A massless comet rides the sheet, a point on the sheet is picked back where it was, and the innermost world is picked where it is drawn, 40 px below its spot on the flat plane. Our Solar System keeps Well off duty. |
+| `labs3.py` | In the flat view the Gravity well shows the potential field. Well and Well depth are off duty there and name the field as the well's flat twin. Climb out of the well is listed. |
+
+`click_shows_the_body` in `world.py` was flaky before this release. It
+clicks the Star system's heaviest planet, drawn 2.6 px across, while the run
+plays. On software GL the planet moved 3 to 4 px between the aim and the
+click, so the click could land nearer its moon. On 2.20.0 that happened in 5
+runs of 16, which failed it and the three checks that read its card. The
+check now pauses the run and waits for the camera to come to rest before it
+aims. `labs3.py` checks a click on a moving body.
+
+Suites run against this release, with no console errors in any of them:
+
+- **In full:** boot 47, check 65, planets 38, and labs3 35 (32 before).
+- **solar:** 40 of 42. The two failures, `sol_earth_inspect` and
+  `sol_tilts_to_the_ecliptic`, fail the same way on 2.20.0.
+- **world:** each of the six well checks passed on its first run.
 
 ## 2.20.0 (12/03/2026)
 
