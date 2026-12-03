@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.19)
+    - Title: Notebook Tests (digiSpace Edition - v2.21)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Gravity's
+      Math page has six live panels, the gravity well's among them, made on
+      Dennis's call for a gravity well scene; the check reports the count.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       Inspect focus check selects its ball through select(). On Dennis's call
       for one timeline: the Library's capture-card checks became checks of the
@@ -113,7 +116,8 @@ with sync_playwright() as p:
     settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => /circular speed/.test(c.textContent))", 10000)
     vc = [c for c in pg.evaluate(CHECKS) if "circular speed" in c[1]]
     ok("gravity_circular_speed_agrees", bool(vc) and vc[0][0] == "ok", vc)
-    ok("gravity_live_has_plot_free_panels", pg.locator("#math .f-live").count() == 5)
+    # Six live panels, the gravity well's among them, none with a plot.
+    ok("gravity_live_has_plot_free_panels", pg.locator("#math .f-live").count() == 6, pg.locator("#math .f-live").count())
     pg.context.close()
 
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking

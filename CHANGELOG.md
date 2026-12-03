@@ -196,6 +196,7 @@ Gravity's ninth scene, between Tilted orbits and Empty sky:
 | --- | --- |
 | `world.py` | The scene menu holds nine scenes. The Gravity well draws its sheet from its six sources and seats its star 2.833 radii down, touching its throat on the r₀ ring. A massless comet rides the sheet, a point on the sheet is picked back where it was, and the innermost world is picked where it is drawn, 40 px below its spot on the flat plane. Our Solar System keeps Well off duty. |
 | `labs3.py` | In the flat view the Gravity well shows the potential field. Well and Well depth are off duty there and name the field as the well's flat twin. Climb out of the well is listed. |
+| `notebook.py` | Gravity's Math page has six live panels, the well's among them. |
 
 `click_shows_the_body` in `world.py` was flaky before this release. It
 clicks the Star system's heaviest planet, drawn 2.6 px across, while the run
@@ -205,12 +206,34 @@ runs of 16, which failed it and the three checks that read its card. The
 check now pauses the run and waits for the camera to come to rest before it
 aims. `labs3.py` checks a click on a moving body.
 
-Suites run against this release, with no console errors in any of them:
+Every suite was run against this release, with no console errors in any
+of them.
 
-- **In full:** boot 47, check 65, planets 38, and labs3 35 (32 before).
-- **solar:** 40 of 42. The two failures, `sol_earth_inspect` and
-  `sol_tilts_to_the_ecliptic`, fail the same way on 2.20.0.
-- **world:** each of the six well checks passed on its first run.
+**These pass in full:**
+
+- world 122 (116 before)
+- labs3 35 (32 before)
+- boot 47
+- check 65
+- planets 38
+- interact 17
+- hud 22
+- capture 70
+- workspace 107
+- nav 45
+
+**Fail the same way on 2.20.0:**
+
+- **solar**, 40 of 42: `sol_earth_inspect` and `sol_tilts_to_the_ecliptic`.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`.
+- **notebook:** `collisions_speed_check_agrees`, which lands either side of
+  its 5 % line from run to run.
+
+**Run beside the capture suite:**
+
+- **shell**, 176 of 178. Chaos's `phase_click_starts_there` and
+  `phase_click_restarts_the_run` missed a click on the phase map. Chaos is
+  untouched by this release.
 
 ## 2.20.0 (12/03/2026)
 
