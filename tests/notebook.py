@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.23)
+    - Title: Notebook Tests (digiSpace Edition - v2.24)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Waves'
+      node spacing, far focus and beat period panels agree in their scenes.
+      The Guide's legend check takes its counts from the rail, which Waves'
+      Probe tool had made six tools long.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fluid's
       buoyancy panel agrees in the Floats scene, and its energy panel reads a
       settled pool as at rest.
@@ -42,20 +46,27 @@
 ✒ Description:
     Checks that the notebook is wired to the simulation in the flat view:
     live formulas read the run and their sliders change it in step with
-    Controls, theory checks agree with what the run measures, the Guide's
-    cards pick tools and load scenes, the player bar's capture cluster
-    starts and stops a recording that the Library then keeps, and the
-    Inspect pane follows a figure over time.
+    Controls, theory checks agree with what the run measures, the Guide is
+    a static legend of the rail while the rail, its keys and the scene menu
+    do the picking, the player bar's capture cluster starts and stops a
+    recording that the Library then keeps, and the Inspect pane follows a
+    figure over time.
 
 ✒ Key Features:
     - Every lab's Math page builds live panels without errors, and opens on
       the run as it is now.
     - A live slider changes the parameter and the Controls value with it.
-    - Collisions: the speed check and the ideal-gas check agree with the run.
+    - Collisions: the speed, ideal-gas and mean free path checks agree with
+      the run.
     - Gravity: the circular-speed check agrees for a planet of the Star
-      system.
-    - Guide: a tool card selects the tool and marks it; a keyboard change
-      moves the mark; a scene card loads the scene.
+      system, among six live panels.
+    - Fluid: the buoyancy check agrees in the Floats scene, and the energy
+      panel reads a settled pool as at rest.
+    - Waves: the node spacing, far focus and beat period checks agree in the
+      Standing waves, Elliptical mirror and Beats scenes.
+    - Guide: a legend with no controls, matching the rail glyph for glyph
+      and key for key; the rail and the keys pick tools without changing it,
+      and the Scenes line names every scene and points to the menu.
     - Capture: Record data in the player bar starts and stops a recording,
       its line counts the rows, the stage's recording light (status, not a
       button) and the timeline show it, and the Library keeps the dataset
@@ -146,18 +157,31 @@ with sync_playwright() as p:
     ok("fluid_energy_check_at_rest", any("at rest" in t for _, t in pg.evaluate(CHECKS)), [t for _, t in pg.evaluate(CHECKS)])
     pg.context.close()
 
+    # Waves' three new panels agree with their scenes: the cavity's node spacing at its resonance, the mirror's far
+    # focus, and the beat period a probe times.
+    pg = fresh("waves")
+    pg.click("#nt-math")
+    for preset, secs, what in [("standing", 20, "Node spacing"), ("ellipse", 15, "Far focus from the centre"), ("beats", 12, "Beat period")]:
+        pg.evaluate(f"{P}.preset('{preset}')"); pg.evaluate(ADVANCE % secs)
+        settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s:') && c.dataset.state === 'ok')" % what, 10000)
+        wc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what + ":")]
+        ok(f"waves_{preset}_check_agrees", bool(wc) and wc[0][0] == "ok", wc)
+    pg.context.close()
+
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking
     pg = fresh("waves")
     pg.click("#nt-guide"); pg.wait_for_timeout(300)
     # Nothing in the Guide is a control: no scene, tool or Random buttons, nothing pressed, nothing to tab to.
     live = pg.evaluate("[...document.querySelectorAll('#guide button, #guide [role=button], #guide [aria-pressed], #guide [tabindex], #guide a[href], #guide input')].length")
     ok("guide_has_no_buttons", live == 0 and pg.locator("#guide .g-card, #guide .g-scene, #guide .g-switch").count() == 0, live)
-    # Five tools, the Random row that sits with them, and two views: each the rail's glyph, its name and its key.
+    # The tools, the Random row that sits after them, and the views: each the rail's glyph, its name and its key. The
+    # counts come from the rail, so a tool added to the dock is held to the legend rather than breaking the check.
     rows = pg.evaluate("[...document.querySelectorAll('#guide .g-row')].map(r => [r.querySelector('.ms').textContent, r.querySelector('.g-name').textContent, (r.querySelector('kbd') || {}).textContent || '', r.querySelector('.g-hint').textContent.length > 0])")
     rail = pg.evaluate("[...document.querySelectorAll('#dock .dock-btn, #views .view-btn')].map(b => [b.querySelector('.ms').textContent, b.dataset.tip.split(' · ')[1]])")
+    tools = pg.evaluate("document.querySelectorAll('#dock .dock-btn').length")
     legend = [r for r in rows if r[1] != "Random"]
-    ok("guide_legend_matches_rail", len(rows) == 8 and [[r[0], r[2]] for r in legend] == rail and all(r[3] for r in rows)
-       and [r[1] for r in rows if r[1] == "Random"] == ["Random"] and rows[5][0] == "casino", (rows, rail))
+    ok("guide_legend_matches_rail", tools >= 5 and len(rows) == len(rail) + 1 and [[r[0], r[2]] for r in legend] == rail and all(r[3] for r in rows)
+       and [r[1] for r in rows if r[1] == "Random"] == ["Random"] and rows[tools][0] == "casino", (tools, rows, rail))
     # The rail and the keys pick; the legend stays as it was, since it marks nothing.
     before = pg.inner_html("#guide")
     pg.click("#dock-waves-wall"); pg.evaluate("document.activeElement.blur()"); pg.keyboard.press("e"); pg.wait_for_timeout(600)
