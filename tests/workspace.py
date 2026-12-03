@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Workspace Tests (digiSpace Edition - v2.21)
+    - Title: Workspace Tests (digiSpace Edition - v2.24)
     - File Name: workspace.py
     - Relative Path: tests/workspace.py
     - Artifact Type: test
-    - Version: 2.21.1
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — End on
+      the tool rail is held to the rail's own last tool, which Waves' new
+      Probe tool made Probe, not Glass, and it must take the focus too.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a deck that shows parts whole or not at all: at five
       heights from the floor up, no part of Telemetry, Inspect or Insights
@@ -141,7 +144,9 @@ with sync_playwright() as p:
     pg.focus("#dock-waves-pulse"); pg.keyboard.press("ArrowRight")
     ok("tools_arrow_selects", state("active.p.tool") == "wall" and pg.evaluate("document.activeElement.id") == "dock-waves-wall")
     pg.keyboard.press("End")
-    ok("tools_end_selects_last", state("active.p.tool") == "glass")
+    # The last tool on the rail, whichever it is: Waves gained Probe after Glass in 2.24.0.
+    last = pg.evaluate("[...document.querySelectorAll('#dock .dock-btn')].pop().id")
+    ok("tools_end_selects_last", last == "dock-waves-" + state("active.p.tool") and pg.evaluate("document.activeElement.id") == last, (last, state("active.p.tool")))
     ok("tools_roving_tabindex", pg.locator("#dock [tabindex='0']").count() == 1)
     pg.focus("#view-waves-disp"); pg.keyboard.press("ArrowDown")
     ok("views_arrow_selects", state("active.p.view") == "int" and pg.get_attribute("#view-waves-int", "aria-checked") == "true")

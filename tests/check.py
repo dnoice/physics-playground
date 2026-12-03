@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.23)
+    - Title: Physics Check (digiSpace Edition - v2.24)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,14 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
+      that a bounce keeps its path: one ball against the folded billiard path,
+      and four pairs against the exact elastic answer. Checks Waves' new
+      scenes: the cavity's nodes, its ringing and its quiet, the elliptical
+      mirror's focus, the beat period and a probe's frequency. The Mach
+      check gives back the wave speed it borrows, and the cavity's quiet is
+      held against its ringing, not a fixed gain. The mirror's brightest
+      point is held within a third of a wavelength of the focus.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: the Floats scene's floats
       ride in density order within a tenth of Archimedes and its stone reaches
@@ -135,6 +143,32 @@ with sync_playwright() as p:
     ok("gas_starts_single_speed", abs(ratio0 - 1) < 1e-9, ratio0)
     ok("gas_energy_conserved", abs(r["ke_change_pct"]) < 1e-6, r["ke_change_pct"])
     ok("gas_thermalises_to_rayleigh", abs(r["mean_over_rms"] - r["rayleigh"]) < 0.04, (round(r["mean_over_rms"], 4), round(r["rayleigh"], 4)))
+
+    # ---- collisions: bounces timed to the moment of contact, so no hit costs a ball distance. One ball crossing an
+    # empty box against the exact billiard path, folded at the walls; two discs meeting at a glance, off centre and of
+    # unequal sizes, against the exact elastic two-body answer. Clamping to the wall and pushing pairs apart along the
+    # line of centres lost up to a step's travel at every hit: 1 to 4 px a bounce, 15 px for the first pair.
+    r = pg.evaluate("""() => {
+      const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('gas'); const c = P.active, h = c.dt();
+      Object.assign(c.p, { gravity: 0, e: 1, drag: 0, mu: 0, divider: 'none' });
+      const fold = (p, v, t, lo, hi) => { const s = hi - lo; let u = ((p - lo) + v * t) % (2 * s); if (u < 0) u += 2 * s; return lo + (u > s ? 2 * s - u : u); };
+      c.n = 0; c.add(c.w / 2, c.h / 2, 1500, 900, 10);
+      const x0 = c.x[0], y0 = c.y[0]; let wall = 0;
+      for (let k = 1; k <= 240 * 4; k++) { c.step(h); const t = k * h;
+        wall = Math.max(wall, Math.hypot(c.x[0] - fold(x0, 1500, t, 10, c.w - 10), c.y[0] - fold(y0, 900, t, 10, c.h - 10))); }
+      let pair = 0;
+      for (const [v, off, ra, rb] of [[1200, 7, 10, 10], [1500, 0, 10, 10], [900, 14, 10, 16], [1400, 10, 12, 6]]) {
+        const rr = ra + rb, ma = ra * ra, mb = rb * rb, sx = Math.sqrt(rr * rr - off * off), tc = (200 - sx) / v, steps = Math.ceil((tc + 0.05) / h), T = steps * h - tc;
+        c.n = 0; c.add(200, 200, v, 0, ra); c.add(400, 200 + off, 0, 0, rb);
+        for (let k = 0; k < steps; k++) c.step(h);
+        const nx = sx / rr, ny = off / rr, J = 2 * v * nx / (1 / ma + 1 / mb);
+        pair = Math.max(pair, Math.hypot(c.x[0] - (200 + v * tc + (v - J / ma * nx) * T), c.y[0] - (200 - J / ma * ny * T)),
+          Math.hypot(c.x[1] - (400 + J / mb * nx * T), c.y[1] - (200 + off + J / mb * ny * T)));
+      }
+      P.preset('gas'); return { wall, pair };
+    }""")
+    ok("collisions_wall_bounce_keeps_its_path", r["wall"] < 0.01, round(r["wall"], 4))
+    ok("collisions_pair_bounce_is_exact", r["pair"] < 0.01, round(r["pair"], 4))
     run("pile", "collisions", "pile", 8)
     r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions; let maxOv=0;
       for (let i=0;i<c.n;i++) for (let j=i+1;j<c.n;j++){ const d=Math.hypot(c.x[j]-c.x[i],c.y[j]-c.y[i]); maxOv=Math.max(maxOv,(c.r[i]+c.r[j]-d)); }
@@ -193,6 +227,37 @@ with sync_playwright() as p:
       for (const v of w.u) { if (!Number.isFinite(v)) bad++; else m=Math.max(m,Math.abs(v)); } return { maxU: m, nonFinite: bad } }""")
     ok("mach_finite", r["nonFinite"] == 0, r["nonFinite"])
     ok("mach_bounded", 0 < r["maxU"] < 5, round(r["maxU"], 3))
+    # A scene sets only the settings it names, so the wave speed the Mach check borrowed goes back before the next scene.
+    pg.evaluate("() => { PhysicsPlayground.labs.waves.p.c = 60; }")
+    # Standing waves: at a resonance the nodes stand half a wavelength apart and the cavity rings; between two it stays quiet.
+    STAND = """() => { const w = PhysicsPlayground.labs.waves, R = w.resonances(); return { nodes: w.nodeSpacing(), half: w.p.c / w.p.f / 2, gain: w.cavityGain(), m: R.m, maxU: w.maxU } }"""
+    run("standing", "waves", "standing", 20)
+    r = pg.evaluate(STAND)
+    ok("standing_nodes_half_wavelength", abs(r["nodes"] / r["half"] - 1) < 0.01, (round(r["nodes"], 3), round(r["half"], 3)))
+    ok("standing_rings_at_resonance", abs(r["m"] - round(r["m"])) < 0.01 and 5 < r["gain"] < 12 and r["maxU"] < 12, (round(r["m"], 3), round(r["gain"], 2), round(r["maxU"], 2)))
+    # Halfway between two resonances the same cavity swings a fraction as hard. How hard depends on the tank's height,
+    # since the absorbing top and bottom feed ripples across it (1.06 to 1.43 at the default wave speed, 1.97 at twice
+    # it), so the check holds it against the resonant gain just measured, not a fixed number.
+    ringing = r["gain"]
+    run("standing_off", "waves", "standing", 20, {"f": 3.0})
+    r = pg.evaluate(STAND)
+    ok("standing_quiet_between_resonances", abs(r["m"] % 1 - 0.5) < 0.01 and r["gain"] < ringing / 4, (round(r["m"], 3), round(r["gain"], 2), round(ringing, 2)))
+    # The elliptical mirror gathers a source at one focus into the other. The brightest point lies inside the focal spot,
+    # about half a wavelength across, where the direct wave from the source, crossing it, puts it: measured 0.01 to
+    # 0.29 wavelengths from the focus over six window sizes and three frequencies. So the bound is a third of one.
+    run("ellipse", "waves", "ellipse", 15)
+    r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, E = w.ellipse; return { at: w.ellipseFocus(), x2: E.x2, lam: w.p.c / w.p.f } }""")
+    ok("ellipse_far_focus", abs(r["at"] - r["x2"]) < r["lam"] / 3, (round(r["at"], 2), round(r["x2"], 2), round(r["lam"] / 3, 2)))
+    # Beats: the probe times 1 / |f1 - f2| between the quiet moments.
+    run("beats", "waves", "beats", 12)
+    r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, fs = w.frequencies(); return { bp: w.beatPeriod(w.probes[0]), T: 1 / (fs[1] - fs[0]), n: fs.length } }""")
+    ok("beats_period", r["n"] == 2 and abs(r["bp"] / r["T"] - 1) < 0.02, (r["bp"], r["T"]))
+    # A probe counts the source's own frequency from the crests passing under it.
+    pg.evaluate(RUN, ["waves", "twosrc", 0.0, None])
+    pg.evaluate("() => { const w = PhysicsPlayground.labs.waves; w.addProbe(w.Nx * 0.7, w.Ny * 0.5); }")
+    run("probe", "waves", None, 10)
+    r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, st = w.probeStats(w.probes[0]); return { f: st.f, f0: w.p.f, n: st.span } }""")
+    ok("probe_counts_source_frequency", abs(r["f"] / r["f0"] - 1) < 0.01 and r["n"] >= 7.9, (r["f"], r["f0"], r["n"]))
 
     # ---- chaos
     run("chaos", "chaos", "chaos", 30)

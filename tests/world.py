@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.23)
+    - Title: 3D Mode Test (digiSpace Edition - v2.24)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
+      that each Waves probe floats as a buoy, its float, mast and cap riding
+      the surface under it.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — In the
       Fluid tank, each float is a log apart from the posts, and the energy map
       lights the back panel while Energy map is on and fades when it is off.
@@ -509,6 +512,18 @@ with sync_playwright() as p:
     ok("fluid_floats_are_logs", on["floats"] == 4 and on["logs"] == 4 and on["posts"] == 0, on)
     ok("fluid_energy_map_on_the_back_panel", on["heat"] > 0.5 and on["tex"] and on["band"] == [0.64, 0.93] and off["heat"] < 0.1, (on["heat"], on["tex"], off["heat"]))
     pg.evaluate(f"{P}.setParam('energy', true)")
+    # Waves: each probe floats as a buoy, a float with its mast and cap, riding the surface under it.
+    pg.evaluate(f"{P}.select('waves')"); settle(pg, f"{P}.active.id === 'waves' && " + IS3D, 30000)
+    pg.evaluate(f"(() => {{ {P}.preset('beats'); const L = {P}.active; L.addProbe(L.Nx * 0.45, L.Ny * 0.3); {P}.play(); }})()"); pg.wait_for_timeout(2500)
+    pg.evaluate(f"{P}.pause()"); pg.wait_for_timeout(600)
+    BUOYS = f"""(() => {{ const L = {P}.active, sc = {P}.mode.world.engine.sceneOf('waves').scene, f = sc.getObjectByName('probe-floats');
+      const parts = ['probe-floats', 'probe-masts', 'probe-caps'].map(n => {{ const o = sc.getObjectByName(n); return o ? o.count : -1; }});
+      if (!f) return {{ parts, err: -1 }};
+      const m = f.matrix.clone(); let err = 0;
+      L.probes.forEach((q, i) => {{ f.getMatrixAt(i, m); err = Math.max(err, Math.abs(m.elements[13] - (L.plane3().o[1] + L.height3(L.uAt(q.x, q.y))))); }});
+      return {{ parts, probes: L.probes.length, err }}; }})()"""
+    r = pg.evaluate(BUOYS)
+    ok("waves_probes_float_as_buoys", r["parts"] == [2, 2, 2] and r.get("probes") == 2 and 0 <= r["err"] < 1e-4, r)
     ctx.close()
 
     # Graphics tiers.

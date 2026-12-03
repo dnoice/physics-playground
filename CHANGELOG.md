@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.23)
+    - Title: Changelog (digiSpace Edition - v2.24)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.24.0: Waves made more involved, with probes that record the surface,
+      standing waves in a resonant cavity, an elliptical mirror and beats; a
+      softer haze beam; and, on Dennis's report of a stutter, Collisions
+      bounces timed to the moment of contact.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.23.0: Fluid made more involved, with floats that ride by Archimedes,
       the Float tool and the Floats scene, Start a slosh, and, on Dennis's
@@ -108,6 +113,264 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.24.0 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Dennis asked for three things, with a screenshot of the Waves tank: soften
+the haze beam, which met the floor in a hard-edged cone; make the Waves lab
+more involved, as Collisions and Fluid became in 2.22.0 and 2.23.0; and,
+taking up an idea from the last round, let a still Fluid pool flow freely.
+Partway through, Dennis added a fourth: balls in Collisions stuttered every
+time one hit something and turned.
+
+### A softer haze beam
+
+The key light's haze, on High and Ultra in every lab, was an open cone
+shell. Seen from above, where the beam meets the floor, the shell showed
+as a bright disc with a hard rim.
+
+The beam is now traced as a volume. The cone's surface only decides where
+a line of sight enters it. From there the shader walks the line to where
+it leaves, through the cone's side, the floor, the far end or the lamp's
+plane, and adds up the light along it in 16 steps, each pixel starting at
+a different point so the steps do not band. The light has the lamp's own
+soft edge: the spotlight's penumbra sets where the beam's core gives way
+to nothing. It rises over the first stretch from the lamp, thins by half
+toward the far end, and fades into the floor over the lowest quarter of
+the lamp's height. A line of sight that crosses the beam near its rim
+crosses little of it, so the silhouette is soft from every angle. At the
+default views the beam looks as before; seen from above or at the floor,
+the disc and rim are gone.
+
+### Collisions: bounces at the moment of contact
+
+A ball moves a whole step, then the solver finds it overlapping a wall or
+another ball and pushes it back out. That cost a fast ball a little of its
+path at every bounce: 1 to 4 px at 900 to 1500 px/s, and up to 15 px for a
+glancing pair, seen as a hitch each time it turned.
+
+- **Walls and the divider.** A ball that flew into a wall during the step
+  is mirrored back by its overshoot, scaled by the restitution e, so it
+  ends the step where a bounce at the moment of contact would have put it.
+  The floor under gravity keeps its resting band. A ball that crossed the
+  divider's face is sent back the same way along the face's normal.
+- **Ball on ball.** In the first pass, for a pair closing on each other,
+  the solver finds the time since contact from their relative motion, τ,
+  and uses it when τ is within the step. It winds both balls back by τ,
+  applies the impulse and friction at the true contact normal, and moves
+  both forward by τ with their new velocities.
+- **Older contacts**, balls that were already touching and pressing, and
+  every later pass, keep the positional correction as before, so piles
+  and the cradle still settle.
+
+One ball bouncing round the box at 1500 by 900 px/s now matches the folded
+billiard path to 5 × 10⁻¹³ px after 4 s, where the old solver was 34.6 px
+off; four pairs, head-on, glancing and of unequal sizes, match the exact
+elastic answer to the same precision, where it was 6.9 px off.
+
+### Waves
+
+**Probe** (I) joins Waves' tools, with the glyph Fields' probe uses. A
+click floats a probe on the water; it follows the pointer until the button
+lifts, so one move places it.
+
+- **Its record.** A probe reads the surface under it 60 times a simulated
+  second and keeps the last 8 s. It reads on its own clock, between the
+  surface before a step and after it, so its record keeps time whatever
+  the wave speed, and bilinear between cells, so it can sit anywhere.
+- **The trace.** A small scope beside each probe shows its last three
+  seconds, scaled to fill its box, with its name on a tab above. A steady
+  tone shows as an even wave, beats as a swell that falls quiet.
+- **Inspect** reads the height now, the amplitude (half the swing over the
+  last two periods), the frequency (counted from the upward zero crossings
+  of the last 4 s), the beat period, the time-averaged intensity and how
+  long it has recorded. Its focus chart follows the amplitude: the chart
+  samples a few times a second, too slowly to follow the surface itself.
+  **Probe frequency** joins the readouts, and **Beat period** where two
+  frequencies are in the tank.
+- **Up to four** float at once; a fifth replaces the oldest. Dragged with
+  the Probe tool, a probe starts its record again, so it never mixes two
+  places. Any tool, or Select, selects one; the objects list, renamed
+  Sources and probes, lists each with the frequency it counts.
+- **In 3D** each probe is a buoy, a white float with a polished mast and a
+  green cap, riding the surface under it and tipping with its slope; the
+  trace hangs beside the mast.
+- **Datasets** gain `probe_1_displacement` and `probe_2_displacement`,
+  empty with no probe, and a table of the probes at the start. Snapshots
+  and saved states keep the probes, and the scenes' slits, cavity and
+  mirror, which states saved before had not kept.
+
+**Standing waves**, a new scene, faces a line source with a wall seven
+half-wavelengths away: 75 cells at its 2.8 Hz and 60 cells/s. The wave and
+its reflection add into nodes that stand still half a wavelength apart.
+The cavity rings only when a whole number m of half-wavelengths fits, at
+f_m = m c / 2D, and here the resonances either side, 2.4 and 3.2 Hz, sit
+on the slider's own steps. **Cavity gain** reads how far it has built
+against the source's own swing: about 8.5 to 10× at a resonance, with damping
+0.2 keeping it under the "Energy is piling up" warning, and 1.1 to 1.4×
+between two. Both depend a little on the tank's height, which the window
+sets.
+
+The scene first started halfway between two resonances, so that finding
+one would be the experiment. Between resonances, though, the absorbing top
+and bottom of the tank feed ripples that run across the cavity, and they
+blurred the nodes: their spacing read 4 to 7 % off λ/2. At a resonance the
+cavity's own wave swamps them and the nodes read within 0.2 %, so the
+scene starts at one. The same edges gather the energy toward the middle
+rows, where the gain runs 6 to 20 % above the one-dimensional
+1/sinh(γD/2c). So the checks hold the node spacing and the resonance
+frequencies closely, and the gain only loosely: between 5 and 12 at a
+resonance, and under a quarter of that halfway between two.
+
+**Elliptical mirror** closes a source inside an elliptical wall, at one
+focus. Every path from one focus, off the wall, to the other is 2a long,
+so the reflections arrive in step and gather at the far focus. The major
+axis lies across the stage and is held to 1.5 times the minor one, so the
+foci stay clear of the wall. The brightest point on the far half of the
+axis lands inside the focal spot, which diffraction makes about half a
+wavelength across: 0.01 to 0.29 wavelengths from the focus over six window
+sizes and three frequencies. The wave straight from the source crosses the
+spot, and its phase there, which the tank's size sets, moves the peak
+within it. Neither more damping nor smoothing out the half-wavelength
+ripple along the axis pins it closer, so the Math page, the Story and the
+check all allow a third of a wavelength. The first check, at an eighth,
+passed only because an earlier check had left the wave speed doubled.
+
+**Beats** runs two sources either side of the axis, at f and 1.2 f, with
+a probe where they arrive. They fall into and out of step every
+1 / |f₁ − f₂|, 2 s at the scene's 2.5 Hz; the probe times 2.00 s. Its
+frequency reads near the higher source's, not the mean: a small source
+sends out more at a higher frequency, so that one is the stronger there.
+
+**Around the lab:**
+
+- **Math** gains three panels: the node spacing against λ/2 (and, between
+  resonances, why the cavity is quiet and where its nearest resonances
+  are), the far focus against √(a² − b²), and the beat period against
+  1 / |f₁ − f₂|.
+- **The Story** tells the cavity's nodes, its ringing at a resonance and
+  its quiet between them; the mirror's focus; beats timed by a probe; and
+  what a probe counts: the source's frequency in open water (with how far
+  its amplitude has fallen), the same frequency inside glass, where the
+  wavelength shortens instead, and a moving source's shifted pitch.
+- **Experiments:** **Find another resonance** in Standing waves, which
+  counts once f has held long enough for the old ringing to die away, and
+  **Halve the beat period** in Beats.
+- **Every scene sets its damping**, since a scene sets only the settings it
+  names, and the cavity (0.2) and the mirror (0.3) need their own.
+- The director films each probe and the mirror's far focus. The source
+  card's note on its own frequency now covers a scene's, not only Random
+  sources'. Calm the water starts the probes' records again.
+
+### Deferred: a still pool that flows freely
+
+A Fluid pool at rest does not quite flow. Each particle feels only a few
+neighbours, so the settled pool is a particle lattice: an elastic solid
+with a small yield stress. Tilt gravity 1.5° and the surface follows about
+half way and stops; tilt it 1.5° the other way and it follows about
+two-fifths. The
+same stiffness makes a slosh run about 1.4 times faster than shallow-water
+theory (3.4 to 3.7 s against 5.1 s). Measured fixes:
+
+- **A wider kernel** (radius 1.25 times, with the pressure constants
+  halved): the surface follows about nine-tenths of the tilt one way and
+  two-thirds the other, at about 1.5 times the solver's cost, and every
+  scene would need its pressures tuned again.
+- **Finer spacing** (0.34 in place of 0.42): it flows fully, at about 2.3
+  times the cost, and the pool is visibly restless (½v² near 150 px²/s²).
+- **Thermal noise** only frees it at ½v² near 420 px²/s², a visible
+  shimmer; changing the pressure constants alone does not help.
+
+None is a clear win, so the solver is unchanged in this release and the
+choice is Dennis's.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | A bounce keeps its path: one ball at 1500 by 900 px/s against the folded billiard path for 4 s, and four pairs (head-on, glancing, unequal) against the exact elastic answer, both within 0.01 px. Standing waves: the nodes within 1 % of λ/2; the cavity rings at a resonance (m a whole number, gain between 5 and 12, under the energy warning); halfway between two it stays under a quarter of that gain. The mirror's brightest point within a third of a wavelength of its far focus. The beat period within 2 % of 1 / \|f₁ − f₂\|. A probe counts the source's frequency within 1 % over a full 8 s record. The Mach check now gives back the wave speed it borrows. |
+| `world.py` | Each Waves probe floats as a buoy, float, mast and cap, riding the surface under it to 10⁻⁴. |
+| `interact.py` | The Probe tool places a probe and drags it; a probe records the surface and selects; Probe frequency joins the readouts. |
+| `notebook.py` | Waves' node spacing, far focus and beat period panels agree in their scenes. The Guide legend check takes its counts from the rail. |
+| `workspace.py` | End on the tool rail is held to the rail's own last tool, and takes the focus. |
+| `solar.py` | The Moon's tilt is held to the range the Sun nods it through, 4.95 to 5.35 degrees. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.24.0`.
+
+**These pass in full:**
+
+- check 102 (89 before)
+- world 133 (132 before)
+- interact 22 (19 before)
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+
+**Fail the same way on main:**
+
+- **notebook**, 29 of 30 (27 checks before):
+  `fluid_buoyancy_check_agrees`. The Floats scene draws a new random seed
+  for its wall jitter each time it is built, and the 0.5 float settles
+  44.3 to 50.2 % under over eight builds, at the edge of the panel's 12 %
+  band. This run read 43.8 %, and main's read 43.0 %. Fluid is unchanged
+  in this release.
+- **shell**, 179 of 180, run alone: `settings_phone_fills_the_screen`,
+  Graphics 41 px wider than the dialog on a 390 px phone without the web
+  fonts, as in 2.23.0. The tooltip check passes with Waves' new text.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`. Four posts stand,
+  not five, as in 2.23.0.
+- **solar**, 41 of 43 on its last run: `sol_earth_inspect` ("365 days"
+  where the check expects "1.00 yr"), as in 2.23.0. The other is below.
+
+**Seen once, in code this release does not touch:**
+
+- **solar**: `sol_year_energy_kept`, on one of three runs. The year starts
+  from wherever the scene's first 300 ms of real time left it, and the
+  energy error at the year's end, −7.33 × 10⁻⁸, sat 2 % past the largest
+  one sampled every 24 steps, −7.17 × 10⁻⁸. It passed on the other two
+  runs and on main. No Gravity code changed.
+
+**Found on the first runs, and run again:**
+
+- **check**, 101 of 102 on the first run:
+  `standing_quiet_between_resonances` read a gain of 1.97 against its 1.8
+  bound. The Mach check had set the wave speed to 120 cells/s and left it,
+  so Standing waves was built at twice its speed, a cavity 150 cells long.
+  Fresh, the scene reads 1.06 to 1.43 across six window sizes. The Mach
+  check now gives the speed back, and the quiet check holds the gain under
+  a quarter of the resonant gain just measured in the same tank.
+- **check**, 101 of 102 on the second run: with the speed restored,
+  `ellipse_far_focus` found the brightest point 2.16 cells from the focus,
+  over its bound of an eighth of a wavelength (1.88). The bound had passed
+  only at the doubled speed. Measured over six window sizes and three
+  frequencies, the peak lies 0.01 to 0.29 wavelengths from the focus,
+  inside the focal spot. Neither damping nor smoothing pins it closer.
+  The check, the Math panel and the Story now allow a third of a
+  wavelength. At 1366 by 768, the worst size, the peak lies 3.96 cells
+  off; the Math panel there now reads in agreement (8.3 % against 10.5 %),
+  and the Story tells the focus.
+- **check**, 102 of 102 on the third run.
+- **notebook**, 26 of 27 on the first run: `guide_legend_matches_rail`
+  expected eight rows, the Random row sixth. The legend matched the rail
+  glyph for glyph and key for key; the Probe tool had made it nine rows.
+  The counts now come from the rail.
+- **workspace**, 107 of 108 on the first run: `tools_end_selects_last`
+  expected Glass, Waves' last tool before Probe. It now takes the rail's
+  own last tool.
+- **solar**, on two runs: `sol_tilts_to_the_ecliptic` read the Moon at
+  5.30 degrees against 5.24 ± 0.05. On this branch and on main alike, the
+  Moon's tilt moves from 5.241 to 5.298 and back within the first 0.6 s of
+  simulated time, so the 300 ms before the pause decided the check. It
+  passed on 2.23.0's run and failed on 2.22.0's. The check now holds the
+  range the tilt nods through, and passes.
 
 ## 2.23.0 (12/03/2026)
 

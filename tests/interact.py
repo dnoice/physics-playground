@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.22)
+    - Title: Interaction Test (digiSpace Edition - v2.24)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.22.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks the
+      Waves Probe tool: placed and dragged in one move, recording, selected by
+      another tool and read out.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: the opening's control is off duty
       until Gap or Demon raises the divider, and Newton's cradle notes that
@@ -111,6 +114,22 @@ with sync_playwright() as p:
     r = pg.evaluate("PhysicsPlayground.labs.waves.sources.length")
     ok("source_added", r == 1, r)
     ok("f_enabled_with_source", not pg.evaluate("document.getElementById('ctl-waves-f').disabled"))
+    # waves: the Probe tool (I) floats a probe where it is pressed and carries it to where the drag ends; it records the
+    # surface while the tank runs, and a click on it with another tool selects it for Inspect.
+    pg.evaluate("PhysicsPlayground.pause()")
+    pg.keyboard.press("i"); pg.wait_for_timeout(100)
+    tool = pg.evaluate("PhysicsPlayground.labs.waves.p.tool")
+    pg.mouse.move(cx - 160, cy + 40); pg.mouse.down(); pg.mouse.move(cx - 120, cy + 70, steps=5); pg.mouse.up()
+    r = pg.evaluate("""([sx, sy]) => { const w = PhysicsPlayground.labs.waves, p = PhysicsPlayground.view.toWorld(sx, sy);
+      return { n: w.probes.length, d: w.probes.length ? Math.hypot(w.probes[0].x - p.x / w.cs, w.probes[0].y - p.y / w.cs) : -1 } }""", [cx - 120 - box["x"], cy + 70 - box["y"]])
+    ok("probe_placed_and_dragged", tool == "probe" and r["n"] == 1 and 0 <= r["d"] < 0.6, (tool, r))
+    pg.evaluate("PhysicsPlayground.play()"); pg.wait_for_timeout(1500); pg.evaluate("PhysicsPlayground.pause()")
+    rec = pg.evaluate("PhysicsPlayground.labs.waves.probes[0].n")
+    pg.keyboard.press("p"); pg.mouse.click(cx - 120, cy + 70); pg.wait_for_timeout(300)
+    r = pg.evaluate("(() => { const w = PhysicsPlayground.labs.waves; return [w.selectedId() === w.probes[0].id, w.probes.length, w.p.tool] })()")
+    ok("probe_records_and_selects", rec > 30 and r == [True, 1, "pulse"], (rec, r))
+    ok("probe_reads_out", "Probe frequency" in pg.inner_text("#readouts"), pg.inner_text("#readouts")[-120:])
+    pg.evaluate("PhysicsPlayground.play()")
     pg.click("#view-waves-int"); scene(pg, "#preset-waves-lens"); pg.wait_for_timeout(7000)
     pg.screenshot(path=shot("waves_lens_int.png"))
     # chaos: drag bob 2, paused so it is still where it was read when the mouse goes down
