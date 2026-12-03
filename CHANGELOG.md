@@ -221,19 +221,20 @@ of them.
 - capture 70
 - workspace 107
 - nav 45
+- shell 178
+- notebook 23
 
 **Fail the same way on 2.20.0:**
 
 - **solar**, 40 of 42: `sol_earth_inspect` and `sol_tilts_to_the_ecliptic`.
 - **placement**, 44 of 45: `fluid_post_radius_and_random`.
-- **notebook:** `collisions_speed_check_agrees`, which lands either side of
-  its 5 % line from run to run.
 
-**Run beside the capture suite:**
+**Passed on a second run:**
 
-- **shell**, 176 of 178. Chaos's `phase_click_starts_there` and
-  `phase_click_restarts_the_run` missed a click on the phase map. Chaos is
-  untouched by this release.
+- **notebook:** on its first run, `collisions_speed_check_agrees` landed at
+  5.8 % against its 5 % line, as it does from run to run.
+- **shell:** run beside the capture suite's recording, Chaos's two
+  phase-map click checks missed their click.
 
 ## 2.20.0 (12/03/2026)
 
