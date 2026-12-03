@@ -37,4 +37,4 @@
       16.4+)
 ---------
 */
-export const APP = { name: 'Physics Playground', version: '2.21.0', home: 'https://dnoice.github.io/physics-playground/', source: 'https://github.com/dnoice/physics-playground' };
+export const APP = { name: 'Physics Playground', version: '2.21.1', home: 'https://dnoice.github.io/physics-playground/', source: 'https://github.com/dnoice/physics-playground' };

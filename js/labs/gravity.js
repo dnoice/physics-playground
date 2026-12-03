@@ -4,7 +4,7 @@
     - File Name: gravity.js
     - Relative Path: js/labs/gravity.js
     - Artifact Type: javascript
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,18 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call: the short mass units read M Sun, M Jup and M Earth, with
+      a no-break space between the M and its body. On his call for shorter
+      tooltips: the softening, mass, orbit-speed and tilt notes, the Well
+      switch's full name, the dice's tip and the well's Math lines are
+      shorter. On his call for a camera that can hold still: Chase in the view
+      controls (psp:chase), off to keep the view still while a selected body's
+      ring and the head-up target stay on it. On his call to fix the flat
+      view's render: the potential field's contours are traced as lines
+      (marching squares) and stroked at screen resolution, quiet beside the
+      trails and brighter each tenfold step, in place of bands baked into a
+      coarse image that came out blurred and beaded.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well simulation scene: a ninth scene,
       Gravity well, of a star with five worlds and a comet inside the frame
@@ -29,18 +41,6 @@
       follows its body; the selection contract and the list of bodies. The Pan
       tool, the Follow switch, the Zoom dial with its View group and Release
       camera are gone, the view controls doing each; Tilt marks joins Display.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for worlds shaped by their distance from their stars:
-      every world's climate from the light of every star (climate.js), kept up
-      to date as bodies move and following the starlight with a lag; Inspect's
-      starlight, temperature, air, climate and rotation rows and a star's
-      luminosity; climate colours and heat glow in the flat view; temperature
-      and starlight in the tracks; warmth kept by rewind and saved states. On
-      Dennis's call for recordings shot like a film: interest() names close
-      encounters, mergers, ejections, the fastest body, the heaviest body and
-      its system, and each Solar System world with its moons; releaseCam() and
-      retakeCam() set Follow and the followed body aside while the director
-      films and hand them back after.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -105,7 +105,7 @@ import { brushRing, drawLit, drawStar, followRing, hoverTag, rampRgb, segDist } 
 
 import { Series } from '../core/series.js';
 import { fmtQ, sig, unitOf, unitSystem } from '../core/units.js';
-import { TAU, clamp, fmtSI, rand } from '../core/util.js';
+import { TAU, clamp, fmtSI, rand, store } from '../core/util.js';
 import { view } from '../core/view.js';
 import { navAnim } from '../shell/camera.js';
 import { setParam } from '../shell/lifecycle.js';
@@ -140,6 +140,52 @@ export const bodyRadius = m => 1.5 + 1.65 * Math.cbrt(m);
 export const massIdx = m => clamp(Math.round(70 + 185 * Math.log10(m + 1) / Math.log10(2001)), 0, 255);
 export const massColor = m => RAMP_HEAT.css[massIdx(m)];
 export const massRgb = m => rampRgb(RAMP_HEAT, massIdx(m));
+
+/* Contours of a grid of log10 |Φ| (the flat view's potential field), one Path2D per level at k/4, by marching squares
+   with each crossing placed by linear interpolation along the cell's edge. A cell spanning more than 0.3 in L would
+   put lines closer than the grid can resolve, so it draws none. Sample (x, y) sits at the centre of grid cell (x, y),
+   cs px across. Each level is coloured as the heat ramp has it there, faint beside the trails; every tenfold step is
+   brighter and wider. */
+const FIELD_MIN = -0.84, FIELD_SPAN = 0.3;
+function fieldContours(L, fw, fh, cs) {
+  const paths = new Map(), R = RAMP_HEAT.rgb;
+  const at = (x, y) => [(x + 0.5) * cs, (y + 0.5) * cs];
+  for (let y = 0; y < fh - 1; y++) {
+    for (let x = 0; x < fw - 1; x++) {
+      const i = y * fw + x, a = L[i], b = L[i + 1], c = L[i + fw + 1], d = L[i + fw];
+      const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d);
+      if (hi < FIELD_MIN || hi - lo > FIELD_SPAN) continue;
+      for (let k = Math.ceil(Math.max(lo, FIELD_MIN) * 4); k / 4 <= hi; k++) {
+        const v = k / 4;
+        // Corners above the level, as bits: a top-left, b top-right, c bottom-right, d bottom-left.
+        const m = (a > v ? 8 : 0) | (b > v ? 4 : 0) | (c > v ? 2 : 0) | (d > v ? 1 : 0);
+        if (m === 0 || m === 15) continue;
+        const [x0, y0] = at(x, y), f = (p, q) => (v - p) / (q - p);
+        const top = [x0 + f(a, b) * cs, y0], right = [x0 + cs, y0 + f(b, c) * cs], bottom = [x0 + f(d, c) * cs, y0 + cs], left = [x0, y0 + f(a, d) * cs];
+        let P = paths.get(k);
+        if (!P) { P = new Path2D(); paths.set(k, P); }
+        const seg = (p, q) => { P.moveTo(p[0], p[1]); P.lineTo(q[0], q[1]); };
+        // The two saddles split by the cell's mean, so a contour never crosses itself.
+        const mid = (a + b + c + d) / 4 > v;
+        switch (m) {
+          case 1: case 14: seg(left, bottom); break;
+          case 2: case 13: seg(bottom, right); break;
+          case 3: case 12: seg(left, right); break;
+          case 4: case 11: seg(top, right); break;
+          case 6: case 9: seg(top, bottom); break;
+          case 7: case 8: seg(left, top); break;
+          case 5: if (mid) { seg(left, top); seg(bottom, right); } else { seg(left, bottom); seg(top, right); } break;
+          case 10: if (mid) { seg(left, bottom); seg(top, right); } else { seg(left, top); seg(bottom, right); } break;
+        }
+      }
+    }
+  }
+  return [...paths].map(([k, path]) => {
+    const t = clamp((k / 4 + 1) / 3.2, 0, 1), decade = k % 4 === 0, idx = Math.round(70 + t * 160) * 3;
+    // Quiet beside the trails: a contour is a map line under the orbits, never mistaken for one.
+    return { path, w: decade ? 1.25 : 0.75, css: `rgba(${R[idx]}, ${R[idx + 1]}, ${R[idx + 2]}, ${(decade ? 0.2 : 0.1) + t * (decade ? 0.22 : 0.14)})` };
+  });
+}
 /* Masses here are thousandths of the Sun's, so the Sun is 1000; Jupiter (JUP) and Earth (EARTH) in those units, from
    the IAU mass ratios. */
 export const JUP = 1000 / 1047.348644, EARTH = 1000 / 332946.0487;
@@ -286,10 +332,10 @@ export const gravity = {
     '<b>Random</b>, under the tools, gives each body you place a random planet class (terrestrial, super-Earth, sub-Neptune, ice giant or gas giant, now and then a brown dwarf) and a mass in that class\'s range. Off, the type and mass come from New bodies in Controls, where a chosen type keeps the mass within its range.',
     '<b>Planet classes</b> follow the research reference: by mass, a world under 1.5 Earth masses is terrestrial, then a super-Earth to 4.4, a sub-Neptune to 10, an ice giant to 50 and a gas giant to 13 Jupiter masses, where brown dwarfs begin. Follow a planet to read its radius, density, gravity and escape speed in Inspect.',
     '<b>Climate</b> follows starlight: every star warms each world by its brightness over the square of its distance. Close in, rock melts and tides turn one face to the star; inside the runaway limit oceans boil into a pale, Venus-like sky; where water stays liquid come oceans and clouds; farther out ice caps spread until the world freezes over. Giants darken and glow when hot and turn pale when cold. Follow a world to read its starlight, temperatures, air, climate and spin in Inspect.',
-    '<b>Click a body</b>, its orbit or its trail to follow it with the camera, then zoom in to see its sunlit face. Click the body again, or press Follow in the view controls, to let go. <b>Select</b> (Q) in the view controls makes every click a pick, so nothing is thrown by mistake, and Inspect lists every body.',
+    '<b>Click a body</b>, its orbit or its trail to follow it with the camera, then zoom in to see its sunlit face. Click the body again, or press Follow in the view controls, to let go. With <b>Chase</b> off in the view controls, the view holds still and only the ring and the head-up target stay on the body. <b>Select</b> (Q) in the view controls makes every click a pick, so nothing is thrown by mistake, and Inspect lists every body.',
     '<b>Delete</b> removes bodies you click or brush over. The hand in the view controls, or Space-drag, pans the view. Hover a body to read its name, mass and speed.',
     '<b>Our Solar System</b>: click a planet to follow it, then zoom in; its moons appear once they stand clear of it. <b>Orbits</b> and <b>Names</b> under Display draw each named body\'s ellipse and name, and the clock reads the date.',
-    '<b>Gravity well</b>: in 3D, <b>Well</b> under Display draws the potential as a sheet. Each heavy body sinks it as deep as its pull, sits in its own throat, and everything lighter rides the surface, so a world circles at the depth its orbit keeps and the comet dives into the throat and climbs back out. Throw a body from the sheet to see how fast it must go to climb out. The flat view shows the same potential as contour bands.',
+    '<b>Gravity well</b>: in 3D, <b>Well</b> under Display draws the potential as a sheet. Each heavy body sinks it as deep as its pull, sits in its own throat, and everything lighter rides the surface, so a world circles at the depth its orbit keeps and the comet dives into the throat and climbs back out. Throw a body from the sheet to see how fast it must go to climb out. The flat view shows the same potential as contour lines over a glow.',
   ],
   dock: { key: 'tool', label: 'Pointer tool', options: [
     { id: 'throw', label: 'Throw', key: 't', icon: 'throw', hint: 'Drag to throw a body · click empty sky to drop one into orbit · click a body to follow it' },
@@ -298,7 +344,7 @@ export const gravity = {
   // follow and zoom are the camera's own state, kept in saved states and set by each scene; the rail's Follow and zoom
   // controls change them. marks draws the 3D view's drop lines and foot rings.
   p: { tool: 'throw', G: 1, soft: 4, launchMass: 2, kind: 'auto', rand: false, orbitK: 1, merge: true, trails: true, trailLen: 360, follow: true, zoom: 1, vectors: false, field: false, incl: 0, orbits: false, labels: true, marks: true, well: false, wellK: 1 },
-  random: { key: 'rand', label: 'Random new bodies', tip: 'Random new bodies: each one you place gets a random planet type and mass' },
+  random: { key: 'rand', label: 'Random new bodies', tip: 'Random new bodies: a random planet type and mass each' },
   presetId: 'solar',
   presets: [
     // Softening of 1 px: close passes end in a merge well before it matters, and the giants' moons, a few pixels out,
@@ -324,9 +370,9 @@ export const gravity = {
   ],
   controls: [
     { type: 'range', key: 'G', label: 'Gravity strength G', min: 0.1, max: 4, step: 0.05, fmt: v => v.toFixed(2) + '×', group: 'physics' },
-    { type: 'range', key: 'soft', label: 'Softening length ε', min: 0.0001, max: 30, log: true, qty: 'len', group: 'physics', note: 'Keeps close passes finite. The Solar System needs almost none: its moons sit a fraction of a pixel from their planets.' },
+    { type: 'range', key: 'soft', label: 'Softening length ε', min: 0.0001, max: 30, log: true, qty: 'len', group: 'physics', note: 'Keeps close passes finite. The Solar System needs almost none.' },
     // Down to the lightest terrestrial planet the reference admits (0.02 Earth masses), up to stars.
-    { type: 'range', key: 'launchMass', label: 'Mass of new bodies', min: 0.02 * EARTH, max: 2000, log: true, note: 'The star in most scenes weighs 1000 here, one solar mass; Jupiter is about 1 and Earth 0.003. A chosen type keeps the mass within its range.',
+    { type: 'range', key: 'launchMass', label: 'Mass of new bodies', min: 0.02 * EARTH, max: 2000, log: true, note: '1000 is one solar mass in sim units. A chosen type keeps its own range.',
       fmt: v => (unitSystem() === 'sim' ? v.toPrecision(3).replace(/\.?0+$/, '') : gravity.massText(v, true)), group: 'spawn' },
     { type: 'range', key: 'trailLen', label: 'Trail length', min: 20, max: TRAIL_CAP, step: 10, fmt: v => (v / 60).toFixed(1) + ' s', group: 'display' },
     { type: 'toggle', key: 'merge', label: 'Merge bodies on contact', group: 'physics', short: 'Merge on contact' },
@@ -336,12 +382,12 @@ export const gravity = {
     { type: 'toggle', key: 'orbits', label: 'Show each named body\'s orbit about what it circles', short: 'Orbits', group: 'display' },
     { type: 'toggle', key: 'labels', label: 'Show names of named bodies', short: 'Names', group: 'display' },
     { type: 'toggle', key: 'marks', label: 'Show a drop line and a foot ring under each body, to the orbital plane', short: 'Tilt marks', group: 'display' },
-    { type: 'toggle', key: 'well', label: 'Draw the potential as a gravity well: a sheet each mass sinks, with every body riding it', short: 'Well', group: 'display' },
+    { type: 'toggle', key: 'well', label: 'Draw the potential as a gravity well, with every body riding its sheet', short: 'Well', group: 'display' },
     { type: 'range', key: 'wellK', label: 'Well depth', min: 0.25, max: 4, log: true, fmt: v => v.toFixed(2) + '×', group: 'display',
       note: 'Height drawn per unit of potential. At 1× a star of one solar mass sinks three of its radii at its surface.' },
     { type: 'range', key: 'orbitK', label: 'Speed of dropped bodies', min: 0.5, max: 1.5, step: 0.01, fmt: v => v.toFixed(2) + '×',
-      note: 'At 1× a dropped body circles its host; slower falls into an ellipse inside, faster swings out, and √2 ≈ 1.41× escapes.', group: 'spawn' },
-    { type: 'range', key: 'incl', label: 'Tilt of new orbits', min: 0, max: 90, step: 1, unit: '°', note: 'Bodies dropped with a click or added from the panel get a random tilt up to this angle.', group: 'spawn' },
+      note: 'At 1× a dropped body circles its host; slower falls inward, √2 ≈ 1.41× escapes.', group: 'spawn' },
+    { type: 'range', key: 'incl', label: 'Tilt of new orbits', min: 0, max: 90, step: 1, unit: '°', note: 'Each new body gets a random tilt up to this angle.', group: 'spawn' },
     { type: 'seg', key: 'kind', label: 'Type of new bodies', options: [['auto', 'By mass'], ...Object.entries(KINDS).filter(([, k]) => k.odds).map(([id, k]) => [id, k.short])], group: 'spawn' },
     { type: 'toggle', key: 'rand', label: 'Random new bodies: a random planet type and mass for each one placed', short: 'Random type and mass', group: 'spawn' },
   ],
@@ -852,7 +898,7 @@ export const gravity = {
   /* ---------- the selection contract (ARCHITECTURE.md): the followed body is the selection ---------- */
   selected() { return this.track == null ? null : this.bodies.find(q => q.id === this.track) || null; },
   selectedId() { return this.selected() ? this.track : null; },
-  /* Selecting a body follows it with the camera, as a click on it always has; null lets the camera go. */
+  /* Selecting a body follows it with the camera, as a click on it always has, unless Chase is off; null lets it go. */
   select(id) {
     if (id == null) { this.track = null; updateNav(); return true; }
     const b = this.bodies.find(q => q.id === id); if (!b) return false;
@@ -919,7 +965,7 @@ export const gravity = {
       }
       if (KINDS[b.kind].family && b.kind !== 'brown' && P.kind === 'star' && b.m * 25 >= P.m) rows.push(['Planet by IAU rules', `no: ${(b.m / P.m * 100).toFixed(1)} % of its star's mass`, 'The IAU\'s working definition of an exoplanet needs less than 1/25 of the mass of what it orbits; heavier, it is a binary companion.']);
     } else rows.push(...(ph ? [] : [['Radius of this body', fmtQ(this, 'len', b.r), 'The drawn and collision radius.']]), ['Speed through space', fmtQ(this, 'speed', Math.hypot(b.vx, b.vy, b.vz)), 'Nothing else is here to measure against.']);
-    return { id: b.id, kicker: `${name} · camera following`, short: name, focus, title, color: this.bodyColor3(b), spot: true, rows, actions: [
+    return { id: b.id, kicker: `${name} · ${this.chase ? 'camera following' : 'view held still'}`, short: name, focus, title, color: this.bodyColor3(b), spot: true, rows, actions: [
       { label: 'Delete body', run: () => { const m = this.bodies; this.bodies = m.filter(q => q !== b); this.track = null; this.accDirty = true; this.E0 = this.energy(); updateNav(); } },
     ] };
   },
@@ -982,26 +1028,44 @@ export const gravity = {
   massText(m, short, n = 3) {
     if (unitSystem() === 'sim') return short ? `m ${m < 10 ? m.toFixed(2) : m.toFixed(0)}` : fmtSI(m);
     const sun = m / 1000, jup = m / JUP, earth = m / EARTH;
-    // Abbreviations in plain letters: the astronomical symbols for the Sun, Jupiter and Earth are missing from many fonts.
-    return sun >= 0.05 ? `${sig(sun, n)} ${short ? 'Msun' : 'solar masses'}` : jup >= 0.03 ? `${sig(jup, n)} ${short ? 'MJup' : 'Jupiter masses'}` : `${sig(earth, n)} ${short ? 'MEarth' : 'Earth masses'}`;
+    // Abbreviations in plain letters, M Sun, M Jup and M Earth: the astronomical symbols for the Sun, Jupiter and Earth are
+    // missing from many fonts. A no-break space keeps the M with its body when a narrow readout wraps.
+    const unit = (body, long) => (short ? `M\u00a0${body}` : long);
+    return sun >= 0.05 ? `${sig(sun, n)} ${unit('Sun', 'solar masses')}` : jup >= 0.03 ? `${sig(jup, n)} ${unit('Jup', 'Jupiter masses')}` : `${sig(earth, n)} ${unit('Earth', 'Earth masses')}`;
   },
   inspectHint: 'Click a body, or its orbit, to follow it and inspect it here.',
   stateSummary() { return { bodies: this.bodies.length }; },
-  navExtras: [{ id: 'follow', label: 'Follow', icon: 'follow', title: 'Follow the centre of mass · click a body on the stage to follow it instead · click again to free the camera',
-    pressed: () => gravity.p.follow || gravity.track != null,
+  /* Whether the camera chases the selected body. A preference kept in this browser (psp:chase), not part of a scene or
+     a saved state: off, the view holds still when a body is selected, and only its follow ring and the head-up
+     display's target box go with it. A planet close to its star, followed, whips the whole scene round each orbit. */
+  chase: store.get('chase', true),
+  chased() { return this.chase ? this.selected() : null; },
+  navExtras: [{ id: 'follow', label: 'Follow', icon: 'follow', tip: 'Follow the centre of mass',
+    pressed: () => gravity.p.follow || gravity.chased() != null,
     run() {
-      const on = gravity.p.follow || gravity.track != null;
-      gravity.track = null; gravity.p.follow = !on;
+      const on = gravity.p.follow || gravity.chased() != null;
+      if (gravity.chase) gravity.track = null;
+      gravity.p.follow = !on;
       announce(on ? 'Camera free' : 'Following the centre of mass');
+    } },
+  { id: 'chase', label: 'Chase the selected body', icon: 'chase', tip: 'Chase the selected body · off, the view holds still',
+    pressed: () => gravity.chase,
+    run() {
+      gravity.chase = !gravity.chase; store.set('chase', gravity.chase);
+      if (gravity.chase) gravity.trackEase = 0;
+      const b = gravity.selected();
+      announce(gravity.chase ? (b ? `Chasing ${nameOf(b)}` : 'The camera will chase a selected body') : 'The view holds still when a body is selected');
     } }],
-  camLocked() { return this.p.follow || this.track != null; },
-  onUserPan() { this.p.follow = false; this.track = null; },
+  camLocked() { return this.p.follow || this.chased() != null; },
+  // A drag of the view lets the camera go: it stops following, and a chased body is let go with it. A body selected
+  // with Chase off stays selected, since the camera never held it.
+  onUserPan() { this.p.follow = false; if (this.chase) this.track = null; },
   // The zoom is kept in p.zoom, so a saved state and a scene's own zoom come back as they were.
   onCamZoom() { this.p.zoom = this.cam.z; },
   /* A click on a body with Throw follows it, and a click on the followed body lets it go. */
   followBody(b) {
-    if (this.track === b.id) { this.select(null); announce('Camera released'); return; }
-    this.select(b.id); announce(`Following ${nameOf(b)}`);
+    if (this.track === b.id) { this.select(null); announce(this.chase ? 'Camera released' : `${nameOf(b)} deselected`); return; }
+    this.select(b.id); announce(this.chase ? `Following ${nameOf(b)}` : `${nameOf(b)} selected; the view holds still`);
   },
   extent() {
     const B = this.bodies; if (!B.length) return null;
@@ -1016,7 +1080,7 @@ export const gravity = {
     return Number.isFinite(x0) ? { x0: x0 - 20, y0: y0 - 20, x1: x1 + 20, y1: y1 + 20 } : null;
   },
   frameView() {
-    const E = this.extent(); this.track = null;
+    const E = this.extent(); if (this.chase) this.track = null;
     if (!E) return { x: 0, y: 0, z: 1 };
     return { x: (E.x0 + E.x1) / 2, y: (E.y0 + E.y1) / 2, z: Math.min(view.w / (E.x1 - E.x0 + 80), view.h / (E.y1 - E.y0 + 80)) };
   },
@@ -1183,30 +1247,39 @@ export const gravity = {
     }
     return out;
   },
+  /* The potential field in the flat view: log10 |Φ| of the 24 heaviest bodies, sampled on a coarse grid of about
+     40 000 points. The grid fills a soft glow, upscaled, which a smooth field can bear; the contours are drawn apart,
+     as lines traced across the grid (marching squares) and stroked at the screen's own resolution, so they stay
+     crisp on any display. One line every factor of 10^¼, each tenfold step brighter; where the lines would crowd
+     closer than the grid can tell apart, near a body, they are left out and the glow carries the depth. */
   drawField(g, w, h, ox, oy, z) {
-    const cs = Math.max(5, Math.ceil(Math.sqrt(w * h / 40000))), fw = Math.ceil(w / cs), fh = Math.ceil(h / cs);
+    const cs = Math.max(5, Math.ceil(Math.sqrt(w * h / 40000))), fw = Math.ceil(w / cs) + 1, fh = Math.ceil(h / cs) + 1;
     if (!this.fld || this.fld.w !== fw || this.fld.h !== fh) {
       const c = document.createElement('canvas'); c.width = fw; c.height = fh;
-      const cx = c.getContext('2d'); this.fld = { w: fw, h: fh, c, cx, img: cx.createImageData(fw, fh) }; this.fldClock = 0;
+      const cx = c.getContext('2d'); this.fld = { w: fw, h: fh, c, cx, img: cx.createImageData(fw, fh), L: new Float32Array(fw * fh), lines: [] }; this.fldClock = 0;
     }
+    const F = this.fld;
     if (this.fldClock++ % 2 === 0) {
-      const heavy = [...this.bodies].sort((a, b) => b.m - a.m).slice(0, 24), e2 = Math.max(this.p.soft, 6) ** 2, d = this.fld.img.data, R = RAMP_HEAT.rgb;
-      for (let y = 0, o = 0; y < fh; y++) {
+      const heavy = [...this.bodies].sort((a, b) => b.m - a.m).slice(0, 24), e2 = Math.max(this.p.soft, 6) ** 2, d = F.img.data, R = RAMP_HEAT.rgb;
+      for (let y = 0, i = 0; y < fh; y++) {
         const wy = ((y + 0.5) * cs - oy) / z;
-        for (let x = 0; x < fw; x++, o += 4) {
+        for (let x = 0; x < fw; x++, i++) {
           const wx = ((x + 0.5) * cs - ox) / z;
           let phi = 0;
           for (const b of heavy) { const dx = wx - b.x, dy = wy - b.y; phi += b.m / Math.sqrt(dx * dx + dy * dy + e2); }
-          const L = Math.log10(phi + 1e-9), t = clamp((L + 1) / 3.2, 0, 1), f = L * 4 - Math.floor(L * 4), bd = Math.min(f, 1 - f);
-          const line = t > 0.05 ? Math.max(0, 1 - bd / 0.1) : 0, idx = Math.round(30 + t * 160 + line * 40) * 3;
-          d[o] = R[idx]; d[o + 1] = R[idx + 1]; d[o + 2] = R[idx + 2];
-          d[o + 3] = Math.round(t * t * 100 + line * line * 85);
+          const L = Math.log10(phi + 1e-9), t = clamp((L + 1) / 3.2, 0, 1), o = i * 4, idx = Math.round(30 + t * 160) * 3;
+          F.L[i] = L;
+          d[o] = R[idx]; d[o + 1] = R[idx + 1]; d[o + 2] = R[idx + 2]; d[o + 3] = Math.round(t * t * 100);
         }
       }
-      this.fld.cx.putImageData(this.fld.img, 0, 0);
+      F.cx.putImageData(F.img, 0, 0);
+      F.lines = fieldContours(F.L, fw, fh, cs);
     }
     g.imageSmoothingEnabled = true;
-    g.drawImage(this.fld.c, 0, 0, fw * cs, fh * cs);
+    g.drawImage(F.c, 0, 0, fw * cs, fh * cs);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const c of F.lines) { g.strokeStyle = c.css; g.lineWidth = c.w; g.stroke(c.path); }
+    g.restore();
   },
   /* A body's radius on the stage at zoom z: its own radius, never smaller than its floor, so a real world is true
      to size up close and still a dot from afar. */
@@ -1353,7 +1426,7 @@ export const gravity = {
     const B = this.bodies, cam = this.cam;
     let tb = null;
     if (this.track != null) { tb = B.find(b => b.id === this.track) || null; if (!tb) this.track = null; }
-    if (tb) { const k = this.trackEase = Math.min(1, this.trackEase + 0.06); cam.x += (tb.x - cam.x) * k; cam.y += (tb.y - cam.y) * k; }
+    if (tb && this.chase) { const k = this.trackEase = Math.min(1, this.trackEase + 0.06); cam.x += (tb.x - cam.x) * k; cam.y += (tb.y - cam.y) * k; }
     else if (this.p.follow && B.length) {
       let M = 0, cx = 0, cy = 0;
       for (const b of B) { M += b.m; cx += b.m * b.x; cy += b.m * b.y; }
@@ -1593,9 +1666,9 @@ export const gravity = {
       vars: L => {
         const t = [...L.bodies].sort((a, b) => b.m - a.m)[0]; if (!t || !(t.m > 0)) return [];
         const A = t.m * L.wellUnit(), R = t.r, n = nameOf(t);
-        return [['A / R²', (A / (R * R)).toFixed(2), `${n}'s depth constant over the square of its radius: how deep its well is at its surface, in its radii.`],
-          ['h / R', (wellSeat(A, R) / R).toFixed(3), `Where ${n}'s centre sits in its own well, in its radii below the orbital plane.`],
-          ['r₀ / R', (wellContact(A, R) / R).toFixed(3), `The ring on which ${n} touches the surface; 0 when it rests on the bottom of its bowl.`]];
+        return [['A / R²', (A / (R * R)).toFixed(2), `How deep ${n}'s well is at its surface, in its radii.`],
+          ['h / R', (wellSeat(A, R) / R).toFixed(3), `How far ${n}'s centre sits below the plane, in its radii.`],
+          ['r₀ / R', (wellContact(A, R) / R).toFixed(3), `The ring where ${n} touches the sheet; 0 when it rests in its bowl.`]];
       },
     },
     virial: {
@@ -1621,7 +1694,7 @@ export const gravity = {
     <div class="f" data-live="vcirc" data-tex="v = \\sqrt{\\frac{G\\,(M + m)}{r}}"></div>
     <p>Kepler’s third law ties the period to the semi-major axis alone, for the pair of masses together. The Kepler scene gives three eccentricities one axis, so all three share one period; the panel times a full turn of the followed planet against it.</p>
     <div class="f" data-live="kepler" data-tex="T = 2\\pi \\sqrt{\\frac{a^3}{G\\,(M + m)}}"></div>
-    <p>The potential field draws Φ for the 24 heaviest bodies. Each contour band is a factor of 10<sup>¼</sup> in |Φ|.</p>
+    <p>The potential field draws Φ for the 24 heaviest bodies. Each contour line is a factor of 10<sup>¼</sup> in |Φ|, and every fourth, a tenfold step, is brighter.</p>
     <div class="f" data-tex="\\Phi(\\mathbf r) = -\\sum_j \\frac{G\\, m_j}{|\\mathbf r - \\mathbf r_j|}"></div>
     <p>In 3D, <b>Well</b> draws Φ as height. Around each of the 16 heaviest bodies the sheet sinks as A/r, and inside a body's radius R it follows the shell theorem's bowl, so the sheet is the potential of the balls as drawn. A star of one solar mass at G = 1× sinks three of its radii at its surface, A = 3R², which Well depth scales.</p>
     <div class="f" data-tex="z(r) = \\begin{cases} -A/r &amp; r \\ge R \\\\ -A\\,\\dfrac{3R^2 - r^2}{2R^3} &amp; r &lt; R \\end{cases}"></div>

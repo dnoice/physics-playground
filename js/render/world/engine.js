@@ -72,6 +72,8 @@ const GRADE = {
     }`,
 };
 
+// Each scene, like this module and its helpers, is stamped with the release in index.html's import map (see Release
+// stamps in ARCHITECTURE.md); tools/site.mjs fails a build that adds one without its stamp.
 const LOADERS = {
   gravity: () => import('./scenes/gravity.js'), collisions: () => import('./scenes/collisions.js'), fluid: () => import('./scenes/fluid.js'),
   waves: () => import('./scenes/waves.js'), chaos: () => import('./scenes/chaos.js'), cloth: () => import('./scenes/cloth.js'), fields: () => import('./scenes/fields.js'),

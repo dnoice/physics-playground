@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Instruments Deck (digiSpace Edition - v2.19)
+    - Title: Instruments Deck (digiSpace Edition - v2.21)
     - File Name: instruments.js
     - Relative Path: js/shell/instruments.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: a derived reading's tooltip ends
+      "· derived from other readings".
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one timeline: the scope draws the timeline's marks
       from timelineMarks(), as the rewind track does: a running recording in
@@ -24,8 +27,6 @@
     - 2.7.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Exports a
       reading's sampled history and the figure-and-unit formatter, so the
       head-up display's tape shows Telemetry's own text and trace.
-    - 2.5.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — sparkPath()
-      is shared with the Inspect pane's figure sparklines.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -185,7 +186,7 @@ export function updateGauges(lab, rows) {
       const pr = lab.primary ?? 2, tier = r[3] || ((Array.isArray(pr) ? pr.includes(r[0]) : i < pr) ? 'primary' : 'secondary');
       n.label = r[0]; n.dt.textContent = r[0]; n.hit.setAttribute('aria-label', `Plot ${r[0]}`);
       n.root.classList.toggle('primary', tier === 'primary'); n.root.classList.toggle('derived', tier === 'derived');
-      n.root.title = tier === 'derived' ? `${r[0]} (derived: computed from other figures, not measured directly)` : r[0];
+      n.root.title = tier === 'derived' ? `${r[0]} · derived from other readings` : r[0];
     }
     if (n.text !== r[1]) { n.text = r[1]; setValue(n.dd, r[1]); }
     if (r[2]) n.dd.setAttribute('data-state', r[2]); else n.dd.removeAttribute('data-state');

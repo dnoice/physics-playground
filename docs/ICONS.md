@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Interface Icon Inventory (digiSpace Edition - v2.20)
+    - Title: Interface Icon Inventory (digiSpace Edition - v2.21)
     - File Name: ICONS.md
     - Relative Path: docs/ICONS.md
     - Artifact Type: docs
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a camera that can hold still: videocam, Gravity's
+      Chase in the view controls, the 88th glyph.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       on Dennis's request for a list of every icon in the interface and where
       it sits. Taken from the code's own tables and markup and checked
@@ -36,7 +39,7 @@
       its control, element id and source file.
     - Tables for the glyphs that vary by lab: tools, views, control sections
       and the Story's moments.
-    - An alphabetical index of all 87 glyphs in the font subset.
+    - An alphabetical index of all 88 glyphs in the font subset.
     - The steps for adding, swapping or removing a glyph, and what
       tools/check.mjs does and does not catch.
 
@@ -56,7 +59,7 @@
 Every icon in the workspace is a glyph from one font, **Material Symbols
 Rounded**. Google Fonts serves the font cut down to exactly the glyphs the
 interface uses: the `icon_names` list in the font link of `index.html`. As of
-release 2.20.0 that list holds **87 glyphs**, and every one of them is drawn
+release 2.21.1 that list holds **88 glyphs**, and every one of them is drawn
 somewhere. This document says where.
 
 ## How a glyph reaches the page
@@ -177,6 +180,7 @@ the seven needs it.
 | `pan_tool` | Pan mode, `#nav-pan` (Space-drag) | View controls | `index.html` |
 | `fit_screen` | Frame the scene, `#nav-fit` (0) | View controls | `index.html` |
 | `my_location` | Follow, `#nav-follow` | Gravity only, from the lab's `navExtras` (`ICON.follow`) | `js/shell/navigator.js` |
+| `videocam` | Chase the selected body, `#nav-chase` | Gravity only, beside Follow (`ICON.chase`); pressed while the camera chases a selected body | `js/shell/navigator.js` |
 | A tool's glyph | Each tool in the tool dock, `#dock` | See [Tools and views](#tools-and-views) | `js/shell/dock.js` |
 | A view's glyph | Each view, `#views` | Chaos and Waves; see [Tools and views](#tools-and-views) | `js/shell/dock.js` |
 | `casino` | Random, `#dock-dice` | Gravity, Collisions, Fluid, Waves and Fields; Chaos and Cloth place nothing at random | `index.html` |
@@ -356,7 +360,7 @@ in Gravity and in Chaos.
 
 ## Alphabetical index
 
-All 87 glyphs in the font subset, with every place each one appears. "Story"
+All 88 glyphs in the font subset, with every place each one appears. "Story"
 means a moment in Insights › Story; the lab and kind are in the table above.
 
 | Glyph | Where it appears |
@@ -442,6 +446,7 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `vertical_split` | Chaos' Both view · Story |
 | `video_library` | The Library tab |
 | `video_settings` | Capture settings in the player bar · Settings › Capture tab |
+| `videocam` | Gravity's Chase |
 | `view_column` | Waves' Wall tool · Story |
 | `view_in_ar` | The Graphics button · Settings › Graphics tab |
 | `visibility` | The Display section in every lab · Details, on a dataset in the Library |

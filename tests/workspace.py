@@ -1,17 +1,22 @@
 """
 ✒ Metadata
-    - Title: Workspace Tests (digiSpace Edition - v2.19)
+    - Title: Workspace Tests (digiSpace Edition - v2.21)
     - File Name: workspace.py
     - Relative Path: tests/workspace.py
     - Artifact Type: test
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a deck that shows parts whole or not at all: at five
+      heights from the floor up, no part of Telemetry, Inspect or Insights
+      crosses its pane's bottom edge outside a scrolling list; the shortest
+      deck drops the readings, and a tall one hides nothing.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — One
       control per figure, with the focus caption's Pin to Telemetry; the
       objects list lists, sorts, selects by click and Enter and keeps focus;
@@ -348,6 +353,26 @@ with sync_playwright() as p:
     ok("side_enter_restores", abs(side_w() - nt["width"]) < 2 and pg.evaluate("JSON.parse(localStorage.getItem('psp:sidePx'))") == 0, round(side_w()))
     pg.focus("#deck-grip"); pg.keyboard.press("Enter"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(200)
     ok("deck_grip_keys", abs(deck_h() - (dk["height"] - 24)) < 3, round(deck_h()))
+    # Whole or nothing: at any height each part of the deck shows whole or not at all. Nothing outside a list that
+    # scrolls crosses a pane's bottom edge; the shortest deck keeps no readings, and a tall one hides nothing.
+    CUT = """(p) => { const pane = document.getElementById('dp-' + p), lim = pane.getBoundingClientRect().bottom, out = [];
+      for (const e of pane.querySelectorAll('*')) { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        if (!r.height || cs.display === 'inline' || cs.visibility === 'hidden') continue;
+        let scrolls = false; for (let a = e.parentElement; a && a !== pane; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowY)) scrolls = true;
+        if (!scrolls && r.top < lim - 1 && r.bottom > lim + 1) out.push((e.id || e.className) + ' +' + Math.round(r.bottom - lim)); }
+      return out; }"""
+    SIZE = "h => { const B = document.getElementById('bento'); B.classList.remove('deck-compact', 'deck-tall'); B.classList.add('deck-sized'); B.style.setProperty('--bay-px', h + 'px'); }"
+    UNFIT = "[...document.querySelectorAll('#tile-deck .unfit')].map(n => n.id || n.className.split(' ')[0])"
+    cuts, ends = [], {}
+    for hh in (112, 136, 160, 208, 280):
+        pg.evaluate(SIZE, hh)
+        for p in ("telemetry", "inspect", "insights"):
+            pg.click("#dt-" + p); pg.wait_for_timeout(250)
+            c = pg.evaluate(CUT, p)
+            if c: cuts.append((hh, p, c[:3]))
+            if p == "telemetry" and hh in (112, 280): ends[hh] = pg.evaluate(UNFIT)
+    ok("deck_whole_or_nothing", not cuts and "readouts" in ends[112] and ends[280] == [], (cuts, ends))
+    pg.click("#dt-telemetry"); pg.focus("#deck-grip"); pg.keyboard.press("Enter"); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(200)
     # Dragged to the top, the deck stops where the stage keeps 260 px.
     x, y = mid(bb("#deck-grip")); pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, 4, steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
     ok("deck_tallest_keeps_the_stage", 258 <= bb("#tile-stage")["height"] <= 264 and abs(int(aria("#deck-grip", "valuenow")) - int(aria("#deck-grip", "valuemax"))) < 2, round(bb("#tile-stage")["height"]))

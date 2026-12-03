@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Tile Content Styles (digiSpace Edition - v2.20)
+    - Title: Tile Content Styles (digiSpace Edition - v2.21)
     - File Name: tiles.css
     - Relative Path: css/tiles.css
     - Artifact Type: stylesheet
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,14 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the chart's caption takes two lines
+      before it is cut. On his call for a deck that shows a part whole or not
+      at all: .unfit hides what deck.js finds cut; the plot keeps 72 px, the
+      figure list one figure and the objects list one row, so either shows
+      whole or goes; a portrait that goes takes its indent, and a list that
+      goes gives Inspect its column back. Below 720 px the card keeps 150 px
+      before the objects list gets any.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call against muddy tints: the chosen preset, the selected
       object row, and the selected deck and Inspect view tabs stand on the
@@ -32,11 +40,6 @@
       counts are neutral with no amber fill, and Inspect's selection dot is
       gone. The Guide's tool, view, Random and scene cards give way to a flat
       legend with no hover or press.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for Insights that narrate the run: the Now and Story views
-      beside the deck's tabs, the Story's moments with their time, actions and
-      folded repeats, the amber unread counts, and a fade-in for new moments
-      that reduced motion leaves out.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -87,7 +90,7 @@
 .preset-list button[aria-checked="true"]::before { background: var(--amber); box-shadow: 0 0 8px color-mix(in oklab, var(--amber) 70%, transparent); }
 
 .details {
-  position: relative; display: grid; grid-template-columns: minmax(170px, 220px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px; align-items: start;
+  position: relative; display: grid; grid-template-columns: minmax(170px, 220px) minmax(0, 1fr); grid-template-rows: minmax(48px, 1fr) auto; column-gap: 14px; row-gap: 8px; align-items: start;
   min-height: 0; height: 100%; animation: tile-in 0.26s var(--ease) both;
 }
 .details[hidden] { display: none; }
@@ -96,7 +99,8 @@
 .details-name span { font-size: 12px; color: var(--muted); padding-top: 6px; }
 .details-name h3 { margin: 0; font: 700 17px/1.15 var(--font-display); letter-spacing: -0.005em; }
 .details .icon-btn { position: absolute; top: 0; right: 0; width: 28px; height: 28px; }
-/* Each figure is a small read-only gauge; one pinned to Telemetry wears the object's series colour. */
+/* Each figure is a small read-only gauge; one pinned to Telemetry wears the object's series colour. The list scrolls,
+   and its row in .details is never shorter than one figure (48 px), so it shows a whole one or goes. */
 .details-rows { grid-column: 2; grid-row: 1; align-self: stretch; margin: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; gap: 6px; padding-right: 34px; }
 /* A figure: name, value and the sparkline of its history; the whole tile focuses it in the chart below. */
 .drow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 40px; grid-template-rows: auto auto; column-gap: 6px; padding: 7px 8px 7px 10px; border-radius: 10px; background: linear-gradient(180deg, rgba(22, 27, 34, 0.7), rgba(12, 17, 24, 0.7) 30px); box-shadow: inset 0 0 0 1px var(--hair), var(--card-sheen); transition: background 0.15s; }
@@ -133,7 +137,6 @@
 .details-actions .btn { min-height: 30px; border-radius: 9px; font-size: 12.5px; }
 .details-actions:empty { display: none; }
 .details-how { margin: 10px 0 0 -68px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
-.tile-deck.deck-short .details-how { display: none; }
 .inspect-empty { display: flex; align-items: flex-start; gap: 12px; max-width: 640px; padding: 4px 2px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
 .inspect-empty[hidden] { display: none; }
 .inspect-empty .ms { font-size: 22px; color: var(--amber); flex: none; }
@@ -181,9 +184,12 @@ body.resizing-deck .grip-deck::before, body.resizing-side .grip-side::before { o
 .grip:focus-visible::after { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--cyan); }
 body.resizing-deck { cursor: row-resize; }
 body.resizing-side { cursor: col-resize; }
-/* Too short for a plot: the readings stay, the plot and the timing strip go. */
-.tile-deck.deck-short .deck-chart, .tile-deck.deck-short .perf { display: none; }
-.tile-deck.deck-short .deck-telemetry { grid-template-rows: auto; }
+/* Whole or nothing: a part the deck's height would cut goes until the grip gives it room (deck.js, fit()). A portrait
+   that goes takes its indent with it, and a list that goes gives its column back. */
+.tile-deck .unfit { display: none; }
+.details-portrait.unfit ~ .details-name { min-height: 0; padding-left: 0; }
+.details-portrait.unfit ~ .details-name :is(.details-actions, .details-how) { margin-left: 0; }
+.deck-inspect:has(> .objects.unfit) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 /* Inspect: the card (or how to select) beside the list of every object in the scene. */
 .deck-inspect { container: inspect / size; display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 34%); grid-template-rows: minmax(0, 1fr); column-gap: 14px; min-height: 0; }
 .deck-inspect > .details, .deck-inspect > .inspect-empty { grid-column: 1; grid-row: 1; }
@@ -205,8 +211,9 @@ body.resizing-side { cursor: col-resize; }
 .ocol[aria-pressed="true"] .ms { display: block; }
 .ocol.up .ms { transform: rotate(180deg); }
 .ocol:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-/* Rows exist only where they show: each sits at its place in a spacer as tall as the whole list. */
-.objects-list { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 9px; background: rgba(8, 12, 18, 0.55); box-shadow: inset 0 0 0 1px var(--hair); }
+/* Rows exist only where they show: each sits at its place in a spacer as tall as the whole list. The list is never
+   shorter than one row. */
+.objects-list { position: relative; min-height: var(--orow); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 9px; background: rgba(8, 12, 18, 0.55); box-shadow: inset 0 0 0 1px var(--hair); }
 .objects-list[hidden] { display: none; }
 .objects-list:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .objects-space { position: relative; }
@@ -220,18 +227,20 @@ body.resizing-side { cursor: col-resize; }
 .ocell:nth-child(2) { color: var(--muted); }
 .ocell.num { text-align: right; font: 400 11px/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .objects-empty { margin: 0; padding: 10px 2px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-@container tile (max-width: 720px) { .deck-inspect { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.3fr) minmax(130px, 1fr); row-gap: 10px; } .objects { grid-column: 1; grid-row: 2; padding-left: 0; box-shadow: none; } }
+@container tile (max-width: 720px) { .deck-inspect { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(min(150px, 100%), 1.3fr) minmax(0, 1fr); row-gap: 10px; } .objects { grid-column: 1; grid-row: 2; padding-left: 0; box-shadow: none; } }
 .deck-insights { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .ins-now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 12px; align-items: start; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .deck-insights .insights { align-content: start; }
 .deck-insights .insights:empty { display: grid; }
-@container tile (max-width: 720px) { .deck-insights { grid-template-columns: minmax(0, 1fr); } .deck-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .details { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; } .details-name { grid-row: 1; } .details-rows { grid-column: 1; grid-row: 2; padding-right: 0; } .details-focus { grid-column: 1; grid-row: 3; padding-right: 0; } }
-.deck-chart { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; }
+@container tile (max-width: 720px) { .deck-insights { grid-template-columns: minmax(0, 1fr); } .deck-tab-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .details { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(48px, 1fr) auto; } .details-name { grid-row: 1; } .details-rows { grid-column: 1; grid-row: 2; padding-right: 0; } .details-focus { grid-column: 1; grid-row: 3; padding-right: 0; } }
+/* The plot is never shorter than 72 px: a deck with less room loses the caption, then the chart, never squeezes it. */
+.deck-chart { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(72px, 1fr) auto; gap: 4px; }
 .deck-chart canvas { width: 100%; height: 100%; min-height: 0; display: block; }
 .scoping .deck-chart canvas { cursor: crosshair; touch-action: none; }
-.caption { margin: 0; font-size: 12px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Two lines before it is cut; past them, panel.js makes the rest its tooltip. */
+.caption { margin: 0; font-size: 12px; line-height: 1.35; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .scoping .caption { display: none; }
-.readouts { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 8px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 1px; }
+.readouts { margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(158px, 1fr); gap: 8px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 1px; }
 .readouts::-webkit-scrollbar { display: none; }
 /* Gauges and Inspect rows repaint with every reading, so their top light is one gradient in plain rgba stops
    (see --glass-tile in tokens.css for why). */

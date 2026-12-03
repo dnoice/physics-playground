@@ -4,7 +4,7 @@
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The late-
+      loading modules (the engine, its helpers and the seven scenes) come
+      stamped with the release; This machine names the GPU by its model and
+      backend; gpuLabel() reads ten real renderer strings. On Dennis's call
+      for a camera that can hold still: Chase holds the 3D camera's target
+      while a selected body moves on, and rides with it when on.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene: the scene menu holds nine
       scenes; the Gravity well draws its sheet from six sources, seats its
@@ -93,6 +99,10 @@
       its throat by the banner's numbers, a light body riding the surface,
       picks on the sheet and on a seated planet, and the switch off duty in
       Our Solar System.
+    - The late-loading modules, the engine with its helpers and the seven
+      scenes, come stamped with the release (?v=).
+    - This machine names the GPU by its model and backend, and gpuLabel()
+      reads Windows, Mac, Linux, Android and software renderer strings.
     - The pendulum can be seen from behind.
     - Rewind and video capture work on the 3D stage.
     - All five tiers apply; Auto lands on Lite under software rendering and
@@ -148,6 +158,11 @@ with sync_playwright() as p:
         up = settle(pg, IS3D, 20000)
         pg.wait_for_timeout(700)
         ok(f"{lab}_renders", up and pg.evaluate(LIT) > 0.02, round(pg.evaluate(LIT), 3))
+    # Every module that loads late, the engine with its helpers and the seven scenes, comes stamped with the release
+    # (?v=), so a browser holding an older release's copy in its cache never runs it beside this release's page.
+    late = pg.evaluate("""import(new URL('js/core/version.js', location.href).href).then(m => ({ v: m.APP.version,
+      urls: [...new Set(performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('/js/render/world/')))] }))""")
+    ok("late_modules_carry_the_release", len(late["urls"]) == 12 and all(u.endswith(f"?v={late['v']}") for u in late["urls"]), late)
     ok("orbit_ball_shown", not pg.evaluate("document.getElementById('nav-orbit').hidden"))
     ok("gizmo_starts_with_the_axis_ball", pg.evaluate("document.querySelector('#nav .nav-sec').firstElementChild.id") == "nav-orbit")
     ok("stage_marked_3d", pg.evaluate("document.getElementById('stage').dataset.mode") == "3d")
@@ -397,6 +412,20 @@ with sync_playwright() as p:
     pk = pg.evaluate(f"""(() => {{ const L = {P}.active, t = L.well3.top, d = q => Math.hypot(q.x - t.x, q.y - t.y), b = L.bodies.filter(q => q.m > 0 && q !== t).sort((a, c) => d(a) - d(c))[0], s = L.projectB3(b), f = {{ x: 0, y: 0, w: 0 }};
       L.projectAt3(b.x, b.z, b.y, f); return {{ id: b.id, at: L.pick(s), lift: Math.hypot(s.x - f.x, s.y - f.y) }}; }})()""")
     ok("well_planet_picked_where_drawn", pk["at"] == pk["id"] and pk["lift"] > 20, pk)
+    # Chase in 3D: on (the default), the camera's target rides with a selected body; off, it holds still while the
+    # body and its ring move on across the screen.
+    CH3 = f"""async () => {{ const P = {P}, L = P.active, wait = ms => new Promise(r => setTimeout(r, ms));
+      P.preset('solar'); P.pause(); await wait(300);
+      const s = L.bodies[0], b = L.bodies.filter(q => q.m > 0 && q.m < 100).sort((a, c) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(c.x - s.x, c.y - s.y))[0];
+      L.select(b.id); P.play(); await wait(1500);
+      const c0 = P.view.get(), s0 = L.spot(b.id, true); await wait(1500);
+      const c1 = P.view.get(), s1 = L.spot(b.id, true); P.pause(); L.select(null);
+      return {{ cam: Math.hypot(c1.tx - c0.tx, c1.tz - c0.tz), spot: Math.hypot(s1.x - s0.x, s1.y - s0.y) }}; }}"""
+    on = pg.evaluate(CH3)
+    pg.click("#nav-chase"); pg.wait_for_timeout(200)
+    off = pg.evaluate(CH3)
+    pg.click("#nav-chase"); pg.wait_for_timeout(200)
+    ok("chase_holds_the_3d_view", on["cam"] > 2 and off["cam"] < 0.2 and off["spot"] > 4, (on, off))
     # Our Solar System's Sun is drawn at its real size, a needle too deep for the sheet: the switch is off duty there.
     pg.evaluate(f"{P}.preset('sol')"); pg.evaluate(f"{P}.setParam('well', true)"); pg.wait_for_timeout(800)
     s = pg.evaluate(SHEET)
@@ -467,8 +496,13 @@ with sync_playwright() as p:
     pg.click("#gfx-machine-sum"); pg.wait_for_timeout(150)
     dev = pg.inner_text("#gfx-machine")
     rows = pg.evaluate("[...document.querySelectorAll('#gfx-device .dev-row')].map(r => [r.querySelector('dt').textContent, r.dataset.sets])")
-    ok("menu_reads_the_whole_machine", "threads at" in dev and ("GB memory" in dev or "memory not reported" in dev) and "suggests Lite, set by the GPU" in dev
+    # Each part reads as a value over a quieter line; the GPU by its model and backend, with no long tooltip.
+    gpu = pg.evaluate(f"""(() => {{ const w = document.querySelector('#gfx-device .dev-what'); return {{ val: w.querySelector('.dev-val').textContent,
+      note: w.querySelector('.dev-note').textContent, title: w.title, raw: {P}.mode.world.device.name }}; }})()""")
+    ok("menu_reads_the_whole_machine", "threads" in dev and "a laptop core" in dev and ("GB" in dev or "Not reported" in dev) and "suggests Lite, set by the GPU" in dev
        and rows == [["GPU", "true"], ["CPU", "false"], ["Memory", "false"], ["Texture limit", "false"]], (dev, rows))
+    ok("menu_names_the_gpu_by_its_model", not gpu["val"].startswith("ANGLE") and "0x" not in gpu["val"] and gpu["note"].startswith("Software renderer")
+       and gpu["title"] == "" and gpu["raw"].startswith("ANGLE"), gpu)
     ok("menu_lists_all_tiers", pg.evaluate("document.querySelectorAll('#gfx-list [role=radio]').length") == 6)
     OWN = f"""(() => {{ const E = {P}.mode.world.engine, t = E.tier, st = E.studioOf('chaos'), row = k => document.querySelector(`.knob[data-key="${{k}}"]`);
       return {{ id: t.id, shadow: t.shadow, bloom: t.bloom, cast: st.key.castShadow, map: st.key.shadow.mapSize.x, freed: !st.key.shadow.map, radius: st.key.shadow.radius,
@@ -539,6 +573,16 @@ with sync_playwright() as p:
       pick: m.suggestTier({ name: 'NVIDIA GeForce RTX 4070', cores: 16, cpu: 1.1, memory: 4, maxTexture: 16384 }),
       top: m.suggestTier({ name: 'NVIDIA GeForce RTX 4070', cores: 16, cpu: 1.1, memory: 8, maxTexture: 16384 }),
       bench: m.benchCPU() }))""")
+    names = pg.evaluate("""import(new URL('js/core/tiers.js', location.href).href).then(m => [
+      'ANGLE (NVIDIA, NVIDIA GeForce RTX 5050 Laptop GPU (0x00002D98) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)',
+      'ANGLE (AMD, AMD Radeon RX 6800 XT (0x000073BF) Direct3D11 vs_5_0 ps_5_0, D3D11-30.0.13025.1000)',
+      'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', 'ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3080/PCIe/SSE2, OpenGL 4.5.0)',
+      'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'ANGLE (Qualcomm, Adreno (TM) 740, OpenGL ES 3.2)',
+      'NVIDIA GeForce GTX 980, or similar', 'Apple GPU', ''].map(n => { const g = m.gpuLabel(n); return [g.name, g.via]; }))""")
+    ok("gpu_names_read_as_models", names == [["NVIDIA GeForce RTX 5050 Laptop GPU", "Direct3D 11"], ["Intel UHD Graphics 620", "Direct3D 11"],
+       ["AMD Radeon RX 6800 XT", "Direct3D 11"], ["Apple M2", "Metal"], ["NVIDIA GeForce RTX 3080", "OpenGL 4.5"], ["SwiftShader Device (Subzero)", "Vulkan 1.3"],
+       ["Adreno 740", "OpenGL ES 3.2"], ["NVIDIA GeForce GTX 980, or similar", ""], ["Apple GPU", ""], ["Unknown GPU", ""]], names)
     ok("gpu_verdicts", v["gpu"] == ["lite", "ultra", "high", "high", "medium", "low", "low", "medium"] and v["mobile"] == ["medium", "low"], v["gpu"] + v["mobile"])
     ok("cpu_verdicts", v["cpu"] == ["low", "high", "ultra", "high", "low"], v["cpu"])
     ok("memory_and_limit_verdicts", v["mem"][0] == {"tier": "ultra", "unknown": True} and v["mem"][1:] == ["low", "medium", "ultra"] and v["limits"] == ["low", "high", "ultra"], (v["mem"], v["limits"]))

@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Settings Dialog Styles (digiSpace Edition - v2.20)
+    - Title: Settings Dialog Styles (digiSpace Edition - v2.21)
     - File Name: settings.css
     - Relative Path: css/settings.css
     - Artifact Type: stylesheet
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a This machine that reads easily: each part is a
+      value in the body colour over a quieter line, with lining figures.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a Settings dialog that reads less busy and dense: a
       calmer frame, a nav that marks the chosen section with an amber bar,
@@ -23,11 +26,6 @@
       director's switch and preview, and the fold of what a dataset holds. The
       phone nav's tabs sit a little closer, so all five sections fit across a
       phone.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created on
-      Dennis's call for one settings dialog: a centred panel on a desktop and
-      a full-screen sheet on a phone, its section nav down the left or across
-      the top, the tier cards, the machine's four verdicts and a card for each
-      graphics setting of one's own, marked while it differs from the tier.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -204,7 +202,11 @@ html.no-icons .set-fold > summary::after { content: "▾"; content: "▾" / ""; 
 .dev-row + .dev-row { border-top: 1px solid var(--hair); }
 .dev-row dt { font: 500 12px/1.45 var(--font-body); color: var(--muted); }
 .dev-row dd { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0; }
-.dev-what { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+/* Each part is a value in the body colour, then a quieter line saying what it is. Lining figures, so 1.1× and 8192 px
+   stand at the height of the words around them. */
+.dev-what { flex: 1; display: grid; gap: 2px; min-width: 0; font-variant-numeric: lining-nums; }
+.dev-val { font: 500 13.5px/1.35 var(--font-body); color: var(--text); overflow-wrap: anywhere; }
+.dev-note { font-size: 12px; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
 .dev-tier { flex: none; padding: 4px 8px; border-radius: 999px; font: 600 11px/1 var(--font-body); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair); }
 .dev-row[data-sets="true"] .dev-tier { color: var(--on-amber); background: var(--amber); box-shadow: none; }
 @container setbody (max-width: 440px) {

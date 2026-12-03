@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Shell Regression Test (digiSpace Edition - v2.20)
+    - Title: Shell Regression Test (digiSpace Edition - v2.21)
     - File Name: shell.py
     - Relative Path: tests/shell.py
     - Artifact Type: test
-    - Version: 2.20.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: every tooltip in every lab, page and
+      Settings section is 80 characters at most, and a dial's note and the
+      chart's caption carry one only while their text is cut off. The
+      caption's check opens Telemetry first, since an earlier step leaves
+      another pane showing.
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       focus-trap check opens Graphics' Fine-tune fold first, so the Tab round
       takes in every setting's control as well as the folds.
@@ -66,6 +72,8 @@
 
 ✒ Key Features:
     - Layout keys: F, Shift+B, and b as a tool key, with CapsLock semantics.
+    - Tooltips are 80 characters at most everywhere, and notes and captions
+      carry one only while cut off.
     - Held keys send real repeat events and still act once.
     - Space plays and pauses after a mouse click on a button, and reaches a
       button that holds keyboard focus.
@@ -742,6 +750,37 @@ with sync_playwright() as p:
     ok("text_fields_still_select", sel is not None and sel[1] > sel[0] and ren is not None and ren[1] > ren[0] and named == "Renamed orbit", (sel, ren, named))
     opt = pg.evaluate("(() => { const d = document.createElement('div'); d.className = 'selectable'; d.textContent = 'Copy this line'; document.body.append(d); const s = getSelection(); s.selectAllChildren(document.body); const t = s.toString().trim(); s.removeAllRanges(); d.remove(); return t; })()")
     ok("selectable_opts_in", opt == "Copy this line", opt)
+    pg.context.close()
+
+    # Tooltips stay short: a name, or a name and one short clause, 80 characters at most, in every lab, on every page
+    # of the side panel and the deck, and in every section of Settings.
+    pg = fresh("gravity")
+    TIPS = "[...document.querySelectorAll('[title], [data-tip]')].flatMap(e => [e.getAttribute('title'), e.dataset.tip].filter(Boolean).map(t => [e.id || e.className, t]))"
+    seen, long = set(), []
+    for lab in ["gravity", "collisions", "fluid", "waves", "chaos", "cloth", "fields"]:
+        pg.evaluate(f"{P}.select('{lab}')"); pg.wait_for_timeout(300)
+        for tab in ["nt-controls", "nt-experiments", "nt-guide", "nt-math", "nt-library", "dt-telemetry", "dt-inspect", "dt-insights"]:
+            pg.evaluate(f"document.getElementById('{tab}').click()"); pg.wait_for_timeout(60)
+            for where, t in pg.evaluate(TIPS):
+                seen.add(t)
+                if len(t) > 80: long.append([lab, where, len(t), t])
+    for sec in ["graphics", "units", "hud", "capture", "keys"]:
+        pg.evaluate(f"{P}.settings.open('{sec}')"); pg.wait_for_timeout(100)
+        for where, t in pg.evaluate(TIPS):
+            seen.add(t)
+            if len(t) > 80: long.append([sec, where, len(t), t])
+    pg.evaluate(f"{P}.settings.close()")
+    ok("tooltips_stay_short", len(seen) > 200 and not long, (len(seen), long[:6]))
+    # A dial's note and the chart's caption carry a tooltip only while cut off, and then it is the whole text; text shown
+    # in full is never repeated in one.
+    pg.evaluate(f"{P}.select('gravity')"); pg.click("#nt-controls"); pg.click("#dt-telemetry"); pg.wait_for_timeout(300)
+    notes = pg.evaluate("[...document.querySelectorAll('#params-body .dial .ctl-note')].filter(n => n.textContent).map(n => [n.id, n.scrollHeight > n.clientHeight + 1])")
+    cut, whole = next((n for n, c in notes if c), None), next((n for n, c in notes if not c), None)
+    def hover_title(sel):
+        pg.locator(sel).scroll_into_view_if_needed(); pg.hover(sel); pg.wait_for_timeout(80)
+        return pg.evaluate(f"(() => {{ const n = document.querySelector('{sel}'); return [n.title, n.textContent]; }})()")
+    ct, wt, cap = hover_title("#" + cut), hover_title("#" + whole), hover_title("#chart-caption")
+    ok("tooltips_only_where_text_is_cut", ct[0] == ct[1] != "" and wt[0] == "" and cap[0] == "" and cap[1] != "", (cut, ct, whole, wt, cap))
     pg.context.close()
 
     b.close()

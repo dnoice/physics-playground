@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Pages Site Stager (digiSpace Edition - v2.5)
+    - Title: Pages Site Stager (digiSpace Edition - v2.6)
     - File Name: site.mjs
     - Relative Path: tools/site.mjs
     - Artifact Type: javascript
-    - Version: 2.5.0
-    - Date: 11/10/2026
-    - Update: Tuesday, November 10, 2026
+    - Version: 2.6.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.6.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      stamps, after Dennis found the 3D hover ring off its star: the walk tells
+      static imports from dynamic ones, every module only an import() reaches
+      must be stamped in the import map with ?v= and the release in
+      package.json, and every stamp must name a staged file.
     - 2.5.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — CSS url()
       values are read whole when quoted, so the url(#n) filter reference
       inside the 2.5.0 grain texture's inline SVG data URI is no longer taken
@@ -36,7 +41,12 @@
       case-insensitive disk fails here as it would on GitHub Pages.
     - Rejects root-absolute paths, which break under a project path such
       as /physics-playground/.
-    - Import map entries must be https and pinned to an exact version.
+    - Third-party import map entries must be https and pinned to an exact
+      version.
+    - Release stamps: every module that only an import() reaches (the 3D
+      engine, its helpers, the scenes) must be mapped in the import map to
+      itself with ?v=<release from package.json>, so GitHub Pages' ten-minute
+      cache never serves an earlier release's copy beside a newer page.
     - External origins are limited to Google Fonts and jsDelivr, the hosts
       vendor/VENDOR.md documents.
     - KaTeX's .woff and .ttf fallbacks may be absent when the .woff2 face
@@ -87,44 +97,51 @@ function exists(abs) {
 }
 const rel = abs => relative(OUT, abs).split(sep).join('/');
 
-/* 3. References a file makes, by kind. Comments are dropped first so header examples never count. */
+/* 3. References a file makes, by kind, each marked lazy when only an import() asks for it. Comments are dropped first so header examples never count. */
 let importMap = {};
+const stamps = new Map(); // first-party import map entries: key path -> stamped URL
+const isLocalKey = key => /^\.\.?\//.test(key) || key.startsWith('/');
 function refsOf(file, text) {
   const ext = extname(file), out = [];
+  const add = (spec, lazy = false) => out.push({ spec, lazy });
   if (ext === '.html') {
-    for (const m of text.matchAll(/<(?:link|script|img|source)\b[^>]*?\b(?:href|src)="([^"]+)"/g)) out.push(m[1]);
+    for (const m of text.matchAll(/<(?:link|script|img|source)\b[^>]*?\b(?:href|src)="([^"]+)"/g)) add(m[1]);
     const map = text.match(/<script type="importmap">([\s\S]*?)<\/script>/);
     if (map) {
       try { importMap = JSON.parse(map[1]).imports || {}; } catch (e) { problems.push(`${rel(file)}: import map is not valid JSON (${e.message})`); }
       for (const [key, url] of Object.entries(importMap)) {
+        // A first-party entry stamps one of our own modules with the release; it loads nothing by itself.
+        if (isLocalKey(key)) { stamps.set(key, url); continue; }
         if (!/^https:\/\//.test(url)) problems.push(`${rel(file)}: import map "${key}" is not https: ${url}`);
         if (!/@\d+\.\d+\.\d+\//.test(url)) problems.push(`${rel(file)}: import map "${key}" is not pinned to an exact version: ${url}`);
-        out.push(url);
+        add(url);
       }
     }
   } else if (ext === '.css') {
     const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
     // A quoted value is read whole, so the url(#id) inside an inline SVG data URI is never taken for a file.
-    for (const m of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]+))\s*\)/g)) out.push(m[1] ?? m[2] ?? m[3]);
-    for (const m of css.matchAll(/@import\s+['"]([^'"]+)['"]/g)) out.push(m[1]);
+    for (const m of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")\s]+))\s*\)/g)) add(m[1] ?? m[2] ?? m[3]);
+    for (const m of css.matchAll(/@import\s+['"]([^'"]+)['"]/g)) add(m[1]);
   } else if (ext === '.js') {
     const js = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    for (const m of js.matchAll(/(?:^|[\s;])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?['"]([^'"]+)['"]/gm)) out.push(m[1]);
-    for (const m of js.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) out.push(m[1]);
+    for (const m of js.matchAll(/(?:^|[\s;])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?['"]([^'"]+)['"]/gm)) add(m[1]);
+    for (const m of js.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) add(m[1], true);
     if (/\bimport\(\s*`/.test(js)) notes.push(`${rel(file)}: a template-literal import() cannot be followed; its targets are staged but unchecked`);
   }
   return out;
 }
 
-/* 4. Walk from index.html. */
-const reached = new Set(), queue = [join(OUT, 'index.html')];
+/* 4. Walk from index.html, keeping each file's edges so the statically loaded part can be told from the lazy part. */
+const reached = new Set(), queue = [join(OUT, 'index.html')], edges = new Map();
 if (!/^<!DOCTYPE html>/i.test(readFileSync(queue[0], 'utf8'))) problems.push('index.html: must begin with <!DOCTYPE html> (the artifact host rejects it otherwise)');
 while (queue.length) {
   const file = queue.shift();
   if (reached.has(file)) continue;
   reached.add(file);
   if (!['.html', '.css', '.js'].includes(extname(file))) continue;
-  for (const raw of refsOf(file, readFileSync(file, 'utf8'))) {
+  const mine = [];
+  edges.set(file, mine);
+  for (const { spec: raw, lazy } of refsOf(file, readFileSync(file, 'utf8'))) {
     const spec = raw.replace(/[?#].*$/, '');
     if (!spec || /^(data|blob|mailto):/.test(raw)) continue;
     if (/^https?:\/\//.test(spec) || spec.startsWith('//')) {
@@ -134,17 +151,43 @@ while (queue.length) {
     }
     if (spec.startsWith('/')) { problems.push(`${rel(file)}: root-absolute "${spec}" breaks under a Pages project path; make it relative`); continue; }
     if (extname(file) === '.js' && !/^\.\.?\//.test(spec)) {
-      const hit = Object.keys(importMap).some(k => (k.endsWith('/') ? spec.startsWith(k) : spec === k));
+      const hit = Object.keys(importMap).some(k => !isLocalKey(k) && (k.endsWith('/') ? spec.startsWith(k) : spec === k));
       if (!hit) problems.push(`${rel(file)}: bare specifier "${spec}" is not in the import map`);
       continue;
     }
     const target = resolve(dirname(file), spec);
     if (!target.startsWith(OUT + sep)) { problems.push(`${rel(file)}: "${spec}" points outside the site`); continue; }
-    if (exists(target)) { queue.push(target); continue; }
+    if (exists(target)) { queue.push(target); mine.push({ target, lazy }); continue; }
     const face = target.replace(/\.(woff|ttf)$/, '.woff2');
     if (face !== target && exists(face)) continue; // An unshipped KaTeX fallback behind a shipped .woff2 face.
     problems.push(`${rel(file)}: "${spec}" does not resolve to a staged file (check the path and its letter case)`);
   }
+}
+
+/* 4b. Release stamps. GitHub Pages lets a browser reuse any file for ten minutes without asking, and module URLs
+   carry no version, so a module that loads late (the 3D engine, its scenes and their helpers) could come from an
+   older release than the page that asked for it. Each such module is stamped in the import map with ?v=<release>,
+   a URL no earlier release used; index.html is always revalidated, so the stamps are always the current ones. */
+{
+  const release = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  const eager = new Set(), stack = [join(OUT, 'index.html')];
+  while (stack.length) {
+    const f = stack.pop();
+    if (eager.has(f)) continue;
+    eager.add(f);
+    for (const e of edges.get(f) || []) if (!e.lazy) stack.push(e.target);
+  }
+  const lazyOnly = [...reached].filter(f => extname(f) === '.js' && !eager.has(f)).map(rel).sort();
+  for (const [key, url] of stamps) {
+    if (key.startsWith('/')) { problems.push(`index.html: import map "${key}" is root-absolute; make it relative`); continue; }
+    const path = key.replace(/^\.\//, '');
+    if (!exists(resolve(OUT, key))) problems.push(`index.html: import map "${key}" does not resolve to a staged file`);
+    else if (url !== `${key}?v=${release}`) problems.push(`index.html: import map "${key}" should map to "${key}?v=${release}" (the release in package.json), not "${url}"`);
+    else if (!lazyOnly.includes(path) && !reached.has(resolve(OUT, key))) notes.push(`import map stamps ${path}, which nothing loads`);
+  }
+  const unstamped = lazyOnly.filter(p => !stamps.has(`./${p}`));
+  if (unstamped.length) problems.push(`index.html: these modules load late and need a release stamp in the import map ("./<path>": "./<path>?v=${release}"): ${unstamped.join(', ')}`);
+  else if (lazyOnly.length) notes.push(`${lazyOnly.length} late-loading module(s) stamped with ?v=${release}`);
 }
 
 /* 5. Report. */

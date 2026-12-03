@@ -4,7 +4,7 @@
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.21.1: late modules stamped with the release, spaced mass units, an
+      easier This machine, short tooltips, Chase, a deck that shows parts
+      whole or not at all, and a crisp potential field in the flat view.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.21.0: the gravity well, a sheet in 3D drawn from the potential of
       the heaviest bodies, and Gravity well, the scene built around it.
@@ -95,6 +99,168 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.21.1 (12/03/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+A round of refinements on Dennis's calls, after 2.21.0 went live. It starts
+with a defect he found: the hover ring sat off its star in 3D.
+
+### The release in every late module's address
+
+The modules that load only once 3D is turned on (the engine, its materials,
+ribbons, shapes and studio, and the seven scenes) were fetched by their bare
+paths. GitHub Pages lets a browser keep a file for ten minutes without
+asking again, so a visitor who had opened 3D on 2.20.0 could get 2.21.0's
+page with 2.20.0's Gravity scene. The two disagreed on where a body is drawn
+on the well, and the hover ring landed off the body. The same stale scene
+had no well to draw, so the Gravity well scene looked like any other.
+
+The import map now maps each of the twelve to itself with the release
+stamped on (`?v=2.21.1`), so a new release always fetches them anew.
+`tools/site.mjs` walks the import graph from `index.html`, finds every
+module reached only through a dynamic `import()`, and fails the build if
+any lacks the stamp for the release in `package.json`.
+
+What remains: the modules loaded at start-up are not stamped. For ten
+minutes after a deploy, a browser holding them can still mix them with the
+new page. Stamping the whole graph needs a build step that rewrites every
+import, and is left as a recommendation. A hard reload clears a browser that
+is caught now.
+
+### Mass units with their space
+
+The short mass units read **M Sun**, **M Jup** and **M Earth**, with a
+no-break space between the M and its body, where they had run together.
+
+### This machine, easier to read
+
+Graphics' This machine list sets each part's value over a quieter line that
+says what it means. The GPU reads by its model and backend, as
+`gpuLabel()` in `js/core/tiers.js` takes them out of the renderer string
+(`NVIDIA GeForce RTX 3080` over `OpenGL 4.5`), and the raw string, which
+was hard to read, no longer rides along as a tooltip. Each tier says in a few
+words which machines it is for.
+
+### Shorter tooltips
+
+No tooltip runs past 80 characters, in any lab, page or Settings section.
+The long ones were rewritten: the Gravity softening, mass, orbit-speed and
+tilt notes, the Well switch's full name, the dice's tips in four labs, the
+deck grip's title and several Math lines. A dial's note and the chart's
+caption carry a tooltip only while their text is cut off
+(`tipWhenClipped()` in `js/core/util.js`), and the caption takes two lines
+before it is cut. A `data-tip` wraps at 240 px.
+
+### Significant figures that stay three
+
+`sig()` in `js/core/units.js` counted a number's decimals before rounding
+it, so a value just under a power of ten gained a figure as it rounded up:
+Jupiter's own mass read 1.000 M Jup. It now counts them from the rounded
+value, so 0.99996 reads 1.00 and 9.9996 reads 10.0.
+
+### Chase: a camera that can hold still
+
+Dennis found the camera's ride after a fast inner planet too much. **Chase**,
+a new button beside Follow in the stage rail, decides whether the camera
+rides with a selected body. On (the default, as before) it does. Off, the
+view holds still while the body's ring and the head-up target stay on it,
+in 2D and in 3D. A pan or a frame keeps the selection. The choice is kept in
+`psp:chase`, and Inspect's kicker says which it is.
+
+### A deck that shows a part whole or not at all
+
+Dennis asked for the instruments deck to show something fully or nothing
+at all, however far the grip is dragged. Before, a short deck cut the
+readings in half, squeezed the plot to a strip and cut Inspect's text off
+mid-line.
+
+`fit()` in `js/shell/deck.js` holds each pane's parts as lists, one per
+column and least needed first:
+
+- **Telemetry** drops the chart's caption, then the chart, then the
+  readings.
+- **Inspect** settles its objects list first, since its going gives the
+  card the full width. Then the card drops its how-to, its actions, its
+  portrait and its name, then its focus chart and its figures. The
+  empty-state note drops its second half.
+- **Insights** drops the timing strip.
+
+While any part in a list runs past the box it sits in, the next one goes.
+A list that scrolls counts by its own box, which the stylesheet keeps one
+row tall (the plot 72 px, a figure 48 px, an object row 26 px), so it shows
+a whole row or goes. A resize settles inside the deck's observer before the
+frame paints. A part's own change asks again on the next frame, as does the
+end of a card's entrance, which slides it in from 8 px down. The
+fixed 196 px short-deck switch is gone. Below 720 px the card keeps 150 px
+before the objects list gets any, so the list never appears by squeezing out
+the card's figures.
+
+### The flat view's potential field, redrawn
+
+In 2D the potential field was baked into an image one sample every 5 or 6
+px and scaled up. Its contours came out as blurred bands 10 to 20 px wide,
+and where a band was narrower than a sample they broke into beads. The
+field now keeps that image only for its soft glow. `fieldContours()` traces
+the contours across the same samples by marching squares and strokes them
+as lines at the screen's resolution. There is a line every factor of 10^¼
+in |Φ|, each tenfold step brighter and wider, and all of them are faint
+beside the trails, so no contour reads as an orbit. A cell spanning more
+than 0.3 in log10 |Φ| draws no line, since the samples cannot place lines
+that close; the glow carries the depth there.
+
+### Deferred
+
+Dennis suggested each body pressing its own local well into the sheet,
+and asked to leave it for a later round.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `world.py` | The twelve late modules load with `?v=` and the release. This machine names the GPU by its model and backend, with no raw tooltip, and `gpuLabel()` reads ten real renderer strings. Chase holds the 3D camera's target while a selected body moves on, and rides with it when on. |
+| `labs3.py` | The flat view's field contours are vector lines, the tenfold steps wider. Chase on rides with a selected body; off, the view holds while the body moves on; a pan keeps the selection; the choice is remembered and shown in the kicker. |
+| `workspace.py` | At five deck heights from the floor up, no part of Telemetry, Inspect or Insights crosses its pane's edge outside a scrolling list; at the shortest deck Telemetry drops all three of its parts, readings last, and a tall one hides nothing. |
+| `shell.py` | All 302 tooltips across the labs, pages and Settings sections are 80 characters at most; a dial's note and the chart's caption carry one only while cut off. |
+| `solar.py` | The short mass units read M Sun, M Jup and M Earth with a no-break space. |
+
+`npm run verify` passes: lint, every file header and changelog bound, and
+the staged site with its twelve stamps.
+
+**These pass in full:**
+
+- world 126 (122 before)
+- labs3 41 (35 before)
+- shell 180 (178 before)
+- workspace 108 (107 before)
+- notebook 23
+- boot 47
+- hud 22
+- interact 17
+- capture 70
+- nav 45
+- planets 38
+- check 65
+
+**Fail the same way on 2.21.0:**
+
+- **placement**, 44 of 45: `fluid_post_radius_and_random`.
+- **solar**, 41 of 43: `sol_earth_inspect` and `sol_tilts_to_the_ecliptic`.
+  The `sig()` fix clears half of the first: Orbit size now reads "1.00 AU"
+  where it read "1.000 AU". Time for one orbit still reads "365 days" where
+  the check expects "1.00 yr", and the Moon's tilt reads 5.3° against 5.24°.
+
+**Found on the first run, and run again:**
+
+- **solar**: the new `sol_mass_units_spaced` found Jupiter reading 1.000 M
+  Jup, which led to the `sig()` fix above. It passes on the rerun.
+- **notebook**: `collisions_speed_check_agrees` landed at 5.0 % against its
+  5 % line on the first run, as it does from time to time, and passed on the
+  rerun.
+
+labs3 and workspace ran again after the deck's re-fit at the end of a card's
+entrance and pass in full, with the counts above.
 
 ## 2.21.0 (12/03/2026)
 

@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Cloth Lab (digiSpace Edition - v2.19)
+    - Title: Cloth Lab (digiSpace Edition - v2.21)
     - File Name: cloth.js
     - Relative Path: js/labs/cloth.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Wind and Gustiness notes and
+      the Math page's wind and passes read in under 80 characters.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for easier selection: the pins become objects to select,
       with the selection contract, a list under Inspect (links held, peak and
@@ -21,11 +24,6 @@
       Dennis's call for recordings shot like a film: interest() names the tear
       or the most strained weave and the free edge the wind blows for the
       director.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Tracks
-      follow every third point along each row and column of the weave and
-      every pinned point (column, row, pin, position, velocity), where Cloth
-      had kept none; the weave's shape is kept, and a dataset records it with
-      its spacing, links and pins.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -104,8 +102,8 @@ export const cloth = {
   ],
   controls: [
     { type: 'range', key: 'gravity', label: 'Gravity', min: 0, max: 2000, step: 10, qty: 'acc', group: 'forces' },
-    { type: 'range', key: 'wind', label: 'Wind', min: -1500, max: 1500, step: 10, qty: 'acc', note: 'The wind\'s strength, as an acceleration: it pushes at 0.62 of this on average, and gusts swing it about that. Negative values blow to the left.', group: 'forces' },
-    { type: 'range', key: 'gust', label: 'Gustiness', min: 0, max: 2, step: 0.05, fmt: v => v.toFixed(2) + '×', note: 'How much the wind rises and falls about its mean: 0 is a steady push, 2 a squall.', group: 'forces' },
+    { type: 'range', key: 'wind', label: 'Wind', min: -1500, max: 1500, step: 10, qty: 'acc', note: 'An acceleration; it pushes at 0.62 of this on average. Negative blows left.', group: 'forces' },
+    { type: 'range', key: 'gust', label: 'Gustiness', min: 0, max: 2, step: 0.05, fmt: v => v.toFixed(2) + '×', note: 'How much the wind swings about its mean: 0 is steady, 2 a squall.', group: 'forces' },
     { type: 'range', key: 'ballK', label: 'Ball size', min: 0.5, max: 2, step: 0.05, fmt: v => v.toFixed(2) + '×', note: 'The ball of the Ball tool, relative to its size for this mesh.', group: 'ball' },
     { type: 'range', key: 'iters', label: 'Constraint iterations', min: 1, max: 24, step: 1, note: 'More iterations make the cloth stiffer.', group: 'fabric' },
     { type: 'range', key: 'damping', label: 'Damping', min: 0, max: 0.1, step: 0.001, group: 'forces' },
@@ -485,11 +483,11 @@ export const cloth = {
   mathLive: {
     verlet: {
       params: ['gravity', 'wind', 'damping'],
-      vars: L => [['Δt', `${(L.dt() * 1000).toFixed(2)} ms`, 'One step.'], ['g', fmtQ(L, 'acc', L.p.gravity), 'Gravity.'], ['wind', fmtQ(L, 'acc', L.p.wind), 'The wind setting, an acceleration: gusts swing the push about a mean of 0.62 of it, by as much as Gustiness allows.'], ['damping', L.p.damping.toFixed(3), 'The share of each step\'s motion lost.']],
+      vars: L => [['Δt', `${(L.dt() * 1000).toFixed(2)} ms`, 'One step.'], ['g', fmtQ(L, 'acc', L.p.gravity), 'Gravity.'], ['wind', fmtQ(L, 'acc', L.p.wind), 'The wind setting, an acceleration; gusts swing the push about 0.62 of it.'], ['damping', L.p.damping.toFixed(3), 'The share of each step\'s motion lost.']],
     },
     constraint: {
       params: ['iters', 'tear'],
-      vars: L => [['passes', String(L.p.iters), 'Constraint passes per step: each pulls every link halfway back to its rest length.'], ['mean', `${(L.meanStretch * 100).toFixed(2)} %`, 'Mean stretch of the intact links.'], ['peak', `${(L.maxStretch * 100).toFixed(1)} %`, 'The most stretched link.']],
+      vars: L => [['passes', String(L.p.iters), 'Constraint passes per step, each pulling every link halfway to rest length.'], ['mean', `${(L.meanStretch * 100).toFixed(2)} %`, 'Mean stretch of the intact links.'], ['peak', `${(L.maxStretch * 100).toFixed(1)} %`, 'The most stretched link.']],
       // The peak sits where the load gathers, often a link hanging from a pin, so the text gives the mean beside it.
       check: L => ({ text: L.maxStretch > 0.8 ? `The most stretched link is ${(L.maxStretch * 100).toFixed(0)} % past its rest length: more passes per step pull the links back.`
         : L.maxStretch >= 0.25 ? `Links average ${(L.meanStretch * 100).toFixed(1)} % past rest, but the most loaded one, often where the cloth hangs from a pin, stretches ${(L.maxStretch * 100).toFixed(0)} %: more passes per step stiffen it.`

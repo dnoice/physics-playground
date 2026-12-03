@@ -4,7 +4,7 @@
     - File Name: labs3.py
     - Relative Path: tests/labs3.py
     - Artifact Type: test
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to fix the flat view's render: the potential field's
+      contours are vector lines, with the tenfold steps wider. On his call for
+      a camera that can hold still: Chase on rides with a selected body, Chase
+      off holds the view while the body moves on, a pan keeps the selection,
+      and the choice is remembered and shown in the kicker.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene: in the flat view the Gravity
       well shows the potential field, its Well switch and depth are off
@@ -161,8 +167,31 @@ with sync_playwright() as p:
     scene(pg, "#preset-gravity-well"); pg.wait_for_timeout(800)
     ok("well_scene_flat_shows_the_field", pg.evaluate(G + ".p.well") and pg.evaluate(G + ".p.field") and pg.evaluate(G + ".well3") is None and pg.evaluate(G + ".bodies.length") == 7)
     ok("well_switch_3d_only", pg.is_disabled("#ctl-gravity-well") and "flat twin" in pg.inner_text("#ctl-gravity-well") and pg.is_disabled("#ctl-gravity-wellK"))
+    # The flat twin's contours are lines traced over the field and stroked at the screen's resolution, not bands baked
+    # into the coarse glow, so they stay crisp; each tenfold step is wider than the lines between.
+    ok("field_contours_are_lines", pg.evaluate("(() => { const F = %s.fld; return !!F && F.lines.length >= 4 && F.lines.every(l => l.path instanceof Path2D) && F.lines.some(l => l.w > 1) && F.lines.some(l => l.w < 1); })()" % G))
     pg.click("#nt-experiments"); pg.wait_for_timeout(200)
     ok("climb_experiment_listed", pg.locator("#experiments .experiment").count() == 3 and pg.locator("#experiments [data-exp=climb]").count() == 1)
+    # Chase, in the view controls: on (the default), the camera rides with a selected body, which stays put on the
+    # screen; off, the view holds still while the body and its ring move on. A pan keeps the selection, and the
+    # choice is remembered.
+    CH = """async () => { const P = PhysicsPlayground, L = P.active, wait = ms => new Promise(r => setTimeout(r, ms));
+      P.preset('solar'); P.pause(); await wait(300);
+      const s = L.bodies[0], b = L.bodies.filter(q => q.m > 0 && q.m < 100).sort((a, c) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(c.x - s.x, c.y - s.y))[0];
+      L.select(b.id); P.play(); await wait(1200);
+      const c0 = { x: L.cam.x, y: L.cam.y }, s0 = L.spot(b.id, false); await wait(1200);
+      const c1 = { x: L.cam.x, y: L.cam.y }, s1 = L.spot(b.id, false); P.pause();
+      return { cam: Math.hypot(c1.x - c0.x, c1.y - c0.y) * L.viewXf.z, spot: Math.hypot(s1.x - s0.x, s1.y - s0.y), sel: L.selectedId() === b.id }; }"""
+    on = pg.evaluate(CH)
+    ok("chase_on_rides_with_the_body", on["sel"] and on["cam"] > 4 and on["spot"] < 1 and pg.get_attribute("#nav-chase", "aria-pressed") == "true", on)
+    pg.click("#nav-chase"); pg.wait_for_timeout(200)
+    off = pg.evaluate(CH)
+    ok("chase_off_holds_the_view", off["sel"] and off["cam"] < 0.5 and off["spot"] > 4 and pg.get_attribute("#nav-chase", "aria-pressed") == "false", off)
+    ok("chase_pan_keeps_the_selection", pg.evaluate("(() => { const L = PhysicsPlayground.active; L.onUserPan(); return L.selectedId() != null; })()"))
+    ok("chase_remembered", pg.evaluate("localStorage.getItem('psp:chase')") == "false" and "view held still" in pg.inner_text("#details-kicker"))
+    pg.click("#nav-chase"); pg.wait_for_timeout(200)
+    ok("chase_back_on", pg.evaluate("localStorage.getItem('psp:chase')") == "true" and pg.evaluate("PhysicsPlayground.active.chase"))
+    pg.evaluate("PhysicsPlayground.active.select(null)")
     pg.screenshot(path=shot("v20_labs3_end.png"))
 
     # ---- honest fallback: asking for 3D with the CDN blocked leaves a working 2D page that says why

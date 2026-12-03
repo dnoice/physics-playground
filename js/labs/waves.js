@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Waves Lab (digiSpace Edition - v2.19)
+    - Title: Waves Lab (digiSpace Edition - v2.21)
     - File Name: waves.js
     - Relative Path: js/labs/waves.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Random dice's tip and the
+      Random switch's full name are shorter.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: the selection contract for the
       sources, which Inspect lists with their frequency, wavelength and phase.
@@ -19,9 +22,6 @@
       Dennis's call for recordings shot like a film: interest() names the
       sources, the interference pattern, the detector line and the brightest
       spot for the director.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — A dataset
-      records the grid, the detector line, the slits, the edges, c, f and
-      every source.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -90,7 +90,7 @@ export const waves = {
   // A ripple-tank scale: one grid cell is 4 mm, so the default 60 cells/s is 24 cm/s, about the slowest real ripples.
   units: { len: 'cells', m: 0.004 }, scaleNote: 'In Waves one grid cell is 4 mm, a ripple-tank scale: the default wave speed of 60 cells/s is 24 cm/s and a 2.5 Hz source sends out 9.6 cm waves.',
   p: { tool: 'pulse', view: 'disp', c: 60, f: 2.5, gain: 1, damp: 0.02, absorb: true, glassN: 1.6, srcSpeed: 0, phaseStep: 0, relief: 1, rand: false },
-  random: { key: 'rand', label: 'Random sources', tip: 'Random sources: each source you add gets its own frequency, from half to twice f, and a random phase' },
+  random: { key: 'rand', label: 'Random sources', tip: 'Random sources: a random frequency and phase each' },
   presetId: 'double',
   presets: [
     { id: 'ripple', label: 'Open tank', params: { srcSpeed: 0, phaseStep: 0 } },
@@ -116,7 +116,7 @@ export const waves = {
     { type: 'range', key: 'gain', label: 'Display gain', min: 0.25, max: 4, log: true, fmt: v => v.toFixed(2) + '×', group: 'display' },
     { type: 'range', key: 'relief', label: 'Relief height', min: 0.25, max: 4, log: true, fmt: v => v.toFixed(2) + '×', note: 'Vertical exaggeration of the 3D surface.', group: 'display' },
     { type: 'toggle', key: 'absorb', label: 'Absorbing edges', group: 'medium' },
-    { type: 'toggle', key: 'rand', label: 'Random sources: a frequency from half to twice f and a random phase for each one added', short: 'Random frequency and phase', group: 'sources' },
+    { type: 'toggle', key: 'rand', label: 'Random sources: a frequency from f/2 to 2f and a random phase each', short: 'Random frequency and phase', group: 'sources' },
   ],
   actions: [
     { label: 'Calm the water', run() { waves.u.fill(0); waves.u0.fill(0); waves.inten.fill(0); } },

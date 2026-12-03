@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Collisions Lab (digiSpace Edition - v2.19)
+    - Title: Collisions Lab (digiSpace Edition - v2.21)
     - File Name: collisions.js
     - Relative Path: js/labs/collisions.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Random dice's tip and the
+      Math page's energy and friction lines are shorter.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: a ball is selected by its own
       number, which outlasts its slot when balls are erased or rewound,
@@ -21,11 +24,6 @@
       Dennis's call for recordings shot like a film: interest() names the
       Brownian tracer, the densest cluster and the fastest ball for the
       director.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to audit every lab's exports: tracks follow every ball
-      (number, radius, mass, position, velocity, spin and the tracer flag),
-      where only the Brownian tracer had been followed, and a dataset records
-      the box, radii, tracer, gravity, e and μ.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -99,7 +97,7 @@ export const collisions = {
     { id: 'erase', label: 'Erase', key: 'x', icon: 'erase', hint: 'Brush over balls to remove them' },
   ] },
   p: { tool: 'grab', colorBy: 'speed', count: 260, gravity: 0, e: 1, drag: 0, radius: 9, mu: 0, rand: false },
-  random: { key: 'rand', label: 'Random new balls', tip: 'Random new balls: each ball you add gets a random size, and so a random mass' },
+  random: { key: 'rand', label: 'Random new balls', tip: 'Random new balls: a random size and mass each' },
   presetId: 'gas',
   presets: [
     { id: 'gas', label: 'Ideal gas', params: { gravity: 0, e: 1, drag: 0, count: 260, mu: 0 } },
@@ -640,7 +638,7 @@ export const collisions = {
         ['e', L.p.e.toFixed(2), 'Restitution: the share of the approach speed each contact gives back.'],
         ['e²', L.p.e ** 2 < 0.995 ? `${(L.p.e ** 2 * 100).toFixed(0)} %` : '100 %', 'The share of the relative-motion energy along the normal a contact keeps.'],
         ['contacts', `${fmtSI(L.hitRate)} /s`, 'Contacts resolved per simulated second.'],
-        ['energy now', L.KE0 > 0 ? `${(s.etot / L.KE0 * 100).toFixed(1)} %` : '—', 'Total kinetic energy, against its value when the scene or a setting last changed.'],
+        ['energy now', L.KE0 > 0 ? `${(s.etot / L.KE0 * 100).toFixed(1)} %` : '—', 'Total kinetic energy, against its value at the last scene or setting change.'],
       ]; },
       check: L => (L.p.gravity === 0 && L.p.drag === 0 && L.p.e === 1 && L.KE0 > 0
         ? { what: 'Energy kept with e = 1', theory: 1, sim: L.stats().etot / L.KE0, fmt: v => `${(v * 100).toFixed(1)} %`, tol: 0.01 }
@@ -670,7 +668,7 @@ export const collisions = {
     },
     friction: {
       params: ['mu'],
-      vars: L => { const s = L.stats(); return [['μ', L.p.mu.toFixed(2), 'Contact friction: the most the tangential impulse may be, as a share of the normal one.'], ['spin share', s.etot > 0 ? `${(s.kr / s.etot * 100).toFixed(1)} %` : '—', 'The share of the energy in spin rather than motion.']]; },
+      vars: L => { const s = L.stats(); return [['μ', L.p.mu.toFixed(2), 'Contact friction: the largest tangential impulse, as a share of the normal.'], ['spin share', s.etot > 0 ? `${(s.kr / s.etot * 100).toFixed(1)} %` : '—', 'The share of the energy in spin rather than motion.']]; },
       check: L => ({ text: L.p.mu > 0 ? 'Friction turns sliding into spin: watch the spin share climb toward its steady value.' : 'With μ = 0 contacts cannot spin the balls; raise μ to see the spin share grow.' }),
     },
   },

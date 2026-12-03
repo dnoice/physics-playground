@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Unit Systems (digiSpace Edition - v2.6)
+    - Title: Unit Systems (digiSpace Edition - v2.21)
     - File Name: units.js
     - Relative Path: js/core/units.js
     - Artifact Type: javascript
-    - Version: 2.6.0
-    - Date: 11/10/2026
-    - Update: Tuesday, November 10, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — A value
+      just under a power of ten no longer gains a figure as it rounds up:
+      sig(0.99996) reads 1.00, not 1.000, which Jupiter's own mass showed in
+      Our Solar System.
     - 2.6.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — A comment
       speaks of controls rather than sliders.
     - 2.4.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
@@ -104,7 +108,9 @@ export function sig(v, n = 3) {
   if (v === 0) return '0';
   const a = Math.abs(v);
   if (a >= 1e6 || a < 1e-4) return v.toExponential(n - 1);
-  const d = Math.max(0, n - 1 - Math.floor(Math.log10(a)));
+  let d = Math.max(0, n - 1 - Math.floor(Math.log10(a)));
+  // A value just under a power of ten rounds up to it (0.99996 to 1.000): count its figures from the rounded value.
+  if (Math.abs(Number(v.toFixed(Math.min(d, 6)))) >= 10 ** (n - d)) d = Math.max(0, d - 1);
   return v.toFixed(Math.min(d, 6));
 }
 /* Readable prefixes for lengths and speeds in each system, from the size of the value. */

@@ -4,7 +4,7 @@
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.21.0
+    - Version: 2.21.1
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,16 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      stamps under Deployment, from a hover ring Dennis found off its star:
+      why the late modules carry ?v=, how site.mjs holds them to the release,
+      and the stamp step in Add a lab; gpuLabel() under the Graphics section;
+      on Dennis's call for shorter tooltips, the tooltip convention. On
+      Dennis's call for a deck that shows parts whole or not at all: Whole or
+      nothing under Instruments, in place of the 196 px short deck. On his
+      call for a camera that can hold still: Chase in the selection contract.
+      On his call to fix the flat view's render: drawField() and
+      fieldContours() under the well's Off duty.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene: Gravity's well, its surface,
       seat and lifts in js/labs/well.js and the sheet in the scene, with
@@ -164,7 +174,10 @@ it.
 
 - **No build step.** The browser loads the same files that sit in the
   repository. Third-party code comes through the import map in
-  `index.html`, pinned to exact versions.
+  `index.html`, pinned to exact versions. The same import map stamps the
+  modules that load late with the release (see
+  [Release stamps](#release-stamps)), so they never mix with an earlier
+  release's copies.
 - **Labs are data plus behaviour.** Each lab is one plain object that
   implements the lab contract below. The shell never special-cases a lab
   by name; it asks the lab through optional hooks.
@@ -444,7 +457,11 @@ screen reader). A panel under it names the chosen tier and lists what the
 tier running now spends. Two folds hold the rest, each remembering whether
 it was left open (`psp:gfxFolds`): This machine, with the four verdicts and
 the part that set the suggestion marked, and Fine-tune, the settings of
-one's own below. `tickWorld` runs the
+one's own below. Each verdict is a value over a quieter note; the GPU's value
+is `gpuLabel()` (`js/core/tiers.js`), which turns the renderer string the
+browser reports into the model and the backend it runs through, dropping
+ANGLE's wrapper, the PCI id, the shader models and the (R) and (TM) marks;
+the verdicts still read the raw string. `tickWorld` runs the
 Auto mode from the frame loop: three-second windows, a step down above 25 ms
 per frame, a step up after twelve seconds under 17.6 ms. A step down that does
 not improve the frame time by 8% is undone and adapting stops, because the
@@ -594,7 +611,11 @@ lab's own fields:
   `segDist`, skipping moons not drawn apart and, in 3D, the stretch nearest
   the camera that fades out; with Select it also takes the trails, on the
   stretch each view draws. Bodies win over lines. Selecting a body follows
-  it with the camera.
+  it with the camera while Chase is on (`gravity.chase`, kept in
+  `psp:chase`, on by default): `chased()` gives the selection only then,
+  and `camLocked()` reads it beside Follow, so with Chase off the view holds
+  still while the follow ring and the head-up target stay on the body, and
+  a pan or a frame keeps the selection.
 - **The objects list** (`js/shell/objects.js`) refreshes at panel rate while
   Inspect shows. Only the rows in view exist (26 px each over a spacer as
   tall as the list), reused as the list scrolls and rewritten only where
@@ -615,9 +636,26 @@ clearing it returns to the pane that was open before unless the user moved
 on. The grip above it is its one size control. Home, Enter and End pick the
 compact, standard and tall presets, kept in the stylesheet as values of
 `--bay`, and a double-click steps through them; a drag or the arrow keys set
-a custom height in `--bay-px`. A deck under 196 px keeps its readings and
-drops the plot. Problems show on the stage's alert, the head-up display's
-caution lights and the Now view's cards, so the header carries none.
+a custom height in `--bay-px`. Problems show on the stage's alert, the
+head-up display's caution lights and the Now view's cards, so the header
+carries none.
+
+**Whole or nothing.** However far the grip goes, a part of the showing pane
+is shown whole or hidden, never cut. `fit()` in `deck.js` holds each pane's
+parts as lists, one per column and least needed first: Telemetry drops the
+chart's caption, then the chart, then the readings; Inspect settles its
+objects list first (its going gives the card the whole width), then the
+card's how-to, actions, portrait and name, its focus chart and figures, and
+the empty note's second half (`.inspect-more`); Insights drops the timing
+strip. While any part in a list runs past the box it sits in (its parent, up
+to the pane), the next one goes, as `.unfit` (`tiles.css`). A part counts
+down to the lowest of its children, so overflowing text is caught; a list
+that scrolls counts by its own box, which the stylesheet keeps one row tall
+(the plot 72 px, a figure 48 px, an object row 26 px), so it shows a whole row
+or goes. A resize settles it inside the deck's ResizeObserver, before the
+frame paints; a part's own change (a lab's readings or caption, a selection)
+asks again on the next frame, as does the end of a card's entrance, which
+slides it in from 8 px down. A new part joins by its selector in `FIT`.
 
 **Grips.** The deck's height and the inspector's width each have a grip
 (`#deck-grip`, `#side-grip`): a focusable `role="separator"` laid across the
@@ -1246,7 +1284,13 @@ gravitational potential of the lab's heaviest bodies.
   - a smoked sheet under it;
   - a fade from `near` to `far`, both eased as the system grows.
 - **Off duty.** The well is not drawn in the flat view, whose potential
-  field shows the same well as contour bands. It is also off in Our Solar
+  field shows the same well (`drawField()`): log10 |Φ| of the 24 heaviest
+  bodies sampled on a grid of about 40 000 points fills a soft glow, and
+  `fieldContours()` traces its contours by marching squares into one
+  `Path2D` per level, stroked at the screen's resolution so they stay crisp.
+  A grid cell spanning more than 0.3 in log10 |Φ| draws no line, since the
+  grid cannot place lines that close; the glow carries the depth there. It
+  is also off in Our Solar
   System, whose real-sized Sun would be a needle far deeper than the sheet
   can show. `enabled()` says so on the switch.
 - **The orbits do not change.** The simulation stays exact Newtonian
@@ -1433,8 +1477,9 @@ flowchart LR
   must resolve to a staged file with exact letter case, because Pages is
   case-sensitive even when a development disk is not. Root-absolute paths
   fail, because `/css/x.css` would point at `dnoice.github.io/css/x.css`
-  rather than into the project path. Import map entries must be https and
-  pinned to an exact version, and external hosts must be the ones in
+  rather than into the project path. Third-party import map entries must
+  be https and pinned to an exact version; first-party entries are release
+  stamps (below). External hosts must be the ones in
   `HOSTS`, which mirror [vendor/VENDOR.md](vendor/VENDOR.md). KaTeX's
   `.woff` and `.ttf` fallbacks may be absent behind a shipped `.woff2`.
   Staged modules nothing loads are listed as notes.
@@ -1449,6 +1494,40 @@ flowchart LR
 `_site/` is ignored by Git, ESLint and `npm run check`, which would
 otherwise see every file twice.
 
+### Release stamps
+
+GitHub Pages serves every file with `Cache-Control: max-age=600`, so a
+browser may reuse a copy for ten minutes without asking, and module URLs
+carry no version. A module that loads late can therefore come from an
+older release than the page that asked for it: after 2.21.0 went live, the
+3D gravity scene of 2.20.0, still in a browser's cache, ran beside the
+2.21.0 lab. That scene never refreshed the well's numbers, so the hover
+ring landed under the star it was meant to circle.
+
+The modules that load late are the 3D engine, its helpers (`materials.js`,
+`ribbons.js`, `shapes.js`, `studio.js`) and the seven scenes, everything
+that only an `import()` reaches. Each is stamped in the import map in
+`index.html` with the release:
+
+```json
+"./js/render/world/engine.js": "./js/render/world/engine.js?v=2.21.1"
+```
+
+The import map applies to every specifier that resolves to that URL, so
+the code keeps its plain relative imports, and a new release asks for URLs
+no cache has seen. The browser revalidates `index.html` itself on a
+reload, so its stamps are the current release's.
+
+- `tools/site.mjs` tells the static imports from the dynamic ones while it
+  walks, and fails the build when a module that only an `import()` reaches
+  has no stamp, or when a stamp is not `?v=` and the version in
+  `package.json`. Raising the release means raising every stamp with it;
+  the failure names each one to change.
+- Modules loaded at start-up are not stamped. They all arrive together
+  with the page, so they share one cache age. A whole-graph stamp, every
+  module and stylesheet, would close the remaining ten-minute window after a
+  deploy, at the cost of a long import map kept by a script.
+
 ## Recipes
 
 ### Add a lab
@@ -1457,7 +1536,9 @@ otherwise see every file twice.
    `fields.js`, the newest and most complete example). Give it a `rig3`.
 2. Register it in `js/labs/index.js`; its position sets its number key.
    Create `js/render/world/scenes/<id>.js` and add it to `LOADERS` in
-   `js/render/world/engine.js`.
+   `js/render/world/engine.js`, then stamp it in the import map in
+   `index.html` with the release ([Release stamps](#release-stamps));
+   `npm run site` fails until it is.
 3. Add its glyph to `LAB_ICON` in `js/core/icons.js`, its tool glyphs to
    `ICON`, and any new glyph names to `icon_names` in `index.html`
    (sorted).
@@ -1545,6 +1626,14 @@ up, the checks, the house style and the header rules in full.
   inside which buttons, tabs and icons still do not select. No element sets
   `user-select` of its own. `tests/shell.py` sweeps every page, pane, sheet
   and menu in 2D and 3D to hold it.
+- **A tooltip is a name, or a name and one short clause: 80 characters at
+  most.** Explanations belong in visible text (a note, a caption, the Guide),
+  and text shown in full is not repeated in a tooltip. A dial's note and the
+  chart's caption, which can be cut off, take `tipWhenClipped()` from
+  `js/core/util.js`: the rest of the text becomes the tooltip only while it is
+  cut off. A `data-tip` (the view controls) wraps at 240 px.
+  `tests/shell.py` reads every tooltip in every lab, page and Settings
+  section to hold the limit.
 - `npm run verify` (lint, check, site) and `npm test` pass before a
   release; the Pages workflow runs the same verify gate on every push.
 - Tiles, and anything inside them that repaints as the readings change

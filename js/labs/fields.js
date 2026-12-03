@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Fields Lab (digiSpace Edition - v2.19)
+    - Title: Fields Lab (digiSpace Edition - v2.21)
     - File Name: fields.js
     - Relative Path: js/labs/fields.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Random dice's tip, the
+      Random switch's full name and the note on new charges are shorter.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: the selection contract for the test
       particles, which Inspect lists with q/m, speed and kinetic energy;
@@ -22,11 +25,6 @@
       Dennis's call for recordings shot like a film: interest() names the
       tracked particle, framed round its circle in a magnetic field, the swarm
       and the charges for the director.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — A dataset
-      records the world, k, B and its gradient, E₀, the probe and every
-      charge; the potential and tracked energies get their real units and SI
-      factors (volts and J/kg), and the scale note says how the app shows
-      potentials.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -116,7 +114,7 @@ export const fields = {
   // 1 N/C, and B, which turns a velocity into an acceleration per C/kg, is already in tesla.
   units: { len: 'px', m: PX_M }, scaleNote: 'In Fields one pixel is 1.09 cm, as in the mechanical labs. Charge-to-mass ratios read as C/kg, so E is in N/C and B in tesla; source charges stay in simulation units, and the app shows potentials in them too (a dataset gives their factor to volts).',
   p: { tool: 'plus', k: 1, B: 0, gradB: 0, E0: 0, qm: 1, sign: 1, v0: 120, beam: false, map: true, equip: true, lines: true, vectors: false, trails: true, qNew: 1, rand: false },
-  random: { key: 'rand', label: 'Random charges and particles', tip: 'Random: each charge you place gets a size from 1 to 4 units, and each particle you launch a random charge-to-mass ratio and sign' },
+  random: { key: 'rand', label: 'Random charges and particles', tip: 'Random charges and particles: random sizes, |q|/m and signs' },
   presetId: 'dipole',
   presets: [
     { id: 'dipole', label: 'Dipole', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1 } },
@@ -136,12 +134,12 @@ export const fields = {
     { type: 'range', key: 'B', label: 'Magnetic field B', min: -3, max: 3, step: 0.05, fmt: v => (v === 0 ? '0' : (v > 0 ? '⊗ ' : '⊙ ') + Math.abs(v).toFixed(2) + (unitSystem() === 'sim' ? '' : ' T')), note: '⊗ points into the screen, ⊙ out of it.', group: 'forces' },
     { type: 'range', key: 'gradB', label: 'B gradient (down the screen)', min: 0, max: 0.9, step: 0.05, fmt: v => '±' + Math.round(v * 100) + '%', group: 'forces' },
     { type: 'range', key: 'E0', label: 'Uniform field E₀ (down)', min: -150, max: 150, step: 5, qty: 'efield', group: 'forces' },
-    { type: 'range', key: 'qNew', label: 'Size of new charges', min: 1, max: 5, step: 1, fmt: v => `${v} unit${v > 1 ? 's' : ''}`, note: 'A click with Add + or Add − places a charge this large; a click on a charge still adds or takes one unit.', group: 'spawn' },
+    { type: 'range', key: 'qNew', label: 'Size of new charges', min: 1, max: 5, step: 1, fmt: v => `${v} unit${v > 1 ? 's' : ''}`, note: 'Add + and Add − place charges this large; a click on a charge adds or takes one.', group: 'spawn' },
     { type: 'range', key: 'qm', label: 'Charge-to-mass |q|/m of new particles', short: 'Charge-to-mass |q|/m', min: 0.2, max: 4, step: 0.1, fmt: v => v.toFixed(1) + (unitSystem() === 'sim' ? '' : ' C/kg'), group: 'spawn' },
     { type: 'seg', key: 'sign', label: 'Sign of new particles', options: [[1, '+ positive'], [-1, '− negative']], group: 'spawn' },
     { type: 'range', key: 'v0', label: 'Beam speed', min: 20, max: 400, step: 5, qty: 'speed', group: 'spawn' },
     { type: 'toggle', key: 'beam', label: 'Fire a beam from the left edge', group: 'spawn', short: 'Beam from the left' },
-    { type: 'toggle', key: 'rand', label: 'Random charges and particles: a random size for each charge placed, and a random |q|/m and sign for each particle launched', short: 'Random sizes and charges', group: 'spawn' },
+    { type: 'toggle', key: 'rand', label: 'Random charges and particles: a random size, |q|/m and sign for each', short: 'Random sizes and charges', group: 'spawn' },
     { type: 'toggle', key: 'map', label: 'Show potential map', group: 'display', short: 'Potential map' },
     { type: 'toggle', key: 'equip', label: 'Show equipotentials', group: 'display', short: 'Equipotentials' },
     { type: 'toggle', key: 'lines', label: 'Show field lines', group: 'display', short: 'Field lines' },

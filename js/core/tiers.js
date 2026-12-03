@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Graphics Tiers (digiSpace Edition - v2.18)
+    - Title: Graphics Tiers (digiSpace Edition - v2.21)
     - File Name: tiers.js
     - Relative Path: js/core/tiers.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a This machine that reads easily: gpuLabel() writes
+      the reported renderer as its model and the backend it runs through.
+      Each tier names the machines it fits, its button's short tooltip.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one settings dialog with granular graphics: KNOBS
       lists each part of the budget a person can set apart from the tier, with
@@ -26,9 +30,6 @@
       texture limit. Each tier is a fuller budget: texture size and filtering,
       the environment's resolution, a shadow penumbra kept equal on every
       tier, and the fill, haze and contact shadows.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the 3D mode: named graphics tiers and device detection, on
-      Dennis's call for a tier system.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -46,6 +47,10 @@
     - gpuVerdict(), cpuVerdict(), memoryVerdict() and limitsVerdict() each
       name the tier their part can carry; suggestTier() takes the cheapest,
       with the part that set it. Software renderers always land on Lite.
+    - gpuLabel() turns the reported renderer, such as "ANGLE (NVIDIA, NVIDIA
+      GeForce RTX 5050 Laptop GPU (0x00002D98) Direct3D11 vs_5_0 ps_5_0,
+      D3D11)", into its model and backend: "NVIDIA GeForce RTX 5050 Laptop
+      GPU" through "Direct3D 11".
     - tierStep() walks up or down the ladder for the automatic mode.
     - KNOBS names each part of the budget a person can set apart from the
       tier; cleanOverrides() and layered() check those settings and lay
@@ -76,15 +81,20 @@
    - contact is the soft shadow pooled under every apparatus, kept on every tier, so even Lite stands on its floor. */
 export const TIERS = [
   { id: 'ultra', label: 'Ultra', scale: 2, msaa: 4, shadow: 4096, soft: 5, reflect: 0.75, bloom: true, grade: true, detail: 1, tex: 2048, aniso: 16, env: 512, fill: true, haze: true, contact: true,
-    blurb: 'Full resolution, 2048 textures, 4096 shadows, sharp reflections, studio haze. For strong dedicated GPUs.' },
+    blurb: 'Full resolution, 2048 textures, 4096 shadows, sharp reflections, studio haze. For strong dedicated GPUs.',
+    fits: 'For strong dedicated GPUs' },
   { id: 'high', label: 'High', scale: 1.5, msaa: 4, shadow: 2048, soft: 5, reflect: 0.5, bloom: true, grade: true, detail: 0.85, tex: 1024, aniso: 8, env: 256, fill: true, haze: true, contact: true,
-    blurb: 'The intended look at 1.5× resolution, with fill light and haze. For dedicated GPUs and recent Apple silicon.' },
+    blurb: 'The intended look at 1.5× resolution, with fill light and haze. For dedicated GPUs and recent Apple silicon.',
+    fits: 'For dedicated GPUs and recent Apple silicon' },
   { id: 'medium', label: 'Medium', scale: 1.25, msaa: 2, shadow: 1536, soft: 5, reflect: 0.33, bloom: true, grade: true, detail: 0.65, tex: 1024, aniso: 4, env: 256, fill: true, haze: false, contact: true,
-    blurb: 'Softer reflections and lighter meshes, no haze. For recent integrated graphics.' },
+    blurb: 'Softer reflections and lighter meshes, no haze. For recent integrated graphics.',
+    fits: 'For recent integrated graphics' },
   { id: 'low', label: 'Low', scale: 1, msaa: 0, shadow: 1024, soft: 6, reflect: 0, bloom: true, grade: false, detail: 0.5, tex: 512, aniso: 2, env: 256, fill: false, haze: false, contact: true,
-    blurb: 'No floor reflections, antialiasing or extra lights; shadows and glow kept. For older laptops and phones.' },
+    blurb: 'No floor reflections, antialiasing or extra lights; shadows and glow kept. For older laptops and phones.',
+    fits: 'For older laptops and phones' },
   { id: 'lite', label: 'Lite', scale: 0.75, msaa: 0, shadow: 0, soft: 0, reflect: 0, bloom: false, grade: false, detail: 0.35, tex: 256, aniso: 1, env: 256, fill: false, haze: false, contact: true,
-    blurb: 'Lit shapes with soft contact shadows only, at reduced resolution. For software rendering.' },
+    blurb: 'Lit shapes with soft contact shadows only, at reduced resolution. For software rendering.',
+    fits: 'For software rendering' },
 ];
 export const tierById = id => TIERS.find(t => t.id === id) || null;
 const rank = id => TIERS.findIndex(t => t.id === id);
@@ -135,6 +145,40 @@ export function layered(tier, over) {
   const t = { ...tier, ...over };
   if (t.shadow > 0 && !(t.soft > 0)) t.soft = 5;
   return t;
+}
+
+/* ---------- the GPU's name, as a person would write it ---------- */
+/* Browsers report the renderer as the graphics layer names it: on Windows "ANGLE (NVIDIA, NVIDIA GeForce RTX 5050
+   Laptop GPU (0x00002D98) Direct3D11 vs_5_0 ps_5_0, D3D11)". gpuLabel() keeps the model, "NVIDIA GeForce RTX 5050
+   Laptop GPU", and names the backend it runs through, "Direct3D 11", dropping the wrapper, the PCI id, the shader
+   models and the (R) and (TM) marks. A name it does not recognise comes back as given, tidied. The verdicts still
+   read the raw name. */
+const BACKEND = [[/^d3d\s*(\d+)/i, m => `Direct3D ${m[1]}`], [/^direct3d\s*(\d+)/i, m => `Direct3D ${m[1]}`],
+  [/^opengl es\s*([\d]+(?:\.\d+)?)?/i, m => `OpenGL ES${m[1] ? ` ${m[1]}` : ''}`], [/^opengl\s*([\d]+(?:\.\d+)?)?/i, m => `OpenGL${m[1] ? ` ${m[1]}` : ''}`],
+  [/^vulkan\s*([\d]+(?:\.\d+)?)?/i, m => `Vulkan${m[1] ? ` ${m[1]}` : ''}`], [/^metal/i, () => 'Metal']];
+const backendOf = text => { for (const [re, f] of BACKEND) { const m = String(text).trim().match(re); if (m) return f(m); } return ''; };
+/* Splits on the commas that are not inside brackets: "NVIDIA, Model (a, b), D3D11" is three parts. */
+const topParts = text => { const out = []; let depth = 0, cur = '';
+  for (const ch of text) { if (ch === '(') depth++; else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; }
+  out.push(cur.trim()); return out.filter(Boolean); };
+export function gpuLabel(raw = '') {
+  let name = String(raw || '').trim(), via = '';
+  const angle = name.match(/^ANGLE \((.*)\)$/);
+  if (angle) {
+    const parts = topParts(angle[1]);
+    if (parts.length >= 3) { via = backendOf(parts[parts.length - 1]); name = parts.slice(1, -1).join(', '); }
+    else name = parts[parts.length - 1] || name;
+  }
+  // Inner forms: "Vulkan 1.3.0 (SwiftShader Device (Subzero))", "ANGLE Metal Renderer: Apple M2".
+  const vk = name.match(/^Vulkan ([\d.]+) \((.*)\)$/);
+  if (vk) { via = via || backendOf(`Vulkan ${vk[1]}`); name = vk[2]; }
+  const metal = name.match(/^ANGLE Metal Renderer:\s*(.*)$/);
+  if (metal) { via = via || 'Metal'; name = metal[1]; }
+  const d3d = name.match(/\s+Direct3D\s*(\d+)(?:\.\d+)?(?:\s+vs_\S+)?(?:\s+ps_\S+)?\s*$/i);
+  if (d3d) { via = via || `Direct3D ${d3d[1]}`; name = name.slice(0, d3d.index); }
+  name = name.replace(/\s*\(0x[0-9a-f]+\)/gi, '').replace(/\/PCIe?\/SSE2$/i, '').replace(/\s*\((?:R|TM)\)|[®™]/gi, '').replace(/\s{2,}/g, ' ').trim();
+  return { name: name || String(raw || '').trim() || 'Unknown GPU', via };
 }
 
 /* ---------- what each part of the machine can carry ---------- */

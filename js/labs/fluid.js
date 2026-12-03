@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Fluid Lab (digiSpace Edition - v2.19)
+    - Title: Fluid Lab (digiSpace Edition - v2.21)
     - File Name: fluid.js
     - Relative Path: js/labs/fluid.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.21.1
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for shorter tooltips: the Math page's mean density
+      line is shorter.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: posts are numbered, so the
       selection follows a post by its number through rebuilds, rewinds and
@@ -21,11 +24,6 @@
       Dennis's call for recordings shot like a film: interest() names the
       splash front and the fastest flow for the director, weighted by their
       speed.
-    - 2.17.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Particles
-      carry stable numbers through removal, rewind and saved states; tracks
-      follow one particle in eight, chosen by number (position, velocity,
-      density), where Fluid had kept none; a dataset records the tank,
-      spacing, gravity, tilt and every post.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -623,7 +621,7 @@ export const fluid = {
   /* The Math page's live panels (livemath.js). */
   mathLive: {
     density: {
-      vars: L => [['ρ₀', L.rho0.toFixed(2), 'Rest density, in neighbour-weight units.'], ['ρ̄ / ρ₀', L.mean.toFixed(3), 'Mean density of the liquid over the rest density: a settled tank rests about a tenth under it.'], ['peak', `${L.peak.toFixed(2)}×`, 'The densest particle.']],
+      vars: L => [['ρ₀', L.rho0.toFixed(2), 'Rest density, in neighbour-weight units.'], ['ρ̄ / ρ₀', L.mean.toFixed(3), 'Mean density over the rest density; a settled tank sits about a tenth under.'], ['peak', `${L.peak.toFixed(2)}×`, 'The densest particle.']],
       /* Near-pressure holds neighbours a little apart, so a settled tank rests about a tenth under ρ₀ throughout, with
          gravity or without; what incompressible means here is that the density stays even from top to bottom. The
          check sets the densest tenth of the particles against the median: 1 is perfectly even, and a squeezed bottom
