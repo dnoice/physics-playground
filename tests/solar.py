@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Solar System Tests (digiSpace Edition - v2.23)
+    - Title: Solar System Tests (digiSpace Edition - v2.24)
     - File Name: solar.py
     - Relative Path: tests/solar.py
     - Artifact Type: test
-    - Version: 2.23.0
+    - Version: 2.24.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      Moon's tilt is held to the range the Sun's pull nods it through, 4.95
+      to 5.35 degrees. Its old bound, 5.24 +- 0.05, failed whenever the
+      300 ms before the pause bought 0.15 to 0.40 s of simulated time.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Pluto's
       Inspect orbit size is compared as a number, not as text: it may step by
       one in its last place shown, no more. The orbit sits near 39.45 AU, on
@@ -51,8 +55,9 @@
       Sedna, Halley and 214 belt bodies; 31 bodies with mass, 216 without;
       each moon linked to its planet and given its own substeps.
     - Orbits from the elements: Earth's year and size, Jupiter's tilt,
-      Pluto–Charon's 17.14°, the Moon's 5.24°, the Uranian moons' 98° and
-      Triton's and Halley's backward orbits.
+      Pluto–Charon's 17.14°, the Moon's 5.24° within the range the Sun nods
+      it through, the Uranian moons' 98° and Triton's and Halley's backward
+      orbits.
     - One simulated year: ten real periods within 0.2 %, counted by whole
       turns so eccentric orbits count true; Phobos's orbit unchanged;
       Jupiter's Trojans still at L4 and L5; energy within 2e-7 all year;
@@ -177,8 +182,11 @@ with sync_playwright() as p:
       const pc = {{ x: w('x'), y: w('y'), z: w('z'), vx: w('vx'), vy: w('vy'), vz: w('vz'), m: M }};
       const out = Object.fromEntries(['Jupiter', 'Miranda', 'Oberon', 'Triton', 'Halley', 'Moon'].map(n => [n, +tilt(by(n)).toFixed(2)]));
       out.Pluto = +tilt(pc).toFixed(2); return out; }})()""")
+    # The Moon's tilt nods: the Sun's pull swings it between about 4.99 and 5.30 degrees every 173 days, and it moves
+    # from 5.24 to 5.30 and back within the first 0.6 s of simulated time, so the scene's 300 ms of real time before
+    # the pause decided the old bound of 5.24 +- 0.05. It is held to the range it nods through.
     ok("sol_tilts_to_the_ecliptic", abs(t["Jupiter"] - 1.30) < 0.05 and abs(t["Pluto"] - 17.14) < 0.05 and 97 < t["Miranda"] < 99.5 and 97 < t["Oberon"] < 99.5
-       and t["Triton"] > 120 and abs(t["Halley"] - 162.26) < 0.2 and abs(t["Moon"] - 5.24) < 0.05, t)
+       and t["Triton"] > 120 and abs(t["Halley"] - 162.26) < 0.2 and 4.95 < t["Moon"] < 5.35, t)
 
     # ---- One simulated year, stepped one step at a time
     yr = pg.evaluate(f"""(() => {{ {HELP}
