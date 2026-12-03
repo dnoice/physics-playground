@@ -221,7 +221,7 @@ and asked to leave it for a later round.
 | --- | --- |
 | `world.py` | The twelve late modules load with `?v=` and the release. This machine names the GPU by its model and backend, with no raw tooltip, and `gpuLabel()` reads ten real renderer strings. Chase holds the 3D camera's target while a selected body moves on, and rides with it when on. |
 | `labs3.py` | The flat view's field contours are vector lines, the tenfold steps wider. Chase on rides with a selected body; off, the view holds while the body moves on; a pan keeps the selection; the choice is remembered and shown in the kicker. |
-| `workspace.py` | At five deck heights from the floor up, no part of Telemetry, Inspect or Insights crosses its pane's edge outside a scrolling list; the shortest deck drops the readings and a tall one hides nothing. |
+| `workspace.py` | At five deck heights from the floor up, no part of Telemetry, Inspect or Insights crosses its pane's edge outside a scrolling list; at the shortest deck Telemetry drops all three of its parts, readings last, and a tall one hides nothing. |
 | `shell.py` | All 302 tooltips across the labs, pages and Settings sections are 80 characters at most; a dial's note and the chart's caption carry one only while cut off. |
 | `solar.py` | The short mass units read M Sun, M Jup and M Earth with a no-break space. |
 
@@ -234,27 +234,33 @@ the staged site with its twelve stamps.
 - labs3 41 (35 before)
 - shell 180 (178 before)
 - workspace 108 (107 before)
+- notebook 23
 - boot 47
 - hud 22
 - interact 17
 - capture 70
 - nav 45
 - planets 38
+- check 65
 
 **Fail the same way on 2.21.0:**
 
 - **placement**, 44 of 45: `fluid_post_radius_and_random`.
+- **solar**, 41 of 43: `sol_earth_inspect` and `sol_tilts_to_the_ecliptic`.
+  The `sig()` fix clears half of the first: Orbit size now reads "1.00 AU"
+  where it read "1.000 AU". Time for one orbit still reads "365 days" where
+  the check expects "1.00 yr", and the Moon's tilt reads 5.3° against 5.24°.
 
-**Found a defect on the first run:**
+**Found on the first run, and run again:**
 
 - **solar**: the new `sol_mass_units_spaced` found Jupiter reading 1.000 M
-  Jup, which led to the `sig()` fix above. `sol_earth_inspect` and
-  `sol_tilts_to_the_ecliptic` fail as on 2.21.0.
+  Jup, which led to the `sig()` fix above. It passes on the rerun.
 - **notebook**: `collisions_speed_check_agrees` landed at 5.0 % against its
-  5 % line, as it does from run to run.
+  5 % line on the first run, as it does from time to time, and passed on the
+  rerun.
 
-Both, with labs3 and workspace, run again after the `sig()` fix and the
-deck's re-fit at the end of a card's entrance.
+labs3 and workspace ran again after the deck's re-fit at the end of a card's
+entrance and pass in full, with the counts above.
 
 ## 2.21.0 (12/03/2026)
 
