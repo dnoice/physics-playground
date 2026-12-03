@@ -1,17 +1,23 @@
 /*
 ✒ Metadata
-    - Title: Workspace Styles (digiSpace Edition - v2.19)
+    - Title: Workspace Styles (digiSpace Edition - v2.20)
     - File Name: workspace.css
     - Relative Path: css/workspace.css
     - Artifact Type: stylesheet
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call: the colophon is a three-column grid with the engine's
+      release on the page's centre line between the credits, and the top bar's
+      release tag is gone. The selected lab tab, a pressed top-bar button and
+      the chosen unit system's card stand on the neutral lift instead of an
+      amber wash.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for drag handles: the grips' places, each a 24 px band
       centred on its gap and clear of the tiles' corners; the inspector's
@@ -24,9 +30,6 @@
       Dennis's call for one settings dialog: the floating sheet and its
       backdrop blur are gone, and the keyboard list and the tier and unit
       lists sit in Settings.
-    - 2.16.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The ENGINE
-      release tag beside the name: monospace small capitals, the release in
-      amber, quiet until hovered.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -41,8 +44,11 @@
     - Tiles are containers for container queries and never widen their grid
       track.
     - Rail tabs reveal the equation of the selected lab.
-    - Colophon credit that wraps on narrow screens and hides in focus
-      mode.
+    - Colophon: the two credits in equal columns either side of the
+      engine's release, so the release sits on the page's centre line; it
+      stacks on narrow screens and hides in focus mode.
+    - Selected tabs and pressed buttons stand on the neutral lift; amber
+      stays in their glyphs.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -57,15 +63,6 @@
 .brand-mark { color: var(--amber); font-size: 27px; filter: drop-shadow(0 0 12px color-mix(in oklab, var(--amber) 45%, transparent)); }
 .brand h1 { margin: 0; font: 700 20px/1 var(--font-display); letter-spacing: -0.01em; white-space: nowrap; }
 .brand h1 em { color: var(--amber); font-style: normal; font-weight: 500; }
-/* The engine's release beside the name, read from js/core/version.js at start-up, linking to what changed. */
-.brand-ver {
-  align-self: center; display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 7px 3px; border-radius: 6px; text-decoration: none;
-  font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--hair); background: color-mix(in oklab, var(--well) 55%, transparent); transition: color 0.15s, box-shadow 0.15s;
-}
-.brand-ver b { font-weight: 600; letter-spacing: 0.04em; color: var(--amber); }
-.brand-ver:hover { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber) 45%, var(--hair)); }
-.brand-ver[hidden] { display: none; }
 /* Centred by auto margins, not justify-content: when the tabs overflow, the margins collapse and the strip scrolls
    from its first tab, where centring would push the first tabs out of reach to the left. */
 .rail { flex: 1; min-width: 0; overflow-x: auto; display: flex; scrollbar-width: none; }
@@ -79,7 +76,7 @@
 .tab .ms { font-size: 19px; }
 .tab-name { font-weight: 600; font-size: 13px; white-space: nowrap; }
 .tab:hover { color: var(--text); background: color-mix(in oklab, var(--text) 5%, transparent); }
-.tab[aria-selected="true"] { color: var(--text); background: color-mix(in oklab, var(--amber) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber) 34%, transparent); }
+.tab[aria-selected="true"] { color: var(--text); background: var(--lift); box-shadow: var(--lift-ring); }
 .tab[aria-selected="true"] .ms { color: var(--amber); }
 .top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .icon-btn {
@@ -87,7 +84,7 @@
   background: none; color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 .icon-btn:hover { color: var(--text); background: color-mix(in oklab, var(--text) 8%, transparent); }
-.icon-btn[aria-pressed="true"], .icon-btn[aria-expanded="true"] { color: var(--amber); border-color: color-mix(in oklab, var(--amber) 35%, var(--rule)); background: color-mix(in oklab, var(--amber) 9%, transparent); }
+.icon-btn[aria-pressed="true"], .icon-btn[aria-expanded="true"] { color: var(--amber); border-color: color-mix(in oklab, var(--text) 14%, transparent); background: var(--lift); }
 
 /* ---------- console: stage and deck beside a full-height inspector ---------- */
 .bento {
@@ -148,15 +145,30 @@
 .keys-list dt { white-space: nowrap; color: var(--muted); }
 .keys-list dd { margin: 0; color: color-mix(in oklab, var(--text) 88%, var(--muted)); }
 
-/* ---------- colophon: the studio credit under the console ---------- */
+/* ---------- colophon: the two credits and the engine's release under the console ---------- */
+/* Three columns, the outer two of equal width, so the release sits on the page's centre line and the credits mirror
+   each other about it: the studio's ends at the left separator and the author's starts at the right one. */
 .colophon {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; padding: 0 var(--gap) 8px;
-  font: 500 11.5px/1.5 var(--font-body); letter-spacing: 0.01em; color: var(--muted); text-align: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 0 var(--gap) 8px;
+  font: 500 11.5px/1.5 var(--font-body); letter-spacing: 0.01em; color: var(--muted);
 }
 .colophon strong { font-weight: 600; color: color-mix(in oklab, var(--text) 82%, var(--muted)); }
-.colophon-item { display: inline-flex; align-items: center; gap: 5px; }
+.colophon-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; }
+.colophon-studio { justify-self: end; }
+.colophon-author { justify-self: start; }
+.colophon-mid { display: inline-flex; align-items: center; gap: 12px; }
 .colophon-ico { font-size: 15px; color: var(--amber); }
 .colophon-sep { font-size: 9px; color: var(--cyan); opacity: 0.7; }
+/* The engine's release, read from js/core/version.js at start-up and linking to what changed: a small monospaced tag
+   with the number in amber. Until it is filled, one separator stands between the credits. */
+.colophon-ver {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 8px 3px; border-radius: 999px; text-decoration: none;
+  font: 500 9.5px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--hair); background: color-mix(in oklab, var(--well) 55%, transparent); transition: color 0.15s, box-shadow 0.15s;
+}
+.colophon-ver b { font-weight: 600; letter-spacing: 0.04em; color: var(--amber); }
+.colophon-ver:hover { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber) 45%, var(--hair)); }
+.colophon-ver[hidden], .colophon-ver[hidden] + .colophon-sep { display: none; }
 /* Focus mode gives the stage everything below the top bar. */
 body:has(.bento.focus) .colophon { display: none; }
 
@@ -164,7 +176,7 @@ body:has(.bento.focus) .colophon { display: none; }
 .mode-switch { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: var(--ink, #0b0f15); border: 1px solid var(--rule); }
 .mode-switch button { appearance: none; border: 0; min-width: 36px; height: 28px; padding: 0 9px; border-radius: 8px; background: transparent; color: var(--muted); font: 600 12.5px/1 var(--font-mono, monospace); letter-spacing: 0.04em; cursor: pointer; transition: background 0.18s, color 0.18s; }
 .mode-switch button:hover:not([disabled]) { color: var(--text); }
-.mode-switch button[aria-checked="true"] { background: var(--amber); color: #17120a; box-shadow: 0 1px 8px color-mix(in oklab, var(--amber) 45%, transparent); }
+.mode-switch button[aria-checked="true"] { background: var(--amber); color: var(--on-amber); box-shadow: 0 1px 8px color-mix(in oklab, var(--amber) 45%, transparent); }
 .mode-switch button[disabled] { opacity: 0.45; cursor: not-allowed; }
 .mode-switch { background: color-mix(in oklab, var(--bench) 80%, transparent); border: 0; box-shadow: inset 0 0 0 1px var(--hair); border-radius: 11px; padding: 3px; }
 .gfx-btn { height: 34px; background: color-mix(in oklab, var(--bench) 80%, transparent); border-color: var(--hair); border-radius: 11px; padding: 0 10px; gap: 6px; white-space: nowrap; font-size: 12.5px; }
@@ -173,6 +185,6 @@ body:has(.bento.focus) .colophon { display: none; }
 .gfx-row b { font-weight: 600; font-size: 13.5px; }
 .gfx-row span { font-size: 12px; line-height: 1.4; color: var(--muted); }
 .gfx-row:hover { background: color-mix(in oklab, var(--text) 7%, transparent); }
-.gfx-row[aria-checked="true"] { background: color-mix(in oklab, var(--amber) 15%, transparent); box-shadow: inset 2px 0 0 var(--amber); }
+.gfx-row[aria-checked="true"] { background: var(--lift); box-shadow: var(--lift-ring); }
 .gfx-note { margin: 0; padding: 0 18px 10px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 .gfx-note:last-child { padding-bottom: 16px; font-family: var(--font-mono, monospace); font-size: 11px; overflow-wrap: anywhere; }

@@ -1,30 +1,28 @@
 /*
 ✒ Metadata
-    - Title: Control Styles (digiSpace Edition - v2.19)
+    - Title: Control Styles (digiSpace Edition - v2.20)
     - File Name: controls.css
     - Relative Path: css/controls.css
     - Artifact Type: stylesheet
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call against muddy tints: hovered values lift in grey instead
+      of amber, a chosen option and a switch that is on use the shared
+      --on-amber ink, and a disabled choice or switch that is on reads muted
+      grey rather than faded amber.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one timeline: the old record button's red glyph rule
       is gone with the button it styled.
     - 2.14.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The dial
       wheel's own user-select is gone: the workspace's one selection rule in
       tokens.css covers it.
-    - 2.11.0 (11/14/2026) [dendogg + Anthropic - Claude Opus 5.5] — The dials
-      refined on Dennis's call: open cells in place of cards, the wheel the
-      only box, faint ridges that part round an unframed value and come up
-      under the pointer, the unit set back, quiet chevrons, the range line
-      along the wheel's foot, a row's wheels level past a two-line name or a
-      note (subgrid), the focus ring for the keyboard only, and the wheel as
-      the field while typing.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -66,7 +64,7 @@
 .btn:hover { border-color: var(--muted); background: color-mix(in oklab, var(--ink) 80%, var(--muted) 10%); }
 .btn:active { transform: translateY(1px) scale(0.985); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: linear-gradient(180deg, color-mix(in oklab, var(--amber) 90%, white), var(--amber)); border-color: var(--amber); color: #1a1206; box-shadow: 0 2px 12px color-mix(in oklab, var(--amber) 25%, transparent); }
+.btn-primary { background: linear-gradient(180deg, color-mix(in oklab, var(--amber) 90%, white), var(--amber)); border-color: var(--amber); color: var(--on-amber); box-shadow: 0 2px 12px color-mix(in oklab, var(--amber) 25%, transparent); }
 .btn-primary:hover { border-color: var(--amber); background: linear-gradient(180deg, color-mix(in oklab, var(--amber) 80%, white), var(--amber)); }
 .btn-fix { min-height: 28px; padding: 5px 9px; font-size: 12px; background: color-mix(in oklab, var(--ink) 85%, currentColor 8%); }
 .btn[aria-pressed="true"] { border-color: var(--crit); color: var(--crit); background: color-mix(in oklab, var(--crit) 10%, var(--ink)); }
@@ -80,7 +78,11 @@
   border: 1px solid var(--rule); border-radius: 999px; padding: 7px 11px; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s;
 }
 .seg button:hover { color: var(--text); border-color: var(--muted); }
-.seg button[aria-checked="true"] { color: #1a1206; background: var(--amber); border-color: var(--amber); }
+.seg button[aria-checked="true"] { color: var(--on-amber); background: var(--amber); border-color: var(--amber); }
+/* A choice or a switch that cannot change right now keeps its state in grey, never in faded amber, which reads as
+   brown: the chosen one stands on the neutral lift, and an on switch's track goes grey. */
+.seg button:disabled { cursor: not-allowed; opacity: 0.45; }
+.seg button[aria-checked="true"]:disabled { opacity: 1; color: var(--muted); background: var(--lift); border-color: transparent; }
 .seg-wrap { display: grid; gap: 8px; }
 .seg-label { font-size: 13px; line-height: 1.35; }
 
@@ -122,7 +124,7 @@
   font: 500 13px/1 var(--font-mono); color: var(--amber); font-variant-numeric: tabular-nums; white-space: nowrap;
   border-bottom: 1px dashed transparent; transition: border-color 0.2s, background 0.2s;
 }
-.ctl-val:hover { border-bottom-color: color-mix(in oklab, var(--amber) 60%, transparent); background: color-mix(in oklab, var(--amber) 8%, transparent); }
+.ctl-val:hover { border-bottom-color: color-mix(in oklab, var(--amber) 60%, transparent); background: color-mix(in oklab, var(--text) 8%, transparent); }
 .ctl-edit { width: 7.5em; font: 400 12px/1 var(--font-mono); color: var(--text); background: var(--ink); text-align: right; border: 1px solid var(--amber); border-radius: 4px; padding: 3px 5px; }
 .ctl-reset {
   appearance: none; background: none; border: 0; padding: 1px; color: var(--muted); cursor: pointer; border-radius: 4px; display: inline-flex;
@@ -191,7 +193,7 @@
 /* The unit or suffix is set back from the number, in the same colour at a lower weight and strength. */
 .dial-unit { font-weight: 500; color: color-mix(in oklab, var(--amber) 58%, var(--muted)); }
 button.dial-val { transition: background 0.2s; }
-button.dial-val:hover { border: 0; background: color-mix(in oklab, var(--amber) 12%, transparent); }
+button.dial-val:hover { border: 0; background: color-mix(in oklab, var(--text) 10%, transparent); }
 output.dial-val { pointer-events: none; font-size: 12px; }
 /* Typing a value: the wheel itself becomes the field, ringed in amber, its ridges and hairline set aside. */
 .dial-wheel:has(.ctl-edit) { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--amber) 70%, transparent), 0 0 0 3px color-mix(in oklab, var(--amber) 16%, transparent); }
@@ -254,7 +256,11 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.4; }
 .switch-note:empty { display: none; }
 .switch-track { width: 30px; height: 18px; border-radius: 9px; background: var(--rule); position: relative; flex: none; transition: background 0.2s; }
 .switch-thumb { position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform 0.22s var(--ease), background 0.2s; }
-.switch[aria-checked="true"] .switch-track { background: color-mix(in oklab, var(--amber) 35%, transparent); }
-.switch[aria-checked="true"] .switch-thumb { transform: translateX(12px); background: var(--amber); }
+/* On, the track fills with solid amber and the thumb turns dark, as a chosen segment fills: a translucent amber track
+   read as brown on the dark tiles. */
+.switch[aria-checked="true"] .switch-track { background: var(--amber); }
+.switch[aria-checked="true"] .switch-thumb { transform: translateX(12px); background: var(--on-amber); }
+.switch:disabled[aria-checked="true"] .switch-track { background: color-mix(in oklab, var(--text) 26%, transparent); }
+.switch:disabled[aria-checked="true"] .switch-thumb { background: var(--ink); }
 
 h4.sub { margin: 0; font: 500 10.5px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }

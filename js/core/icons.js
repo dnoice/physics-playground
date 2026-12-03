@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Icon Glyphs (digiSpace Edition - v2.19)
+    - Title: Icon Glyphs (digiSpace Edition - v2.20)
     - File Name: icons.js
     - Relative Path: js/core/icons.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The cube
+      key, which no code read, is gone, and deployed_code leaves the font
+      subset with it. Found in the survey of every glyph for docs/ICONS.md,
+      made on Dennis's request; dice stays, as the Guide's Random row reads
+      it through a variable.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a duplication sweep: the pan entry, left over from
       Gravity's removed Pan tool, is gone; the view controls' hand keeps its
@@ -19,8 +24,6 @@
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for Insights that narrate the run: STORY_ICON, the glyph
       of each kind of moment, all from glyphs the font subset already carries.
-    - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Glyphs for
-      the Library's actions: download, rename, preview, details and load.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -33,6 +36,8 @@
     - ms() returns markup and msEl() a DOM node, both aria-hidden.
     - SWAPPED_GLYPHS lists glyphs code writes into an existing span (play,
       pause, focus).
+    - docs/ICONS.md lists every glyph these tables and the markup draw, and
+      where each appears.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -51,7 +56,7 @@ export const ICON = {
   drain: 'format_color_reset', pulse: 'radar', wall: 'view_column', eraser: 'ink_eraser', source: 'adjust', glass: 'lens_blur',
   pend: 'linear_scale', phase: 'scatter_plot', both: 'vertical_split', disp: 'waves', int: 'blur_on', cut: 'content_cut', pin: 'keep', ball: 'sports_baseball',
   plus: 'add_circle', minus: 'do_not_disturb_on', move: 'open_with', launch: 'rocket_launch', probe: 'point_scan',
-  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location', cube: 'deployed_code', dice: 'casino',
+  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location', dice: 'casino',
   crit: 'error', warn: 'warning', info: 'info',
   download: 'download', rename: 'edit', preview: 'play_arrow', details: 'visibility', load: 'history',
 };

@@ -1,17 +1,24 @@
 /*
 ✒ Metadata
-    - Title: View Mode and Graphics Tiers (digiSpace Edition - v2.18)
+    - Title: View Mode and Graphics Tiers (digiSpace Edition - v2.20)
     - File Name: mode.js
     - Relative Path: js/shell/mode.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for Graphics settings that read less busy: the tiers are
+      one quality row, Auto then Lite up to Ultra, the machine's suggestion
+      marked; one panel names the chosen tier and lists what the tier running
+      spends; the machine's verdicts and the settings of one's own sit in two
+      folds that remember being opened, and each setting is one row that marks
+      the tier's own value.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one settings dialog: the Graphics section lives in it,
       with the tiers, the machine's four verdicts with the part that set the
@@ -25,9 +32,6 @@
       anisotropy, texture size), and the Graphics sheet reads the whole
       machine: threads, the CPU's measured speed, memory, the suggestion and
       the part that set it.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created:
-      one global 2D or 3D mode and a graphics tier ladder, on Dennis's call
-      for two modes and a tier system.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -38,9 +42,11 @@
 
 ✒ Key Features:
     - 2D and 3D switch in the top bar, key Z, remembered between visits.
-    - The Graphics section of Settings: Auto plus five named tiers, the
-      machine's four verdicts and what the budget costs, and a card for each
-      setting of one's own laid over the tier, within the GPU's limits.
+    - The Graphics section of Settings: one quality row (Auto, then Lite up
+      to Ultra) with the machine's suggestion marked, a panel naming the
+      chosen tier and what it spends, and two remembered folds: the
+      machine's four verdicts, and a row for each setting of one's own laid
+      over the tier, within the GPU's limits.
     - Auto steps down when frames run long and back up when there is room; a
       step that buys nothing is undone and adapting stops, because the limit
       is then the solver or the display, not the GPU.
@@ -258,6 +264,8 @@ export function renderMode() {
   if (active) { refreshEnabled(); updateDock(); updateNav(); canvas.style.cursor = 'crosshair'; }
 }
 const ownText = n => `${n} setting${n === 1 ? '' : 's'} of your own`;
+/* Auto is a choice beside the tiers, not one of them: it picks a tier for the machine and the frame rate. */
+const AUTO_ROW = { id: 'auto', label: 'Auto', blurb: 'Starts from your device and adapts to the frame rate.' };
 /* A setting means nothing while the one it needs is off (Shadow softness with no shadow map): kept for when that is on
    again, it is not one of the person's own meanwhile. */
 const idle = (k, b) => !!k.needs && !b[k.needs];
@@ -268,26 +276,37 @@ function renderGfx() {
   btn.title = `Graphics: ${gfxLabel()}${n ? `, ${ownText(n)}` : ''}`;
   btn.classList.toggle('has-own', n > 0);
   for (const r of document.querySelectorAll('#gfx-list [role="radio"]')) { const on = r.dataset.tier === world.pick; r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1; }
-  const sum = [`resolution up to ${b.scale}×`, b.msaa ? `${b.msaa}× antialiasing` : 'no antialiasing', b.shadow ? `${b.shadow} shadows` : 'no shadows', b.reflect ? 'floor reflections' : 'no reflections'];
-  $('#gfx-now').textContent = `${t.label}${n ? ` with ${ownText(n)}` : ''}: ${sum.join(', ')}.`;
+  // One panel for the choice: what the chosen tier is for, then the tier running now (Auto's pick, or the tier itself)
+  // with what it spends, as a short list.
+  const picked = world.pick === 'auto' ? AUTO_ROW : t;
+  $('#gfx-pick-name').textContent = picked.label;
+  $('#gfx-pick-blurb').textContent = picked.blurb;
+  // Each part as [spent, words]: what the tier leaves out reads quieter than what it spends.
+  const spend = [[true, `Resolution up to ${b.scale}×`], [!!b.msaa, b.msaa ? `${b.msaa}× antialiasing` : 'No antialiasing'],
+    [!!b.shadow, b.shadow ? `${b.shadow} shadows` : 'No shadows'], [!!b.reflect, b.reflect ? 'Floor reflections' : 'No reflections']];
+  $('#gfx-now').replaceChildren(el('p', { class: 'gfx-now-head', text: `Running ${t.label}${n ? ` with ${ownText(n)}` : ''}` }),
+    el('ul', { class: 'gfx-spend', 'aria-label': `What ${t.label} spends` }, ...spend.map(([on, x]) => el('li', { class: on ? null : 'off', text: x }))));
   renderKnobs(b, n);
 }
 
 /* ---------- Settings: the Graphics section ---------- */
 /* What this machine reports and what each part of it can carry, with the part that set the suggestion marked. */
 function renderDevice() {
-  const d = world.device, v = d.verdict, host = $('#gfx-device');
-  if (!v) { host.textContent = 'This browser did not report its graphics hardware.'; return; }
+  const d = world.device, v = d.verdict, host = $('#gfx-device'), sum = $('#gfx-suggest');
+  if (!v) { host.textContent = 'This browser did not report its graphics hardware.'; sum.textContent = 'did not report its hardware'; return; }
   const what = {
     GPU: `${v.parts[0][1].kind}: ${d.name}`, CPU: `${d.cores} threads at ${d.cpu.toFixed(1)}× a laptop core`,
     Memory: d.memory == null ? 'memory not reported' : `${d.memory} GB memory`, 'GPU limits': d.maxTexture ? `${d.maxTexture} px textures at most` : 'texture limit not reported',
   };
   const rows = v.parts.map(([part, pv]) => el('div', { class: 'dev-row', 'data-sets': String(part === v.by) },
     el('dt', { text: part === 'GPU limits' ? 'Texture limit' : part }), el('dd', {}, el('span', { class: 'dev-what', text: what[part] }), el('span', { class: 'dev-tier', text: tierById(pv.tier).label }))));
-  host.replaceChildren(el('dl', { class: 'dev-list' }, ...rows), el('p', { class: 'dev-sum', text: `This machine suggests ${tierById(d.suggest).label}${v.by ? `, set by the ${v.by}` : ''}.` }));
+  // The fold's summary finishes the sentence its name starts: "This machine suggests Lite, set by the GPU".
+  host.replaceChildren(el('dl', { class: 'dev-list' }, ...rows));
+  sum.textContent = `suggests ${tierById(d.suggest).label}${v.by ? `, set by the ${v.by}` : ''}`;
 }
-/* A card for each setting: its name, the tier's own value, its choices (only what this GPU takes) or a switch, and a
-   reset that shows while the setting is the person's own. */
+/* A row for each setting: its name and what it does on the left, its choices (only what this GPU takes) or a switch on
+   the right. While the setting is the person's own, the row is marked and shows a Yours tag, the tier's own value and a
+   reset, and the tier's value is dotted among the choices. */
 const knobs = new Map();
 let shown = {};
 const slug = v => String(v).replace('.', 'p');
@@ -295,16 +314,18 @@ function buildKnob(k) {
   const id = `ov-${k.key}`, tag = el('span', { class: 'knob-tag', text: 'Yours', hidden: true }), own = el('span', { class: 'knob-tier', id: `${id}-tier` });
   const note = el('p', { class: 'knob-note', id: `${id}-note` }), reset = el('button', { type: 'button', class: 'knob-reset', id: `${id}-reset`, title: 'Back to the tier\'s value', hidden: true },
     msEl('restart_alt'), el('span', { class: 'sr-only', text: `${k.label}: back to the tier's value` }));
-  const u = { k, tag, own, note, reset, row: null, sync: null, focus: null };
+  // A switch's name is its label, so a press on the name turns it too; a choice's name labels its group.
+  const name = el(k.bool ? 'label' : 'span', { class: 'knob-name', id: `${id}-name`, for: k.bool ? id : null, text: k.label });
+  const u = { k, tag, own, note, reset, row: null, sync: null, focus: null, mark: () => {} };
+  let ctl;
   if (k.bool) {
-    const ctl = el('button', { type: 'button', role: 'switch', class: 'switch', id, 'aria-describedby': `${id}-tier ${id}-note` },
-      el('span', { class: 'switch-track', 'aria-hidden': 'true' }, el('span', { class: 'switch-thumb' })), el('span', { class: 'switch-text' }, el('span', { class: 'knob-name', text: k.label })));
+    ctl = el('button', { type: 'button', role: 'switch', class: 'switch', id, 'aria-labelledby': name.id, 'aria-describedby': `${id}-tier ${id}-note` },
+      el('span', { class: 'switch-track', 'aria-hidden': 'true' }, el('span', { class: 'switch-thumb' })));
     ctl.addEventListener('click', () => setOverride(k.key, !shown[k.key]));
     u.sync = () => ctl.setAttribute('aria-checked', String(!!shown[k.key]));
     u.focus = () => { ctl.focus(); return true; };
-    u.row = el('div', { class: 'knob', 'data-key': k.key }, el('div', { class: 'knob-head' }, ctl, tag, own, reset), note);
   } else {
-    const opts = k.options.filter(v => v <= limit(k.key)).map(v => [v, knobText(k, v)]), name = el('span', { class: 'knob-name', id: `${id}-name`, text: k.label });
+    const opts = k.options.filter(v => v <= limit(k.key)).map(v => [v, knobText(k, v)]);
     const { group, update } = radioGroup(k.label, opts, () => shown[k.key], v => setOverride(k.key, v), id), buttons = [...group.children];
     group.removeAttribute('aria-label'); group.setAttribute('aria-labelledby', name.id); group.setAttribute('aria-describedby', `${id}-tier ${id}-note`);
     buttons.forEach((b, i) => { b.id = `${id}-${slug(opts[i][0])}`; });
@@ -316,9 +337,12 @@ function buildKnob(k) {
     };
     // Choices that are off cannot take focus, and say so.
     u.focus = () => { const b = buttons.find(x => x.tabIndex === 0) || buttons[0]; if (b.disabled) return false; b.focus(); return true; };
-    u.row = el('div', { class: 'knob', 'data-key': k.key }, el('div', { class: 'knob-head' }, name, tag, own, reset), group, note);
+    u.mark = tierValue => buttons.forEach((b, i) => b.classList.toggle('is-tier', opts[i][0] === tierValue));
+    ctl = group;
   }
-  // Focus stays on the card, or, where its choices are off, goes to Reset to tier, or to the tier when that is gone too.
+  u.row = el('div', { class: 'knob', 'data-key': k.key },
+    el('div', { class: 'knob-main' }, el('div', { class: 'knob-head' }, name, tag, own, reset), note), el('div', { class: 'knob-ctl' }, ctl));
+  // Focus stays on the row, or, where its choices are off, goes to Reset to tier, or to the tier when that is gone too.
   reset.addEventListener('click', () => {
     resetOverride(k.key);
     if (!u.focus()) { const all = $('#gfx-reset'); (all.hidden ? $('#gfx-list [aria-checked="true"]') : all).focus(); }
@@ -341,14 +365,15 @@ function renderKnobs(b, n) {
     const k = u.k, off = idle(k, b), mine = Object.hasOwn(world.over, key) && !off, top = limit(key);
     u.row.dataset.own = String(mine); u.tag.hidden = !mine; u.reset.hidden = !mine;
     u.own.textContent = `${label}: ${knobText(k, own[key])}`;
-    u.sync(off);
+    u.sync(off); u.mark(own[key]);
     // A GPU that takes no more than a setting's least (no texture filtering at all) does not offer it.
     const more = off ? ' Switch the shadow map on to soften it.' : key === 'scale' ? ` This display has ${+view.dpr.toFixed(2)}×.` : !k.options || top >= Math.max(...k.options) ? ''
       : top <= Math.min(...k.options) ? ' This GPU does not offer it.' : ` This GPU takes up to ${knobText(k, top)}.`;
     u.note.textContent = k.note + more;
   }
-  const own1 = ownText(n);
-  $('#gfx-own').textContent = n ? `${own1[0].toUpperCase()}${own1.slice(1)}, kept over whichever tier is in use.` : 'Every setting follows the tier.';
+  // The fold's summary says at a glance whether anything in it is set apart from the tier.
+  $('#gfx-own').textContent = n ? ownText(n) : 'every setting follows the tier';
+  $('#gfx-own').classList.toggle('is-own', n > 0);
   $('#gfx-reset').hidden = !n;
 }
 
@@ -356,10 +381,16 @@ function renderKnobs(b, n) {
 export function init() {
   world.device = probeDevice();
   if (!world.device.webgl2) { world.fail = 'This browser did not provide WebGL 2, so the playground stays in 2D.'; world.mode = '2d'; }
-  const list = $('#gfx-list'), rows = [{ id: 'auto', label: 'Auto', blurb: 'Starts from your device and adapts to the frame rate.' }, ...TIERS];
+  // Auto, then the tiers from the lightest up, so the row reads as a scale and the arrow keys climb it. Each tier's
+  // words describe its button (and are its tooltip); the panel under the row shows the chosen one's.
+  const list = $('#gfx-list'), rows = [AUTO_ROW, ...[...TIERS].reverse()], suggest = world.device.webgl2 ? world.device.suggest : null;
   if (world.device.webgl2) { renderDevice(); buildKnobs(); }
+  $('#gfx-key').hidden = !suggest;
   rows.forEach((t, i) => {
-    const b = el('button', { type: 'button', role: 'radio', class: 'gfx-row', 'data-tier': t.id, 'aria-checked': 'false' }, el('b', { text: t.label }), el('span', { text: t.blurb }));
+    const sug = t.id === suggest;
+    $('#gfx-descs').append(el('span', { id: `gfx-d-${t.id}`, text: t.blurb }));
+    const b = el('button', { type: 'button', role: 'radio', class: 'gfx-seg', 'data-tier': t.id, 'data-suggest': String(sug), 'aria-checked': 'false', 'aria-describedby': `gfx-d-${t.id}`, title: t.blurb },
+      el('span', { class: 'gfx-seg-name', text: t.label }), sug ? el('span', { class: 'sr-only', text: ', suggested for this machine' }) : null);
     b.addEventListener('click', () => pickTier(t.id));
     b.addEventListener('keydown', e => {
       let j = -1;
@@ -369,6 +400,13 @@ export function init() {
     });
     list.append(b);
   });
+  // The folds open where they were left. A stored value is only ever data: anything but a plain object is no memory.
+  const folds = () => { const f = store.get('gfxFolds', {}); return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; };
+  for (const [sel, key] of [['#gfx-machine', 'machine'], ['#gfx-fine', 'fine']]) {
+    const d = $(sel);
+    d.open = folds()[key] === true;
+    d.addEventListener('toggle', () => store.set('gfxFolds', { ...folds(), [key]: d.open }));
+  }
   $('#mode-2d').addEventListener('click', () => setMode('2d'));
   $('#mode-3d').addEventListener('click', () => setMode('3d'));
   const modeKeys = e => { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); toggleMode(); $(world.mode === '3d' ? '#mode-3d' : '#mode-2d').focus(); } };

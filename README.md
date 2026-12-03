@@ -1,17 +1,23 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.19)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.20)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a first round of refinements: the release badge at
+      2.20.0; Graphics tiers describes the quality row, the tier panel, the
+      This machine and Fine-tune folds and the tier's value marked among a
+      setting's choices; Inspect's selected row is lifted and edged in amber;
+      docs/ICONS.md joins the layout and the documents table.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for easier selection: Select (Q) in the camera controls,
       Inspect's list of every object and Pin to Telemetry, the three ways to
@@ -159,8 +165,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.19.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.19.0">
+    <img src="https://img.shields.io/badge/release-v2.20.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.20.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -566,7 +572,10 @@ which has no depth to mark.
 ### Graphics tiers
 
 The **Graphics** button beside the switch opens Settings at its Graphics
-section, which sets how much the 3D mode asks of your machine.
+section, which sets how much the 3D mode asks of your machine. It leads with
+one row of choices, **Auto** and then **Lite** up to **Ultra**, and a panel
+beneath names the one you picked and lists what the tier running now
+spends.
 
 | Tier | Resolution | Antialiasing | Shadows | Reflections | Textures | Studio light | Meant for |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -588,22 +597,25 @@ cheapest of four verdicts on
 - the memory the browser reports;
 - the largest texture the GPU takes.
 
-The Graphics section shows each verdict and names the part that set it. Auto
+A dot in the row marks the tier Auto suggests, and the **This machine** fold
+shows each verdict and names the part that set it. Auto
 then adjusts to the frame rate. It steps down when frames run long and back up
 when there is room. If a step down buys nothing, it undoes it and stops
 adapting, because the limit is then the solver or the display rather than the
 GPU. The Insights pane says when
 Auto changes tier, and offers a cheaper tier when a fixed one runs slowly.
 
-**Settings of your own.** Under the tiers, any part of the budget can be set
-apart from the tier: resolution, antialiasing, mesh detail, bloom, film
+**Settings of your own.** In the **Fine-tune** fold, any part of the budget
+can be set apart from the tier: resolution, antialiasing, mesh detail, bloom, film
 grade, the shadow map and its softness, fill and bounce light, haze, contact
 shadows, environment light, texture size and filtering, and floor
 reflections.
 
-- Each card shows the tier's own value beside your choice.
-- A setting of your own is marked **Yours** and has its own reset;
-  **Reset to tier** clears them all.
+- Each setting is one row. Once it is yours, it is marked **Yours**, has
+  its own reset, and a dot under one of its choices marks the tier's own
+  value; **Reset to tier** clears them all.
+- The fold's summary counts your settings, and both folds open where you
+  left them.
 - Your settings hold whichever tier is in use, Auto's included, and apply at
   once.
 - They are kept in this browser.
@@ -689,7 +701,7 @@ full-height Inspector beside them.
     sources, copies, pins or particles) gives each one's name, kind and the
     two or three figures that matter in that lab, in your units. Click a
     column to sort by it, and click a row, or move with the arrow keys and
-    press Enter, to select it; the selected row is marked in amber. The list
+    press Enter, to select it; the selected row is lifted and edged in amber. The list
     keeps up with the run and holds its order while the pointer is over it.
     Settings stay in Controls; the card offers only actions on the object
     itself, such as delete, remove or free a pin.
@@ -1022,6 +1034,7 @@ js/shell/             workspace: state, panel, rail, deck, head-up display, came
 tools/                dev server, project checker, Pages stager, README media capture
 tests/                Playwright browser suites and their runner
 vendor/katex/         KaTeX stylesheet, fonts and licence
+docs/ICONS.md         every interface glyph, where it appears and how it is drawn
 docs/media/           README banner and screenshots, with their manifest
 docs/research/md/     the research reference behind Gravity's planet classes
 .github/workflows/    the Pages verify-and-deploy workflow
@@ -1101,6 +1114,7 @@ without it the workspace says so and stays in 2D.
 | [CHANGELOG.md](CHANGELOG.md) | Every release in full, newest first |
 | [vendor/VENDOR.md](vendor/VENDOR.md) | Third-party code: versions, sources, licences and what happens offline |
 | [package.metadata.md](package.metadata.md) | What `package.json` declares, and every npm script |
+| [docs/ICONS.md](docs/ICONS.md) | Every icon in the interface: where each glyph appears, what it means there, and how to add, swap or remove one |
 | [docs/media/MANIFEST.md](docs/media/MANIFEST.md) | The README pictures: what each shows, where it came from, how to recapture it |
 | [docs/research/md/PLANETARY_CLASSIFICATION_REFERENCE.md](docs/research/md/PLANETARY_CLASSIFICATION_REFERENCE.md) | The research behind Gravity's planet classes: the five classes, their physics, the mass–radius relations and the reference dataset |
 
@@ -1143,7 +1157,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.19.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.20.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

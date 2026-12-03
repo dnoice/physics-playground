@@ -1,17 +1,25 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.19)
+    - Title: Architecture Guide (digiSpace Edition - v2.20)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.20.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a first round of refinements: the colophon with the
+      engine's release on its centre line, under Styles; the Graphics
+      section's quality row, tier panel and remembered folds, and the
+      fine-tune rows, under Graphics tiers and Settings of one's own; the
+      neutral lift for chosen controls as a convention; and, under Add an
+      icon, docs/ICONS.md, instant_mix for Fine-tune, and the checker's blind
+      spot for table keys nothing reads.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for easier selection: the Selection section (lasting ids,
       chooseObject, the Select tool, the reach constants, Gravity's one
@@ -422,8 +430,13 @@ cheapest of four verdicts from `suggestTier`:
 - the memory the browser reports;
 - the largest texture the GPU takes.
 
-The Graphics section of Settings shows the four verdicts and marks the part
-that set it. `tickWorld` runs the
+The Graphics section of Settings leads with one choice, a quality row: Auto,
+then Lite up to Ultra, the suggested tier marked with a dot (and named to a
+screen reader). A panel under it names the chosen tier and lists what the
+tier running now spends. Two folds hold the rest, each remembering whether
+it was left open (`psp:gfxFolds`): This machine, with the four verdicts and
+the part that set the suggestion marked, and Fine-tune, the settings of
+one's own below. `tickWorld` runs the
 Auto mode from the frame loop: three-second windows, a step down above 25 ms
 per frame, a step up after twelve seconds under 17.6 ms. A step down that does
 not improve the frame time by 8% is undone and adapting stops, because the
@@ -443,6 +456,11 @@ Any part of the budget the engine honours can be set apart from the tier.
   The budget is the tier in use (Auto's too) with them laid over it
   (`layered`), then the GPU's caps. A value above a cap is neither offered
   nor accepted.
+- **Each setting is one row** in the Fine-tune fold: its name and note,
+  and its switch or choice. A setting of one's own carries an amber edge, a
+  Yours tag, its own reset and a dot under the tier's value among its
+  choices, so what it departs from stays in view; the fold's summary counts
+  them.
 - **`setOverride`** drops a value equal to the tier's own, so a setting is
   either the tier's or the person's. `resetOverride` and `resetOverrides`
   hand settings back.
@@ -1302,22 +1320,25 @@ The stylesheets load in this order, each building on the last:
 
 | File | Holds |
 | --- | --- |
-| `tokens.css` | Colours, type, spacing, radius, the page grid; the page's grain and light, and the glass tokens (opaque tiles in one plain-colour gradient with the sheen as an inset shadow; see Conventions) |
+| `tokens.css` | Colours, type, spacing, radius, the page grid; the page's grain and light, the glass tokens (opaque tiles in one plain-colour gradient with the sheen as an inset shadow; see Conventions), and the state tokens `--lift`, `--lift-ring` and `--on-amber` |
 | `icons.css` | Material Symbols styling and tab glyph animations |
-| `workspace.css` | Top bar, lab rail, console grid with the deck's heights, the inspector's width and the grips' places, tile chrome, keys, the tier and unit lists, mode switch, colophon |
+| `workspace.css` | Top bar, lab rail, console grid with the deck's heights, the inspector's width and the grips' places, tile chrome, keys, the tier and unit lists, mode switch, and the colophon with the engine's release at its centre |
 | `controls.css` | Buttons, segmented choices, the thumbwheel dials and their open grid, switches, the player bar's native sliders |
 | `stage.css` | Stage title and scene dropdown, the status line and its two buttons, the player bar (timeline and its marks, transport, speed, capture cluster), experiment banner, stage rail and its Random dice |
 | `headsup.css` | The head-up display: readings tape, caution lights, target box, leader and callout, and its section in Settings |
 | `tiles.css` | Inspector, instruments deck (Telemetry, Inspect and Insights panes, Inspect's objects list, the Now and Story views and the Story's moments), the grips' look, the tabs' marks, Live Math panels, the Guide's legend, tabs |
 | `library.css` | Library page: storage status, filter and the saved items |
-| `settings.css` | The Settings dialog: frame, section nav, tier cards, the machine's verdicts, the setting cards, the Capture section, and its phone layout |
+| `settings.css` | The Settings dialog: frame, section nav, the Graphics section's quality row, tier panel and folds (the machine's verdicts, the fine-tune rows), the Capture section, and its phone layout |
 | `responsive.css` | Reflow and rail compaction for narrow screens |
 
 Tiles are inline-size containers, so their contents adapt with container
 queries to the tile's width, not the window's. Grid tracks use `minmax(0, …)` and
 the body grid is pinned to the viewport width, so no content can resize
 the stage. The body grid has three rows: the top bar, the console, and the
-colophon that credits digiSpace Studio, which focus mode hides.
+colophon, which focus mode hides. The colophon's two credits, digiSpace
+Studio and Dennis Smaltz, sit in equal columns either side of the engine's
+release (from `js/core/version.js`, linked to the changelog), so the release
+falls on the page's centre line; below 800 px the three stack.
 
 ## Deployment
 
@@ -1391,12 +1412,20 @@ otherwise see every file twice.
 Name it once in `js/core/icons.js` (or write it into markup with the `ms`
 class), add it to the sorted `icon_names` list in the Material Symbols
 link in `index.html`, and run `npm run check`. The checker fails if a
-glyph the code uses is missing from the font subset.
+glyph the code uses is missing from the font subset. It counts every value
+in the `icons.js` tables as used, so a table key that nothing reads keeps
+its glyph in the download; remove the key and the glyph together. Search
+for a key as a bare string before removing it, since code can pass one
+through a variable (the Guide's `row('dice', …)`); `tests/boot.py` checks in
+every lab that each glyph on the page is in the subset. Then add the glyph
+to [docs/ICONS.md](docs/ICONS.md), the inventory of every glyph and where it
+appears.
 
 The goal is that a glyph means one thing. `replay` restarts the run (Reset,
 R); `restart_alt` sets a value back (a dial, the speed, a section, a
 graphics setting); `view_in_ar` is Graphics, in the top bar and in
-Settings; `tune` is the Controls tab; `fit_screen` is Frame the scene. Give
+Settings; `tune` is the Controls tab, and `instant_mix` Graphics' Fine-tune;
+`fit_screen` is Frame the scene. Give
 a new control a glyph no other control wears, and a tool key no workspace
 key uses (`tests/shell.py` checks the keys against the keyboard list, and
 the first four glyphs here). Some pairs still break the rule, to be parted
@@ -1452,6 +1481,14 @@ up, the checks, the house style and the header rules in full.
   the browser interpolate the gradient in Oklab, off its fast path, and was
   measured at about a tenth of the frame rate without a GPU. Static cards
   may use `color-mix()` freely.
+- **A chosen control stands on a neutral lift, never an amber wash.** A
+  selected tab, a pressed button, a checked card or an open fold takes
+  `--lift` (and `--lift-ring` where it needs an edge) from `tokens.css`:
+  translucent amber over these dark tiles reads as brown. Amber stays in
+  the glyph, a thin edge or a solid fill, and ink on a solid amber fill is
+  `--on-amber`. Hover lifts less than the chosen state, so the chosen
+  control always stands above a hovered one. The cool washes (cyan, green)
+  and the alert washes are not covered by the rule.
 - Anything laid over the stage that changes keeps to its own compositor layer
   (`will-change: transform`) and takes its opacity on itself, never on a
   stage-sized parent. The head-up display measured both: without its own
