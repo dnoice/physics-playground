@@ -14,7 +14,8 @@
 ✒ Changelog:
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       engine's release is looked for in the colophon, between the two credits,
-      and the top bar is checked to carry no changelog link.
+      and the top bar is checked to carry no changelog link. Each lab's glyphs
+      are checked against the icon font's subset.
     - 2.16.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       engine's release beside the name matches package.json.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Added real
@@ -34,6 +35,8 @@
     - Reads the engine's release from the colophon, at the centre of the
       page's foot, and checks it matches package.json and links to the
       changelog.
+    - In every lab, checks that each glyph on the page is in the icon font's
+      subset, which catches a glyph name passed through a variable.
     - Fails on console errors and uncaught exceptions.
     - Saves a boot screenshot and checks it was written.
 
@@ -69,6 +72,12 @@ with sync_playwright() as p:
         ok(f"{lab}_hash", s["hash"] == "#" + lab, s["hash"])
         ok(f"{lab}_tab_selected", s["tab"] == "true")
         ok(f"{lab}_stage_title", s["title"] == s["name"], s["title"])
+        # Every glyph the lab puts on the page (its tools, sections, Guide and the chrome around them) is one the font
+        # subset carries; a glyph name outside it would print nothing. tools/check.mjs reads the code, but a name passed
+        # through a variable (the Guide's row('dice', ...)) is out of its sight.
+        stray = pg.evaluate("""(() => { const have = new Set(new URL(document.getElementById('icon-font').href).searchParams.get('icon_names').split(','));
+          return [...new Set([...document.querySelectorAll('.ms')].map(e => e.textContent.trim()).filter(g => g && !have.has(g)))]; })()""")
+        ok(f"{lab}_glyphs_in_the_font", stray == [], stray)
     pg.screenshot(path=shot("v20_boot.png"))
     ok("screenshot_saved", os.path.getsize(shot("v20_boot.png")) > 1000)
     b.close()

@@ -18,7 +18,10 @@
       against a scan of the running app, in 2D and 3D, in all seven labs. The
       survey found one glyph that nothing drew (deployed_code), which left the
       font subset in the same release, and gave Graphics' Fine-tune fold
-      instant_mix in place of tune, which the Controls tab wears.
+      instant_mix in place of tune, which the Controls tab wears. The scan
+      also caught the Guide's Random row losing its glyph when the dice key
+      went with cube; dice stayed, and tests/boot.py now checks that every
+      glyph drawn is in the subset.
 
 ✒ Description:
     Every Material Symbols glyph the workspace draws: where each one appears,
@@ -116,11 +119,18 @@ resemble, so a splash wears Pour's `water_drop`.
 
 To remove a glyph, take it out of `icon_names` and out of its table in the
 same change. `tools/check.mjs` counts **every value in the tables** as used,
-whether or not any code reads its key. So a table key nothing reads keeps
-its glyph in the download, and the check still passes. Search for the key
-(`ICON.cube`, `icon('cube')`, `icon: 'cube'`) before trusting that a table
-entry is live. That is how `deployed_code` stayed in the subset after its
-last user was gone, until release 2.20.0.
+whether or not any code reads its key, so a table key nothing reads keeps
+its glyph in the download and the check still passes. That is how
+`deployed_code` stayed in the subset after its last user was gone, until
+release 2.20.0.
+
+Before removing a table key, search for it as a bare string as well as
+`ICON.key`: code can pass a key through a variable. The Guide's Random row
+calls `row('dice', …)`, which reaches `icon('dice')`, so the `dice` key is
+live although nothing names `ICON.dice`. Removing a key that is still read
+draws its bare name, which the font subset does not carry. The checker
+cannot see that, but `tests/boot.py` can: in every lab it checks that each
+glyph on the page is in the subset.
 
 ## Region by region
 
@@ -140,7 +150,8 @@ one.
 
 ### Lab rail
 
-Each lab tab shows its glyph from `LAB_ICON` (`js/core/icons.js`), drawn by
+The lab rail is the top bar's row of lab tabs. Each tab shows its glyph from
+`LAB_ICON` (`js/core/icons.js`), drawn by
 `js/shell/workspace.js`. `science` stands in for a lab with no entry; none of
 the seven needs it.
 
@@ -196,7 +207,8 @@ the seven needs it.
 | `show_chart` | Pin to Telemetry, `#details-pin` | Inspect; shows while the focused figure can follow the object over time | `index.html` |
 | `ads_click` | "Nothing selected", `#inspect-empty` | Inspect's empty state | `index.html` |
 | `expand_more` | The objects list's sorted column heading | Inspect; shows on the column the list is sorted by, and turns over with the order | `js/shell/objects.js` |
-| `error`, `warning`, `info` | Each insight card's level: critical, caution, note | Insights (`ICON.crit`, `ICON.warn`, `ICON.info`) | `js/shell/diagnostics.js` |
+| `error`, `warning`, `info` | Each insight card's level: critical, caution, note | Insights › Now (`ICON.crit`, `ICON.warn`, `ICON.info`) | `js/shell/diagnostics.js` |
+| `check_circle` | "No warnings" | Insights › Now, while nothing needs a look | `js/shell/diagnostics.js` |
 | `history` | The empty Story, `#story-empty` | Insights › Story, before the run has a moment to tell | `index.html` |
 | A moment's glyph | Each moment in Insights › Story | See [Story moments](#story-moments); `info` for a kind with no entry | `js/shell/story.js` |
 | `my_location` | Show, on a moment | Selects or follows what the moment is about | `js/shell/story.js` |
@@ -218,6 +230,7 @@ the seven needs it.
 | `science` | The Experiments summary line | | `js/shell/experiments.js` |
 | `radio_button_unchecked`, `play_circle`, `check_circle` | Each experiment card | Not started, running, finished | `js/shell/experiments.js` |
 | A tool's glyph | Each tool in the Guide's list, beside its name and key | The same glyph as the dock | `js/shell/guide.js` |
+| `casino` | The Guide's Random row | In the labs that place things at random (`ICON.dice`) | `js/shell/guide.js` |
 | `movie` | A clip in the Library | Item kind (`ICON.clip`) | `js/shell/library.js` |
 | `monitoring` | A dataset in the Library | Item kind (`ICON.data`) | `js/shell/library.js` |
 | `bookmark` | A saved state in the Library | Item kind (`ICON.state`) | `js/shell/library.js` |
@@ -360,9 +373,9 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `blur_on` | Waves' Intensity view · Story |
 | `bookmark` | Save state in the player bar · a saved state in the Library |
 | `bubble_chart` | Collisions on the rail · Story |
-| `casino` | Random, on the stage |
+| `casino` | Random, on the stage · the Guide's Random row |
 | `center_focus_strong` | Settings › Head-up display tab · Story |
-| `check_circle` | A finished experiment · Story |
+| `check_circle` | Insights' "No warnings" · a finished experiment · Story |
 | `chevron_left` | A dial's step back |
 | `chevron_right` | A dial's step forward |
 | `close` | Clear the selection in Inspect · close Settings · stop an experiment |

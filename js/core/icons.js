@@ -13,9 +13,10 @@
 
 ✒ Changelog:
     - 2.20.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The cube
-      and dice keys, which no code read, are gone, and deployed_code leaves
-      the font subset with them (casino stays, drawn by the markup). Found in
-      the survey of every glyph for docs/ICONS.md, made on Dennis's request.
+      key, which no code read, is gone, and deployed_code leaves the font
+      subset with it. Found in the survey of every glyph for docs/ICONS.md,
+      made on Dennis's request; dice stays, as the Guide's Random row reads
+      it through a variable.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a duplication sweep: the pan entry, left over from
       Gravity's removed Pan tool, is gone; the view controls' hand keeps its
@@ -55,7 +56,7 @@ export const ICON = {
   drain: 'format_color_reset', pulse: 'radar', wall: 'view_column', eraser: 'ink_eraser', source: 'adjust', glass: 'lens_blur',
   pend: 'linear_scale', phase: 'scatter_plot', both: 'vertical_split', disp: 'waves', int: 'blur_on', cut: 'content_cut', pin: 'keep', ball: 'sports_baseball',
   plus: 'add_circle', minus: 'do_not_disturb_on', move: 'open_with', launch: 'rocket_launch', probe: 'point_scan',
-  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location',
+  clip: 'movie', data: 'monitoring', state: 'bookmark', follow: 'my_location', dice: 'casino',
   crit: 'error', warn: 'warning', info: 'info',
   download: 'download', rename: 'edit', preview: 'play_arrow', details: 'visibility', load: 'history',
 };

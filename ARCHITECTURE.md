@@ -1414,9 +1414,12 @@ class), add it to the sorted `icon_names` list in the Material Symbols
 link in `index.html`, and run `npm run check`. The checker fails if a
 glyph the code uses is missing from the font subset. It counts every value
 in the `icons.js` tables as used, so a table key that nothing reads keeps
-its glyph in the download; remove the key and the glyph together. Then
-add the glyph to [docs/ICONS.md](docs/ICONS.md), the inventory of every
-glyph and where it appears.
+its glyph in the download; remove the key and the glyph together. Search
+for a key as a bare string before removing it, since code can pass one
+through a variable (the Guide's `row('dice', …)`); `tests/boot.py` checks in
+every lab that each glyph on the page is in the subset. Then add the glyph
+to [docs/ICONS.md](docs/ICONS.md), the inventory of every glyph and where it
+appears.
 
 The goal is that a glyph means one thing. `replay` restarts the run (Reset,
 R); `restart_alt` sets a value back (a dial, the speed, a section, a
