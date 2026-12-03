@@ -229,7 +229,14 @@ focus. Every path from one focus, off the wall, to the other is 2a long,
 so the reflections arrive in step and gather at the far focus. The major
 axis lies across the stage and is held to 1.5 times the minor one, so the
 foci stay clear of the wall. The brightest point on the far half of the
-axis lands within half a cell of the focus.
+axis lands inside the focal spot, which diffraction makes about half a
+wavelength across: 0.01 to 0.29 wavelengths from the focus over six window
+sizes and three frequencies. The wave straight from the source crosses the
+spot, and its phase there, which the tank's size sets, moves the peak
+within it. Neither more damping nor smoothing out the half-wavelength
+ripple along the axis pins it closer, so the Math page, the Story and the
+check all allow a third of a wavelength. The first check, at an eighth,
+passed only because an earlier check had left the wave speed doubled.
 
 **Beats** runs two sources either side of the axis, at f and 1.2 f, with
 a probe where they arrive. They fall into and out of step every

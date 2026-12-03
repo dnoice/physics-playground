@@ -507,7 +507,9 @@ export const waves = {
     return { D, step, below: Math.max(1, Math.floor(m)) * step, above: Math.max(1, Math.ceil(m)) * step, m };
   },
   /* The elliptical mirror: the brightest point of the time-averaged intensity on the axis in the far half, between
-     cells by a parabola; NaN until waves have filled it. */
+     cells by a parabola; NaN until waves have filled it. It lies inside the focal spot, within about λ/3 of the
+     focus: the direct wave from the source crosses the spot, and its phase there, which the tank's size sets, moves
+     the peak. Damping does not pin it, and smoothing out the λ/2 ripple along the axis does not either. */
   ellipseFocus() {
     const E = this.ellipse; if (!E) return NaN;
     const Nx = this.Nx, row = Math.round(E.y) * Nx, I = this.inten, x0 = Math.ceil(E.cx + 0.2 * E.a), x1 = Math.floor(E.cx + E.a) - 3;
@@ -932,7 +934,8 @@ export const waves = {
         const E = L.ellipse; if (!E) return { text: 'Load the Elliptical mirror scene to watch it gather the waves.' };
         const p = L.sources.filter(s => s.type === 'point');
         if (p.length !== 1 || Math.hypot(p[0].x - E.x1, p[0].y - E.y) > 1.5 || L.p.srcSpeed > 0) return { text: 'The focus law is for one still source at the other focus; Reset the scene to measure it.' };
-        return { what: 'Far focus from the centre', theory: E.x2 - E.cx, sim: L.ellipseFocus() - E.cx, fmt: v => fmtQ(L, 'len', v), tol: 0.04, wait: 'Far focus: waiting for the reflections to fill the mirror…' };
+        // The brightest point lies inside the focal spot, about λ/2 across, so the measure is a third of a wavelength.
+        return { what: 'Far focus from the centre', theory: E.x2 - E.cx, sim: L.ellipseFocus() - E.cx, fmt: v => fmtQ(L, 'len', v), tol: L.p.c / L.p.f / 3 / (E.x2 - E.cx), wait: 'Far focus: waiting for the reflections to fill the mirror…' };
       },
     },
     beats: {
@@ -967,6 +970,7 @@ export const waves = {
     <div class="f" data-live="standing" data-tex="\\Delta x_{\\text{node}} = \\frac{\\lambda}{2}, \\qquad f_m = \\frac{m\\,c}{2D}"></div>
     <p>An ellipse sends every ray from one focus, off its wall, to the other focus by a path of the same length, 2<i>a</i>, so a source at one focus is gathered at the other:</p>
     <div class="f" data-live="ellipse" data-tex="PF_1 + PF_2 = 2a, \\qquad c_f = \\sqrt{a^2 - b^2}"></div>
+    <p>Diffraction spreads the focus into a spot about half a wavelength across. The wave straight from the source runs through that spot too, and where it meets the gathered waves in step decides where in the spot the brightest point falls: within about a third of a wavelength of the focus, by an amount that changes with the tank's size.</p>
     <p>Two close frequencies drift into and out of step. Their sum is a wave at the mean frequency inside an envelope that falls quiet once every beat period:</p>
     <div class="f" data-live="beats" data-tex="u = 2A\\cos(\\pi\\,\\Delta f\\,t)\\,\\sin(2\\pi \\bar f\\,t), \\qquad T_{\\text{beat}} = \\frac{1}{|f_1 - f_2|}"></div>
     <p>The 3D view lifts each cell to a compressed height, so strong sources stay readable, and refracts the lamp through the surface onto the bed. A crest focuses light, which is why a ripple tank projects its waves as bright lines. Walls stand as blocks in the water; glass is a shallow slab, which is what slows a real ripple.</p>

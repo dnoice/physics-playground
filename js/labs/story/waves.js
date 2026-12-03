@@ -184,8 +184,8 @@ export const wavesStory = {
     const E = L.ellipse;
     if (E && pts.length === 1 && !moving && Math.hypot(pts[0].x - E.x1, pts[0].y - E.y) < 1.5 && ran > 2 * E.a / c + 4) {
       const x = L.ellipseFocus();
-      if (hold('ellipse', Number.isFinite(x) && Math.abs(x - E.x2) < Math.max(1.5, lam / 8), 3)) N.add({ kind: 'focus', group: 'foci', key: `ellipse|${f}|${c}`, show: intensity(L), title: 'The mirror gathers the waves at its far focus',
-        body: `The brightest point on the far half of the axis lies <b>${len(L, Math.abs(x - E.x2))}</b> from the ellipse's far focus, ${len(L, E.x2 - E.cx)} from the centre at √(a² − b²). From one focus, every path off the wall to the other focus has the same length, 2a = ${len(L, 2 * E.a)}, so the reflections from all round the wall arrive there in step. Whispering galleries work this way, and so does the lithotripter, which breaks kidney stones with shock waves gathered by an elliptical reflector.` });
+      if (hold('ellipse', Number.isFinite(x) && Math.abs(x - E.x2) < lam / 3, 3)) N.add({ kind: 'focus', group: 'foci', key: `ellipse|${f}|${c}`, show: intensity(L), title: 'The mirror gathers the waves at its far focus',
+        body: `The brightest point on the far half of the axis lies <b>${len(L, Math.abs(x - E.x2))}</b> from the ellipse's far focus, ${len(L, E.x2 - E.cx)} from the centre at √(a² − b²). From one focus, every path off the wall to the other focus has the same length, 2a = ${len(L, 2 * E.a)}, so the reflections from all round the wall arrive there in step. Diffraction spreads the focus into a spot about half a wavelength across (λ/2 = ${len(L, lam / 2)}), and the wave straight from the source, crossing it, shifts the brightest point within it. Whispering galleries work this way, and so does the lithotripter, which breaks kidney stones with shock waves gathered by an elliptical reflector.` });
     }
 
     // 9. Beats at a probe: two close frequencies fall into and out of step every 1/|f₁ − f₂|.

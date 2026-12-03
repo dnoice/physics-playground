@@ -969,7 +969,10 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   twice it). Between resonances the side-to-side ripples blur the nodes,
   which is why the scene starts at one. The Elliptical mirror keeps `ellipse`
   (centre, semi-axes, foci), and `ellipseFocus()` finds the brightest point
-  on the far half of the axis. Snapshots carry the probes, their clock and
+  on the far half of the axis. That point lies inside the focal spot, about
+  λ/2 across, within about λ/3 of the focus: the direct wave from the
+  source crosses the spot, and its phase there, set by the tank's size,
+  moves the peak. The Math page, the Story and the check allow λ/3. Snapshots carry the probes, their clock and
   the scenes' `slits`, `cavity` and `ellipse`. Every Waves preset sets
   `damp`, since a preset sets only what it names and the cavity (0.2) and
   the mirror (0.3) need their own.

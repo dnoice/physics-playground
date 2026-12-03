@@ -18,7 +18,8 @@
       scenes: the cavity's nodes, its ringing and its quiet, the elliptical
       mirror's focus, the beat period and a probe's frequency. The Mach
       check gives back the wave speed it borrows, and the cavity's quiet is
-      held against its ringing, not a fixed gain.
+      held against its ringing, not a fixed gain. The mirror's brightest
+      point is held within a third of a wavelength of the focus.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: the Floats scene's floats
       ride in density order within a tenth of Archimedes and its stone reaches
@@ -241,10 +242,12 @@ with sync_playwright() as p:
     run("standing_off", "waves", "standing", 20, {"f": 3.0})
     r = pg.evaluate(STAND)
     ok("standing_quiet_between_resonances", abs(r["m"] % 1 - 0.5) < 0.01 and r["gain"] < ringing / 4, (round(r["m"], 3), round(r["gain"], 2), round(ringing, 2)))
-    # The elliptical mirror gathers a source at one focus into the other.
+    # The elliptical mirror gathers a source at one focus into the other. The brightest point lies inside the focal spot,
+    # about half a wavelength across, where the direct wave from the source, crossing it, puts it: measured 0.01 to
+    # 0.29 wavelengths from the focus over six window sizes and three frequencies. So the bound is a third of one.
     run("ellipse", "waves", "ellipse", 15)
     r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, E = w.ellipse; return { at: w.ellipseFocus(), x2: E.x2, lam: w.p.c / w.p.f } }""")
-    ok("ellipse_far_focus", abs(r["at"] - r["x2"]) < max(1.5, r["lam"] / 8), (round(r["at"], 2), round(r["x2"], 2)))
+    ok("ellipse_far_focus", abs(r["at"] - r["x2"]) < r["lam"] / 3, (round(r["at"], 2), round(r["x2"], 2), round(r["lam"] / 3, 2)))
     # Beats: the probe times 1 / |f1 - f2| between the quiet moments.
     run("beats", "waves", "beats", 12)
     r = pg.evaluate("""() => { const w = PhysicsPlayground.labs.waves, fs = w.frequencies(); return { bp: w.beatPeriod(w.probes[0]), T: 1 / (fs[1] - fs[0]), n: fs.length } }""")
