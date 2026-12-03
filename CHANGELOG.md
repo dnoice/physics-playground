@@ -286,6 +286,92 @@ theory (3.4 to 3.7 s against 5.1 s). Measured fixes:
 None is a clear win, so the solver is unchanged in this release and the
 choice is Dennis's.
 
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | A bounce keeps its path: one ball at 1500 by 900 px/s against the folded billiard path for 4 s, and four pairs (head-on, glancing, unequal) against the exact elastic answer, both within 0.01 px. Standing waves: the nodes within 1 % of λ/2; the cavity rings at a resonance (m a whole number, gain between 5 and 12, under the energy warning); halfway between two it stays under a quarter of that gain. The mirror's brightest point within a third of a wavelength of its far focus. The beat period within 2 % of 1 / \|f₁ − f₂\|. A probe counts the source's frequency within 1 % over a full 8 s record. The Mach check now gives back the wave speed it borrows. |
+| `world.py` | Each Waves probe floats as a buoy, float, mast and cap, riding the surface under it to 10⁻⁴. |
+| `interact.py` | The Probe tool places a probe and drags it; a probe records the surface and selects; Probe frequency joins the readouts. |
+| `notebook.py` | Waves' node spacing, far focus and beat period panels agree in their scenes. The Guide legend check takes its counts from the rail. |
+| `workspace.py` | End on the tool rail is held to the rail's own last tool, and takes the focus. |
+| `solar.py` | The Moon's tilt is held to the range the Sun nods it through, 4.95 to 5.35 degrees. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.24.0`.
+
+**These pass in full:**
+
+- check 102 (89 before)
+- world 133 (132 before)
+- interact 22 (19 before)
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+
+**Fail the same way on main:**
+
+- **notebook**, 29 of 30 (27 checks before):
+  `fluid_buoyancy_check_agrees`. The Floats scene draws a new random seed
+  for its wall jitter each time it is built, and the 0.5 float settles
+  44.3 to 50.2 % under over eight builds, at the edge of the panel's 12 %
+  band. This run read 43.8 %, and main's read 43.0 %. Fluid is unchanged
+  in this release.
+- **shell**, 179 of 180, run alone: `settings_phone_fills_the_screen`,
+  Graphics 41 px wider than the dialog on a 390 px phone without the web
+  fonts, as in 2.23.0. The tooltip check passes with Waves' new text.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`. Four posts stand,
+  not five, as in 2.23.0.
+- **solar**, 41 of 43 on its last run: `sol_earth_inspect` ("365 days"
+  where the check expects "1.00 yr"), as in 2.23.0. The other is below.
+
+**Seen once, in code this release does not touch:**
+
+- **solar**: `sol_year_energy_kept`, on one of three runs. The year starts
+  from wherever the scene's first 300 ms of real time left it, and the
+  energy error at the year's end, −7.33 × 10⁻⁸, sat 2 % past the largest
+  one sampled every 24 steps, −7.17 × 10⁻⁸. It passed on the other two
+  runs and on main. No Gravity code changed.
+
+**Found on the first runs, and run again:**
+
+- **check**, 101 of 102 on the first run:
+  `standing_quiet_between_resonances` read a gain of 1.97 against its 1.8
+  bound. The Mach check had set the wave speed to 120 cells/s and left it,
+  so Standing waves was built at twice its speed, a cavity 150 cells long.
+  Fresh, the scene reads 1.06 to 1.43 across six window sizes. The Mach
+  check now gives the speed back, and the quiet check holds the gain under
+  a quarter of the resonant gain just measured in the same tank.
+- **check**, 101 of 102 on the second run: with the speed restored,
+  `ellipse_far_focus` found the brightest point 2.16 cells from the focus,
+  over its bound of an eighth of a wavelength (1.88). The bound had passed
+  only at the doubled speed. Measured over six window sizes and three
+  frequencies, the peak lies 0.01 to 0.29 wavelengths from the focus,
+  inside the focal spot. Neither damping nor smoothing pins it closer.
+  The check, the Math panel and the Story now allow a third of a
+  wavelength. At 1366 by 768, the worst size, the peak lies 3.96 cells
+  off; the Math panel there now reads in agreement (8.3 % against 10.5 %),
+  and the Story tells the focus.
+- **check**, 102 of 102 on the third run.
+- **notebook**, 26 of 27 on the first run: `guide_legend_matches_rail`
+  expected eight rows, the Random row sixth. The legend matched the rail
+  glyph for glyph and key for key; the Probe tool had made it nine rows.
+  The counts now come from the rail.
+- **workspace**, 107 of 108 on the first run: `tools_end_selects_last`
+  expected Glass, Waves' last tool before Probe. It now takes the rail's
+  own last tool.
+- **solar**, on two runs: `sol_tilts_to_the_ecliptic` read the Moon at
+  5.30 degrees against 5.24 ± 0.05. On this branch and on main alike, the
+  Moon's tilt moves from 5.241 to 5.298 and back within the first 0.6 s of
+  simulated time, so the 300 ms before the pause decided the check. It
+  passed on 2.23.0's run and failed on 2.22.0's. The check now holds the
+  range the tilt nods through, and passes.
+
 ## 2.23.0 (12/03/2026)
 
 [dendogg + Anthropic - Claude Opus 5.5]
