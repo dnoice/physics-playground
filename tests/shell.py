@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Shell Regression Test (digiSpace Edition - v2.21)
+    - Title: Shell Regression Test (digiSpace Edition - v2.22)
     - File Name: shell.py
     - Relative Path: tests/shell.py
     - Artifact Type: test
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      check that a dial's note carries a tooltip only while cut off takes the
+      first lab showing a cut note beside a whole one. It read Gravity's
+      alone, where in 2D every note is cut, and the suite stopped there on a
+      machine that opens in 2D.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: every tooltip in every lab, page and
       Settings section is 80 characters at most, and a dial's note and the
@@ -772,15 +777,24 @@ with sync_playwright() as p:
     pg.evaluate(f"{P}.settings.close()")
     ok("tooltips_stay_short", len(seen) > 200 and not long, (len(seen), long[:6]))
     # A dial's note and the chart's caption carry a tooltip only while cut off, and then it is the whole text; text shown
-    # in full is never repeated in one.
-    pg.evaluate(f"{P}.select('gravity')"); pg.click("#nt-controls"); pg.click("#dt-telemetry"); pg.wait_for_timeout(300)
-    notes = pg.evaluate("[...document.querySelectorAll('#params-body .dial .ctl-note')].filter(n => n.textContent).map(n => [n.id, n.scrollHeight > n.clientHeight + 1])")
-    cut, whole = next((n for n, c in notes if c), None), next((n for n, c in notes if not c), None)
+    # in full is never repeated in one. Which notes are cut depends on the view (in 2D every one of Gravity's is), so
+    # the check takes the first lab whose Controls show a cut note beside a whole one.
+    pg.click("#nt-controls"); pg.click("#dt-telemetry")
+    found = None
+    for lab in ["gravity", "collisions", "fluid", "waves", "chaos", "cloth", "fields"]:
+        pg.evaluate(f"{P}.select('{lab}')"); pg.wait_for_timeout(300)
+        notes = pg.evaluate("[...document.querySelectorAll('#params-body .dial .ctl-note')].filter(n => n.textContent).map(n => [n.id, n.scrollHeight > n.clientHeight + 1])")
+        cut, whole = next((n for n, c in notes if c), None), next((n for n, c in notes if not c), None)
+        if cut and whole: found = (lab, cut, whole); break
     def hover_title(sel):
         pg.locator(sel).scroll_into_view_if_needed(); pg.hover(sel); pg.wait_for_timeout(80)
         return pg.evaluate(f"(() => {{ const n = document.querySelector('{sel}'); return [n.title, n.textContent]; }})()")
-    ct, wt, cap = hover_title("#" + cut), hover_title("#" + whole), hover_title("#chart-caption")
-    ok("tooltips_only_where_text_is_cut", ct[0] == ct[1] != "" and wt[0] == "" and cap[0] == "" and cap[1] != "", (cut, ct, whole, wt, cap))
+    if found:
+        lab, cut, whole = found
+        ct, wt, cap = hover_title("#" + cut), hover_title("#" + whole), hover_title("#chart-caption")
+        ok("tooltips_only_where_text_is_cut", ct[0] == ct[1] != "" and wt[0] == "" and cap[0] == "" and cap[1] != "", (lab, cut, ct, whole, wt, cap))
+    else:
+        ok("tooltips_only_where_text_is_cut", False, "no lab shows a cut dial note beside a whole one")
     pg.context.close()
 
     b.close()

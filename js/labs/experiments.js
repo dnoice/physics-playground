@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.21)
+    - Title: Guided Experiments (digiSpace Edition - v2.22)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.21.0
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: Let heat flow until the sides
+      agree, and Sort the gas with a demon.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Climb
       out of the well, Gravity's third experiment, for the Gravity well scene
       made on Dennis's call: throw a body from the sheet until it escapes.
@@ -19,9 +22,6 @@
       experiment averages K and U separately, as its goal states, rather than
       their ratio at each instant. K is taken in the centre-of-mass frame; the
       Fields experiments give their distances in the chosen units.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
-      now measure what they claim: return error, drift against E/B, a real
-      pull, detector and beam readings.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -29,8 +29,8 @@
     scene, a goal, steps and a live check against the lab's own state.
 
 ✒ Key Features:
-    - 16 experiments across the seven labs, from the virial theorem and
-      climbing out of a gravity well to E × B drift.
+    - 18 experiments across the seven labs, from the virial theorem,
+      climbing out of a gravity well and Maxwell's demon to E × B drift.
     - Checks read lab state (energy, peaks, counts), never formatted
       readouts.
     - Each check returns progress and a one-line reading for the banner and
@@ -121,6 +121,31 @@ export const EXPERIMENTS = {
         if (!c.k0) return { p: 0, note: 'Nothing is moving; shake the box or Reset' };
         const f = k / c.k0;
         return { p: clamp01((1 - f) / 0.75), note: `${(f * 100).toFixed(0)}% of the starting energy left` };
+      },
+    },
+    {
+      id: 'equalize', title: 'Let heat flow until the sides agree', scene: 'heat',
+      goal: 'Through an opening in the divider, balls carry energy both ways, but more of it from the hot side, so the two temperatures meet while the total stays fixed.',
+      steps: ['Keep Divider on Gap with the opening wide.', 'Run until the two sides are within 10 % of each other in kT.'],
+      init: () => ({ d0: NaN }),
+      check(lab, c) {
+        if (lab.p.divider !== 'gap') return { p: 0, note: 'Set Divider to Gap' };
+        const sd = lab.sides(), d = Math.abs(Math.log(sd.kTL / sd.kTR));
+        if (!Number.isFinite(d)) return { p: 0, note: 'Both sides need balls' };
+        if (!Number.isFinite(c.d0)) c.d0 = Math.max(d, 0.2);
+        return { p: d < 0.1 ? 1 : clamp01(1 - (d - 0.1) / (c.d0 - 0.1)) * 0.95, note: `kT left ÷ right = ${(sd.kTL / sd.kTR).toFixed(2)}` };
+      },
+    },
+    {
+      id: 'demon', title: 'Sort the gas with a demon', scene: 'demon',
+      goal: 'Maxwell\'s demon opens its door only for fast balls heading right and slow balls heading left. Without doing any work it heats one side and cools the other; the second law is saved by the cost of forgetting its decisions.',
+      steps: ['Keep Divider on Demon and leave the balls alone.', 'Run until the right side is half as hot again as the left.'],
+      init: () => ({}),
+      check(lab) {
+        if (lab.p.divider !== 'demon') return { p: 0, note: 'Set Divider to Demon' };
+        const sd = lab.sides(), r = sd.kTR / sd.kTL;
+        if (!Number.isFinite(r)) return { p: 0, note: 'Both sides need balls' };
+        return { p: clamp01((r - 1) / 0.5), note: `Right side ${r.toFixed(2)}× as hot as the left, after ${lab.dec} decisions` };
       },
     },
   ],

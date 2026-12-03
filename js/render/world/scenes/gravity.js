@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Gravity Scene (digiSpace Edition - v2.21)
+    - Title: Gravity Scene (digiSpace Edition - v2.22)
     - File Name: gravity.js
     - Relative Path: js/render/world/scenes/gravity.js
     - Artifact Type: javascript
-    - Version: 2.21.0
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a better-looking well where the sun and bodies meet the
+      mesh: the sheet cradles each resting ball instead of slicing it, each
+      world presses its dent on a fine patch of its own, the stars light the
+      cloth and the worlds shadow it, the cloth thins and clears before a
+      star's disc and burns gold where it meets it, and the sheet lights the
+      worlds' undersides.
     - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a gravity well scene, after his banner: with Well on,
       the plane's grid gives way to the potential drawn as a sheet, amber in
@@ -20,13 +27,6 @@
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for the tilted-orbit indicators under Display: the drop
       lines and foot rings follow the Tilt marks switch.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for worlds shaped by their distance from their stars: each
-      world's climate reaches its material and blends into its look: lava in a
-      dark crust, a hothouse's pale deck, frost and ice caps that spread to a
-      snowball, an eyeball world's ice and dry noon, giants from ammonia bands
-      to white water clouds, clear blue skies and a dark envelope, and a glow
-      past the Draper point. A locked world keeps one face to what holds it.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -59,9 +59,14 @@
       tier.
     - A faint polar grid on the orbital plane, drawn analytically, or with
       Well on, the gravity well in its place: a sheet bent in its vertex
-      shader by the potential of the lab's heaviest bodies (the formula of
+      shader by the potential of the lab's heaviest bodies (the formulas of
       js/labs/well.js), a square grid amber in the throat and cyan on the
       walls that fades toward the system's edge, finer on higher tiers.
+    - The sheet meets the bodies: it wraps each resting ball's underside a
+      hair below it, each world's dent gets a fine round patch of its own
+      with its lines lit, the stars light the cloth as fabric with the worlds'
+      soft shadows on it, it thins and clears before a star's disc and burns
+      gold where it meets it, and it lights the worlds above it faintly.
     - Bodies, trails, orbits, drop lines, eclipses and lights take their
       heights from the lab's bodyY3() and wellLift(), so what is drawn is
       what is picked.
@@ -82,6 +87,8 @@ import { createRibbons } from '../ribbons.js';
 const TAU = Math.PI * 2, MAX_LIGHTS = 3, MIN_STAR_PX = 4, MIN_BODY_PX = 2.6, HERO_PX = 22, HERO_CAP = 24, RING_CAP = 48, FLASH_CAP = 16;
 const TRAIL_POINTS = 56000, MARK_POINTS = 12000, ORBIT_POINTS = 32768, SKY_STARS = 24000, FALL = 300, BLOOM = 0.3;
 const RING_IN = 1.46, RING_OUT = 2.02;
+/* How strongly the gravity well's sheet lights the worlds above it, and how many sides each source's patch has. */
+const FLOOR = 0.09, PATCH_SEGS = 72;
 /* The band crosses the home view diagonally, behind the system, with its bulge just off centre. */
 const POLE = new THREE.Vector3(-0.62, 0.73, -0.26).normalize(), BAND_U = new THREE.Vector3().crossVectors(POLE, new THREE.Vector3(0.2, 0.1, 1)).normalize(), BAND_W = new THREE.Vector3().crossVectors(POLE, BAND_U);
 const HOME = new THREE.Vector3(-0.39, -0.58, -0.71), BULGE = Math.atan2(HOME.dot(BAND_W), HOME.dot(BAND_U)) + 0.45;
@@ -250,7 +257,7 @@ const PLANET_VS = `
 const LIGHTING = `
   #define RING_IN ${RING_IN.toFixed(3)}
   #define RING_OUT ${RING_OUT.toFixed(3)}
-  uniform vec4 uL[${MAX_LIGHTS}], uLC[${MAX_LIGHTS}]; uniform int uLN; uniform float uFall;
+  uniform vec4 uL[${MAX_LIGHTS}], uLC[${MAX_LIGHTS}]; uniform int uLN; uniform float uFall, uFloor;
   float wob(float x, float s) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(fract(sin(i * 12.9898 + s) * 43758.5453), fract(sin((i + 1.0) * 12.9898 + s) * 43758.5453), f); }
   /* Optical depth of a ring: 1D noise at three scales, one clean gap, soft edges. */
   float ringBand(float r, float seed) {
@@ -438,6 +445,12 @@ const PLANET_FS = `
       surface += atm * atmC * lc * pow(1.0 - mu, 4.0) * pow(max(dot(L, -V), 0.0), 4.0) * 0.6;
       col += surface; day = max(day, lit);
     }
+    // On the gravity well, the glowing sheet under a world lights its underside and limb faintly, in the sheet's own
+    // colours: amber close to the main star, cyan out on the walls.
+    if (uFloor > 0.0) {
+      vec3 fc = mix(vec3(0.95, 0.7, 0.32), vec3(0.25, 0.79, 0.91), smoothstep(2.0, 3.6, length(uL[0].xyz - vW) / max(uLC[0].w, 1e-3)));
+      col += uFloor * fc * (alb * max(0.25 - 0.75 * N.y, 0.0) + atmC * atm * pow(1.0 - mu, 3.0) * max(0.2 - Ng.y, 0.0));
+    }
     // The night side: dark, but for city light on land under oceanic skies.
     if (land > 0.0 && px > 30.0 && Tm > 250.0 && Tm < 330.0) { float c = smoothstep(0.42, 0.62, noise(p * 44.0 + seed)) * smoothstep(-0.05, 0.3, noise(p * 7.0 + seed * 5.0)); col += vec3(1.0, 0.62, 0.26) * 0.09 * c * land * (1.0 - cloud) * (1.0 - day); }
     // Its own heat: the night side of a very hot world glows, and lava brighter than the crust about it.
@@ -614,34 +627,87 @@ const GRID_FS = `
   }`;
 
 /* ---------- the gravity well ---------- */
-/* The potential of the lab's heaviest bodies as height (js/labs/well.js holds the same formula for everything the lab
-   lifts onto it): -A/r outside each ball and the shell theorem's bowl inside. The square mesh is centred on the
-   sources and spans uExt; its lines are drawn analytically at constant x and y, so they lie on the sheet exactly and
-   stay put in space while the mesh follows the system. */
-const wellVS = n => `
-  uniform vec4 uSrc[${n}]; uniform int uN; uniform vec3 uC; uniform float uExt;
-  varying vec3 vW; varying vec3 vN; varying float vD, vRc;
-  void main() {
-    vec2 p = uC.xz + position.xz * uExt, g = vec2(0.0);
-    float h = 0.0;
+/* The potential of the lab's heaviest bodies as height (js/labs/well.js holds the same formulas for everything the lab
+   lifts onto it): -A/r outside each ball and the shell theorem's bowl inside, each world's dent where Dents is on
+   (uAux.x: the same ball potential, faded out from 2 to DENT_REACH radii), and under each ball resting in it (uAux.y:
+   its centre's height) the sheet wrapped round its underside a hair below it. bare is the potential alone, without
+   the dents, so the lines take their colour from the pull. The square mesh is centred on the sources and spans uExt,
+   too coarse for a world a few units wide; each source gets a fine round patch of its own (patchR: its dent's reach,
+   or three radii), the square leaves a hole for it, and of two patches that overlap the first keeps the overlap. The
+   lines are drawn analytically at constant x and y, so they run on across every seam and stay put in space while the
+   meshes follow the system. */
+const WELL_SHARED = (n, reach, gap) => `
+  #define DENT_REACH ${reach.toFixed(2)}
+  #define GAP ${gap.toFixed(4)}
+  uniform vec4 uSrc[${n}], uAux[${n}]; uniform int uN; uniform vec3 uC;
+  float patchR(int i) { return (uAux[i].x > 0.0 ? DENT_REACH : 3.0) * uSrc[i].w; }`;
+const WELL_HEIGHT = n => `
+  float ball(float r, float A, float R) { return r >= R ? -A / r : -A * (3.0 * R * R - r * r) / (2.0 * R * R * R); }
+  void sheet(vec2 p, out float h, out float bare, out vec3 nrm) {
+    vec2 g = vec2(0.0);
+    h = 0.0; bare = 0.0;
     for (int i = 0; i < ${n}; i++) {
       if (i >= uN) break;
-      vec4 s = uSrc[i]; vec2 d = p - s.xy; float r = length(d), A = s.z, R = s.w, q = max(r, R);
-      h += r >= R ? -A / r : -A * (3.0 * R * R - r * r) / (2.0 * R * R * R);
-      g += A / (q * q * q) * d;
+      vec4 s = uSrc[i]; vec2 d = p - s.xy; float r = length(d), A = s.z, R = s.w, q = max(r, R), z = ball(r, A, R), rise = A * r / (q * q * q);
+      bare += z; h += z;
+      float D = uAux[i].x;
+      if (D > 0.0) {
+        float L = (DENT_REACH - 2.0) * R, t = clamp((r - 2.0 * R) / L, 0.0, 1.0), keep = 1.0 - t * t * (3.0 - 2.0 * t), zd = ball(r, D, R);
+        h += zd * keep; rise += D * r / (q * q * q) * keep - zd * 6.0 * t * (1.0 - t) / L;
+      }
+      if (r > 1e-6) g += rise / r * d;
     }
+    nrm = vec3(-g.x, 1.0, -g.y);
+    for (int i = 0; i < ${n}; i++) {
+      if (i >= uN) break;
+      vec4 s = uSrc[i]; float y = uAux[i].y, R = s.w; vec2 d = p - s.xy; float d2 = dot(d, d);
+      if (y < -1e29 || d2 >= R * R) continue;
+      float c = y - uC.y - sqrt(R * R - d2) - GAP * R;
+      if (c > h) { h = c; nrm = vec3(-d.x, y - uC.y - h, -d.y); }
+    }
+  }`;
+const WELL_OUT = `
+  varying vec3 vW; varying vec3 vN; varying float vD, vRc; flat varying float vK;
+  void place(vec2 p, float k) {
+    float h, bare; vec3 nrm;
+    sheet(p, h, bare, nrm);
     vec4 w = vec4(p.x, uC.y + h, p.y, 1.0);
-    vW = w.xyz; vN = normalize(vec3(-g.x, 1.0, -g.y)); vD = -h; vRc = length(position.xz) * uExt;
+    vW = w.xyz; vN = normalize(nrm); vD = -bare; vRc = length(p - uC.xz); vK = k;
     gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const wellVS = (n, reach, gap) => `
+  ${WELL_SHARED(n, reach, gap)}
+  ${WELL_HEIGHT(n)}
+  ${WELL_OUT}
+  uniform float uExt;
+  void main() { place(uC.xz + position.xz * uExt, -1.0); }`;
+/* A patch: rings closer together toward its centre (r ~ u^1.5), so a world's underside gets about a dozen of them;
+   the outer ring reaches past the circle and the fragments beyond it are cut. */
+const patchVS = (n, reach, gap, segs) => `
+  ${WELL_SHARED(n, reach, gap)}
+  ${WELL_HEIGHT(n)}
+  ${WELL_OUT}
+  attribute float aI;
+  void main() {
+    int k = int(aI + 0.5);
+    float u = length(position.xz);
+    vec2 dir = u > 0.0 ? position.xz / u : vec2(0.0);
+    place(uSrc[k].xy + dir * pow(u / cos(3.14159265 / ${segs.toFixed(1)}), 1.5) * patchR(k), aI);
   }`;
 /* The banner's look: lines by distance from the axis, amber in the throat through cyan on the walls, hotter near the
    mass and faded out from 3.5 to 11.5 radii (later in a wider system: the lab's near and far), over a smoked-glass
-   sheet that fades out past 0.7 of the way. With several masses the distance is
-   read from the depth, rho = A / (R depth) for the heaviest, which is the distance in its radii where it alone would
-   sink the sheet this far. Premultiplied: the sheet darkens what lies behind it and the lines add their light. */
-const WELL_FS = `
+   sheet that fades out past 0.7 of the way. With several masses the distance is read from the depth, rho = A / (R
+   depth) for the heaviest, which is the distance in its radii where it alone would sink the sheet this far.
+   The stars light the sheet as cloth, warmest close in, and the worlds between cast their shadows on it, as soft as
+   the star is wide seen from them; a resting world darkens the cloth it presses on. Close to a star the cloth thins
+   to a glowing gauze, it all but vanishes where it crosses in front of the star's disc, so the star is seen whole
+   through it, and it burns gold where it meets the star.
+   Premultiplied: the sheet darkens what lies behind it and the lines add their light. */
+const wellFS = (n, reach, gap) => `
+  ${WELL_SHARED(n, reach, gap)}
+  ${LIGHTING}
   uniform vec3 uRamp[5], uSheet; uniform float uS, uFade, uAt, uRt, uNear, uFar, uGain;
-  varying vec3 vW; varying vec3 vN; varying float vD, vRc;
+  varying vec3 vW; varying vec3 vN; varying float vD, vRc; flat varying float vK;
   float lineAt(float v, float s, float w) { float d = abs(fract(v / s - 0.5) - 0.5) * s; return (1.0 - smoothstep(0.15, 0.95, d / w)) * (1.0 - smoothstep(0.08, 0.28, w / s)); }
   vec3 ramp(float u) {
     if (u < 0.12) return mix(uRamp[0], uRamp[1], u / 0.12);
@@ -650,13 +716,59 @@ const WELL_FS = `
     return mix(uRamp[3], uRamp[4], (u - 0.55) / 0.45);
   }
   void main() {
+    // Who draws this piece of sheet: the square leaves every patch's circle to it, a patch the part of its circle an
+    // earlier patch does not hold.
+    int own = int(vK + 0.5), lim = vK < -0.5 ? uN : own;
+    for (int i = 0; i < ${n}; i++) { if (i >= lim) break; if (length(vW.xz - uSrc[i].xy) < patchR(i)) discard; }
+    if (vK > -0.5 && length(vW.xz - uSrc[own].xy) > patchR(own)) discard;
     float rho = uAt / max(vD * uRt, 1e-6);
     float glow = mix(2.4, 1.0, clamp((rho - 0.8) / 2.2, 0.0, 1.0)), fade = 1.0 - smoothstep(uNear, uFar, vRc);
     float wx = max(fwidth(vW.x), 1e-4), wz = max(fwidth(vW.z), 1e-4), s = uS * 0.25;
     float lines = max(max(lineAt(vW.x, 2.0 * s, wx), lineAt(vW.z, 2.0 * s, wz)), max(lineAt(vW.x, s, wx), lineAt(vW.z, s, wz)) * (1.0 - uFade));
-    vec3 V = normalize(cameraPosition - vW);
-    float fres = pow(1.0 - abs(dot(V, normalize(vN))), 4.0), a = 0.62 * (1.0 - smoothstep(uFar * 0.7, uFar * 1.04, vRc));
-    vec3 col = ramp(clamp((rho - 0.6) / 3.0, 0.0, 1.0)) * glow * 1.15 * uGain * lines * fade + uSheet * (0.7 + 2.2 * fres) * a;
+    vec3 E = vW - cameraPosition, V = -normalize(E), N = normalize(vN);
+    float fres = pow(1.0 - abs(dot(V, N)), 4.0), a = 0.62 * (1.0 - smoothstep(uFar * 0.7, uFar * 1.04, vRc)), tE = length(E);
+    // Each ball on the sheet: a star thins the cloth about it, clears it from in front of its disc and burns where it
+    // meets it; a world resting on it darkens it.
+    float ao = 1.0, thin = 0.0, clear = 0.0, dentGlow = 0.0; vec3 burn = vec3(0.0);
+    for (int j = 0; j < ${n}; j++) {
+      if (j >= uN) break;
+      vec4 s = uSrc[j], b = uAux[j]; float R = s.w, q = length(vW.xz - s.xy);
+      if (b.w > 0.5) {
+        vec3 C = vec3(s.x, b.z, s.y);
+        thin = max(thin, exp(-pow(q / (2.2 * R), 2.0)));
+        float e = (length(vW - C) - R) / (0.09 * R), tC = dot(C - cameraPosition, -V), off = length(cameraPosition - V * tC - C);
+        burn += uRamp[0] * exp(-e * e) * 0.9;
+        if (tC > tE) clear = max(clear, 1.0 - smoothstep(0.7 * R, 1.02 * R, off));
+      } else {
+        // A world keeps the lines of its own dent lit, out where the banner's lines have faded, and brighter toward its
+        // middle, as the throat's are hotter near the star, so the dent shows from afar.
+        float m = exp(-pow(q / (0.45 * DENT_REACH * R), 2.0));
+        fade = max(fade, 0.8 * m); dentGlow += b.x > 0.0 ? 1.3 * m * m : 0.0;
+        if (b.y > -1e29) ao *= 1.0 - 0.6 * exp(-pow(q / (1.35 * R), 2.0));
+      }
+    }
+    a *= (1.0 - 0.55 * thin) * (1.0 - 0.8 * clear);
+    // Starlight on the cloth, both faces lit, and the first star's light shadowed by the worlds in its way.
+    vec3 light = vec3(0.0); float shade = 1.0;
+    for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+      if (i >= uLN) break;
+      vec3 Lv = uL[i].xyz - vW; float dist = length(Lv); vec3 L = Lv / dist; float Rs = uLC[i].w, sh = 1.0;
+      if (i == 0) {
+        for (int j = 0; j < ${n}; j++) {
+          if (j >= uN) break;
+          vec4 s = uSrc[j], b = uAux[j];
+          if (b.w > 0.5) continue;
+          vec3 oc = vec3(s.x, b.z, s.y) - vW; float t = dot(oc, L);
+          if (t <= 0.0 || t >= dist) continue;
+          float R = s.w, w = max(Rs * t / dist, R * 0.06);
+          sh *= smoothstep(R - w, R + w, length(oc - L * t));
+        }
+        shade = sh;
+      }
+      light += uLC[i].rgb * uL[i].w * (0.3 + 0.7 * abs(dot(N, L))) * sh / (1.0 + pow(dist / (9.0 * Rs), 2.0));
+    }
+    vec3 col = ramp(clamp((rho - 0.6) / 3.0, 0.0, 1.0)) * glow * 1.15 * uGain * lines * fade * mix(0.4, 1.0, shade) * mix(1.0, ao, 0.85) * (1.0 - 0.75 * clear) * (1.0 + dentGlow);
+    col += (uSheet * (0.7 + 2.2 * fres) + light * 0.1) * a * ao + burn;
     gl_FragColor = vec4(col, a);
     ${OUTPUT}
   }`;
@@ -691,7 +803,7 @@ export function createScene(E, lab) {
   /* Light and time, shared by reference with every lit material. */
   const L = {
     uL: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) }, uLC: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) }, uLN: { value: 0 }, uFall: { value: FALL },
-    uClock: { value: 0 }, uSpin: { value: 0 }, uOct: { value: 7 },
+    uClock: { value: 0 }, uSpin: { value: 0 }, uOct: { value: 7 }, uFloor: { value: 0 },
   };
 
   /* Instanced batches: planets far and close, stars, and the sprites around them. */
@@ -744,7 +856,8 @@ export function createScene(E, lab) {
   scene.add(farPlanets.mesh, nearPlanets.mesh, atmo, rings.mesh, stars.mesh, corona.mesh, glare.mesh, flash.mesh);
 
   /* The Details card's small stage: one body at full detail, whatever its size in the main view, lit by the real stars. */
-  const solo = { scene: new THREE.Scene(), planet: withAxis(instanced(new THREE.SphereGeometry(1, 96, 64), planetMat, 1)), star: instanced(new THREE.SphereGeometry(1, 64, 44), starMat, 1), ring: instanced(ringGeo, ringMat, 1) };
+  const soloMat = new THREE.ShaderMaterial({ uniforms: { ...L, uFloor: { value: 0 } }, vertexShader: PLANET_VS, fragmentShader: PLANET_FS });
+  const solo = { scene: new THREE.Scene(), planet: withAxis(instanced(new THREE.SphereGeometry(1, 96, 64), soloMat, 1)), star: instanced(new THREE.SphereGeometry(1, 64, 44), starMat, 1), ring: instanced(ringGeo, ringMat, 1) };
   solo.atmo = new THREE.InstancedMesh(solo.planet.g, atmoMat, 1);
   solo.atmo.instanceMatrix = solo.planet.mesh.instanceMatrix; solo.atmo.frustumCulled = false; solo.atmo.renderOrder = 2; solo.ring.mesh.renderOrder = 3;
   solo.scene.background = new THREE.Color(0x02030a);
@@ -823,20 +936,35 @@ export function createScene(E, lab) {
   /* The gravity well, in place of the plane's grid while the lab's Well is on; its mesh is finer on higher tiers. */
   const NSRC = lab.WELL_SRC, ramp = ['#ffe3a3', '#f2b24c', '#e5a14a', '#40c9e8', '#2aa6d6'].map(h => new THREE.Color(h));
   const wellU = {
-    uSrc: { value: Array.from({ length: NSRC }, () => new THREE.Vector4()) }, uN: { value: 0 }, uC: { value: new THREE.Vector3() }, uExt: { value: 1 },
+    uSrc: { value: Array.from({ length: NSRC }, () => new THREE.Vector4()) }, uAux: { value: Array.from({ length: NSRC }, () => new THREE.Vector4()) }, uN: { value: 0 }, uC: { value: new THREE.Vector3() }, uExt: { value: 1 },
+    uL: L.uL, uLC: L.uLC, uLN: L.uLN, uFall: L.uFall,
     uRamp: { value: ramp }, uSheet: { value: new THREE.Color('#0b1a26') }, uS: { value: 100 }, uFade: { value: 0 }, uAt: { value: 1 }, uRt: { value: 1 }, uNear: { value: 1 }, uFar: { value: 1 }, uGain: { value: 0.55 },
   };
   const wellMat = new THREE.ShaderMaterial({
-    uniforms: wellU, vertexShader: wellVS(NSRC), fragmentShader: WELL_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: wellU, vertexShader: wellVS(NSRC, lab.DENT_REACH, lab.CRADLE_GAP), fragmentShader: wellFS(NSRC, lab.DENT_REACH, lab.CRADLE_GAP), transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   });
   const wellSegs = t => (t.detail >= 0.85 ? 320 : t.detail >= 0.65 ? 256 : t.detail >= 0.5 ? 192 : 128);
   let wellBuilt = wellSegs(E.tier), wellFar = 0, wellNear = 0;
   const wellMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, wellBuilt, wellBuilt).rotateX(-Math.PI / 2), wellMat);
   wellMesh.frustumCulled = false; wellMesh.renderOrder = 1; wellMesh.visible = false;
+  /* The fine patch under each source: PATCH_SEGS round, with more rings on higher tiers. */
+  const patchMat = new THREE.ShaderMaterial({
+    uniforms: wellU, vertexShader: patchVS(NSRC, lab.DENT_REACH, lab.CRADLE_GAP, PATCH_SEGS), fragmentShader: wellFS(NSRC, lab.DENT_REACH, lab.CRADLE_GAP), transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  const patchRings = t => (t.detail >= 0.85 ? 48 : t.detail >= 0.65 ? 40 : t.detail >= 0.5 ? 32 : 24);
+  const patchGeo = rings => {
+    const g = new THREE.RingGeometry(0, 1, PATCH_SEGS, rings).rotateX(-Math.PI / 2);
+    g.setAttribute('aI', new THREE.InstancedBufferAttribute(Float32Array.from({ length: NSRC }, (_, i) => i), 1));
+    return g;
+  };
+  let patchBuilt = patchRings(E.tier);
+  const patches = new THREE.InstancedMesh(patchGeo(patchBuilt), patchMat, NSRC);
+  patches.frustumCulled = false; patches.renderOrder = 1; patches.visible = false; patches.count = 0;
   const trails = createRibbons(TRAIL_POINTS, { width: 1.05 }), marks = createRibbons(MARK_POINTS, { width: 1.2 }), orbits = createRibbons(ORBIT_POINTS, { width: 0.8 });
   trails.mesh.renderOrder = 4; marks.mesh.renderOrder = 5; orbits.mesh.renderOrder = 3;
-  scene.add(grid, wellMesh, trails.mesh, marks.mesh, orbits.mesh);
+  scene.add(grid, wellMesh, patches, trails.mesh, marks.mesh, orbits.mesh);
   /* Where each body's centre is drawn this frame: seated on the well, or at its own height without it. */
   const Y3 = new Map(), yOf = b => { const y = Y3.get(b); return y === undefined ? b.z : y; };
   // Moons drawn this frame inside their planet's disc: their orbits wait with them.
@@ -1087,10 +1215,14 @@ export function createScene(E, lab) {
   /* The well's sources from the lab, and how far its sheet reaches (the lab's far), eased as the plane's grid is. */
   function syncWell(view) {
     const W = lab.well3;
-    grid.visible = !W; wellMesh.visible = !!W;
+    grid.visible = !W; wellMesh.visible = patches.visible = !!W; L.uFloor.value = W ? FLOOR : 0;
     if (!W) { wellFar = wellNear = 0; return; }
+    patches.count = W.n;
     const S = W.src;
     for (let i = 0; i < W.n; i++) wellU.uSrc.value[i].set(S[i * 4], S[i * 4 + 1], S[i * 4 + 2], S[i * 4 + 3]);
+    // Each source's dent, the height the sheet wraps it at (none while it floats off the plane), where its centre is
+    // drawn, for the shadows it casts, and whether it is a star.
+    for (const [b, i] of W.idx) { const seat = W.seat[i]; wellU.uAux.value[i].set(W.dent[i], seat === seat ? seat : -1e30, lab.bodyY3(b), b.kind === 'star' ? 1 : 0); }
     const k = wellFar && !reduceMotion ? Math.min(1, view.dt * 3) : 1;
     wellFar += (W.far - wellFar) * k; wellNear += (W.near - wellNear) * k;
     wellU.uN.value = W.n; wellU.uC.value.set(W.cx, W.z0, W.cy); wellU.uExt.value = wellFar * 1.06; wellU.uFar.value = wellFar; wellU.uNear.value = wellNear;
@@ -1131,14 +1263,16 @@ export function createScene(E, lab) {
       if (want > skyBuilt) { skyBuilt = want; skyDirty = true; }
       const segs = wellSegs(tier);
       if (segs !== wellBuilt) { wellBuilt = segs; wellMesh.geometry.dispose(); wellMesh.geometry = new THREE.PlaneGeometry(2, 2, segs, segs).rotateX(-Math.PI / 2); }
+      const rings = patchRings(tier);
+      if (rings !== patchBuilt) { patchBuilt = rings; patches.geometry.dispose(); patches.geometry = patchGeo(rings); }
     },
     dispose() {
       E.renderer.domElement.removeEventListener('webglcontextrestored', onRestored);
       sky.dispose(); dome.geometry.dispose(); dome.material.dispose(); starfield.geometry.dispose(); starfield.material.dispose();
       for (const b of [farPlanets, nearPlanets, rings, stars, corona, glare, flash]) { b.g.dispose(); b.mesh.dispose(); }
       atmo.dispose();
-      for (const m of [planetMat, atmoMat, ringMat, starMat, coronaMat, glareMat, flashMat, gridMat, wellMat]) m.dispose();
-      ringGeo.dispose(); fgeo.dispose(); grid.geometry.dispose(); wellMesh.geometry.dispose(); trails.dispose(); marks.dispose(); orbits.dispose();
+      for (const m of [planetMat, soloMat, atmoMat, ringMat, starMat, coronaMat, glareMat, flashMat, gridMat, wellMat, patchMat]) m.dispose();
+      ringGeo.dispose(); fgeo.dispose(); grid.geometry.dispose(); wellMesh.geometry.dispose(); patches.geometry.dispose(); patches.dispose(); trails.dispose(); marks.dispose(); orbits.dispose();
     },
   };
   return api;

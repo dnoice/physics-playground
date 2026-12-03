@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.21)
+    - Title: 3D Mode Test (digiSpace Edition - v2.22)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a better-looking well: the sheet cradles the star a
+      hair under its underside, Dents presses each world deeper and sits it
+      down, and Dents is off duty without Well. On his call to beef up
+      Collisions: the divider stands on the 3D table, the demon's door shut,
+      lifted and lit, and gone with the divider.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The late-
       loading modules (the engine, its helpers and the seven scenes) come
       stamped with the release; This machine names the GPU by its model and
@@ -98,7 +104,9 @@
     - The gravity well: its sheet in the grid's place, the star seated in
       its throat by the banner's numbers, a light body riding the surface,
       picks on the sheet and on a seated planet, and the switch off duty in
-      Our Solar System.
+      Our Solar System; the sheet cradling the star and each world's dent.
+    - Collisions' divider on the 3D table: rails, posts, and the demon's
+      door lifting and lit while it lets a ball through.
     - The late-loading modules, the engine with its helpers and the seven
       scenes, come stamped with the release (?v=).
     - This machine names the GPU by its model and backend, and gpuLabel()
@@ -412,6 +420,22 @@ with sync_playwright() as p:
     pk = pg.evaluate(f"""(() => {{ const L = {P}.active, t = L.well3.top, d = q => Math.hypot(q.x - t.x, q.y - t.y), b = L.bodies.filter(q => q.m > 0 && q !== t).sort((a, c) => d(a) - d(c))[0], s = L.projectB3(b), f = {{ x: 0, y: 0, w: 0 }};
       L.projectAt3(b.x, b.z, b.y, f); return {{ id: b.id, at: L.pick(s), lift: Math.hypot(s.x - f.x, s.y - f.y) }}; }})()""")
     ok("well_planet_picked_where_drawn", pk["at"] == pk["id"] and pk["lift"] > 20, pk)
+    # The star rests in a cradle: under it the sheet follows its underside a hair below, never the bare well's bowl.
+    cr = pg.evaluate(f"""(() => {{ const L = {P}.active, W = L.well3, s = W.top, R = s.r, y = L.bodyY3(s), g = L.CRADLE_GAP;
+      const at = f => L.sheetAt(s.x + f * R, s.y) - (y - W.z0 - Math.sqrt(R * R - (f * R) ** 2) - g * R);
+      return {{ centre: at(0), half: at(0.5), above: L.sheetAt(s.x + 0.5 * R, s.y) >= L.wellAt(s.x + 0.5 * R, s.y) }}; }})()""")
+    ok("well_cradle_follows_the_star", abs(cr["centre"]) < 1e-6 and abs(cr["half"]) < 1e-6 and cr["above"], cr)
+    # Each world presses a dimple of its own, deeper than its true well, and sits down in it; Dents off, the dimple
+    # goes and the world rides higher. The switch is off duty while Well is off.
+    DENT = f"""(() => {{ const L = {P}.active, W = L.well3, b = L.bodies.filter(q => q !== W.top && W.idx.has(q)).sort((a, c) => c.m - a.m)[0], i = W.idx.get(b);
+      return {{ dent: W.dent[i], y: L.bodyY3(b), under: L.wellAt(b.x, b.y) }}; }})()"""
+    on = pg.evaluate(DENT); live = not pg.is_disabled("#ctl-gravity-dents")
+    pg.evaluate(f"{P}.setParam('dents', false)"); pg.wait_for_timeout(500); off = pg.evaluate(DENT)
+    pg.evaluate(f"{P}.setParam('dents', true)"); pg.evaluate(f"{P}.setParam('well', false)"); pg.wait_for_timeout(500)
+    idle, note = pg.is_disabled("#ctl-gravity-dents"), pg.evaluate("document.querySelector('#ctl-gravity-dents .switch-note').textContent")
+    pg.evaluate(f"{P}.setParam('well', true)"); pg.wait_for_timeout(500)
+    ok("well_dents_press_each_world", live and on["dent"] > 0 and off["dent"] == 0 and on["y"] < off["y"] and on["under"] < off["under"], (on, off))
+    ok("dents_need_the_well", idle and "Well on" in note, (idle, note))
     # Chase in 3D: on (the default), the camera's target rides with a selected body; off, it holds still while the
     # body and its ring move on across the screen.
     CH3 = f"""async () => {{ const P = {P}, L = P.active, wait = ms => new Promise(r => setTimeout(r, ms));
@@ -431,6 +455,23 @@ with sync_playwright() as p:
     s = pg.evaluate(SHEET)
     ok("well_off_duty_in_the_solar_system", not s["enabled"] and not s["sheet"] and s["src"] == -1 and "real size" in pg.inner_text("#ctl-gravity-well"), s)
     pg.evaluate(f"{P}.setParam('well', false)")
+    ctx.close()
+
+    # Collisions' divider stands on the 3D table: two rails either side of the opening, and for the demon a lintel
+    # and a door that lifts while a ball it let through passes; with the divider down nothing of it stands.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, lab="collisions")
+    settle(pg, IS3D, 30000)
+    # Lit: the glow a piece gives off, its emissive colour times its intensity (three.js leaves the intensity at 1 on a
+    # material whose emissive colour is black, as the rails' is).
+    FENCE = f"""(() => {{ const out = {{ boxes: 0, lit: 0 }}; {P}.mode.world.engine.sceneOf('collisions').scene.traverse(o => {{
+      if (o.isMesh && o.visible && o.geometry.type === 'BoxGeometry') {{ const m = o.material; out.boxes++; if (Math.max(m.emissive.r, m.emissive.g, m.emissive.b) * m.emissiveIntensity > 0.6) out.lit++; }} }}); return out; }})()"""
+    # Paused, the door holds as it was, open if the demon had just let a ball through; start from a shut door.
+    pg.evaluate(f"(() => {{ {P}.preset('demon'); {P}.pause(); {P}.active.gateT = -1; }})()"); pg.wait_for_timeout(1200); shut = pg.evaluate(FENCE)
+    pg.evaluate(f"(() => {{ const L = {P}.active; L.gateT = L.t; }})()"); pg.wait_for_timeout(800); lifted = pg.evaluate(FENCE)
+    pg.evaluate(f"{P}.setParam('divider', 'gap')"); pg.wait_for_timeout(500); gap = pg.evaluate(FENCE)
+    pg.evaluate(f"{P}.setParam('divider', 'none')"); pg.wait_for_timeout(500); down = pg.evaluate(FENCE)
+    ok("collisions_divider_on_the_table", shut == {"boxes": 4, "lit": 0} and lifted["lit"] == 1 and gap["boxes"] == 2 and down["boxes"] == 0, (shut, lifted, gap, down))
     ctx.close()
 
     # Every apparatus can be walked around, front and back.

@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.21)
+    - Title: Architecture Guide (digiSpace Edition - v2.22)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,14 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to improve how the well looks and how bodies meet it:
+      Dents, the cradle and sheetAt() under Gravity's well, the per-source
+      ring patches, and the sheet's light, shadow and clearing. On his call
+      for a more involved Collisions lab: the divider, the demon's door, the
+      remembered side that keeps balls from tunnelling, and the mean free
+      path beside the solver's passes. Live Math refreshes its panels the
+      moment the Math page shows.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       stamps under Deployment, from a hover ring Dennis found off its star:
       why the late modules carry ?v=, how site.mjs holds them to the release,
@@ -855,6 +863,23 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   pass still meets an overlap deeper than half a pixel. The walls take part
   in every pass, as positions only, so a deep pile stands on the floor; the
   bounces and the pressure count follow once, after the last pass.
+- Collisions' divider (`fence()`, `fenceHit()`) is a rail `DIV_T` pixels
+  either side of the box's middle, with rounded ends either side of an
+  opening `p.gap` wide. It takes part in every pass with the walls, as
+  positions only, and bounces once after the last pass; its push stays out
+  of the pressure count. Each ball remembers the side it ended its last
+  step on (`side`); one found across the middle that did not cross it clear
+  of both ends, traced back along its velocity, is sent back, so no speed
+  tunnels through the rail or a shut opening. Maxwell's demon decides once
+  per ball as it reaches the door (`gate`: 1 let through, 2 turned away),
+  against the mean energy of the gas at that step, and the call holds until
+  the ball is clear of the door; every call adds one to `dec`. `sides()`
+  reads each half's kT, how far the starting sides (`kind`) have mixed, and
+  the 2-D ideal-gas entropy against an even gas.
+- Collisions counts ball-on-ball contacts in the first pass only, so each
+  collision counts once; the mean free path is the mean speed over the
+  collisions per ball per second, blended in at a fifth a second like the
+  pressure, and checked against `freePath()`, λ = 1/(2√2 n σ g(σ)).
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,
@@ -907,6 +932,9 @@ A check is a test the run can fail, so three rules hold for every lab:
   chart's `draw`.
 
 Panels refresh at panel rate, and only while the Math page is showing.
+They are filled once when they are built, as the lab is chosen, and a
+`MutationObserver` on `#np-math` refreshes them the moment the page is
+shown, so it never opens on numbers from when the lab was chosen.
 
 ## Guide and Library
 
@@ -1252,6 +1280,19 @@ gravitational potential of the lab's heaviest bodies.
   - with A > R², h = −A/R + R³/(2A), touching on the ring
     r₀ = √(R² − R⁶/A²) (`wellSeat`, `wellContact`);
   - otherwise h = −1.5A/R + R, resting on the bottom of its bowl.
+- **Dents.** With `p.dents` on, each source also presses a dent of depth
+  D = max(0, `dentShare(m)` × R² × Well depth − A), where `dentShare` is
+  0.8 + 0.25 log₁₀(m / m⊕), held between 0.5 and 2. The dent is the same
+  ball potential faded by a smoothstep from 2R to `DENT_REACH` (8) radii
+  (`dentDepth`, `dentRise`). A star's true well is deeper than its share,
+  so its D is 0. The seat uses A + D. Dents are drawn, never felt: the
+  integrator does not see them.
+- **The cradle.** A source resting on the orbital plane (|z − z₀| < 0.05R)
+  is cradled. Under its ball the sheet is the higher of the surface and the
+  ball's underside less `CRADLE_GAP` (0.02) radii, so its throat holds the
+  ball instead of passing up through it. `well3.seat` keeps each cradled
+  ball's drawn centre, NaN for one that floats; `sheetAt(x, y)` is the
+  height with the cradle, `wellAt(x, y)` without.
 - **Riding.** A body that is not a source rides the surface, its centre one
   radius out along the normal.
 - **Once a frame.** The scene calls `wellSync()` at the top of its `sync`.
@@ -1276,13 +1317,31 @@ gravitational potential of the lab's heaviest bodies.
     throw preview;
   - `aimY3(m)` gives the camera's target height, never below the top of
     the heaviest ball;
-  - `pickY3` marches the pointer's ray down to the surface, then bisects.
+  - `pickY3` marches the pointer's ray down to the sheet (`sheetAt`), then
+    bisects.
 - **The sheet.** `scenes/gravity.js` draws a plane mesh in the grid's place
   (320 to 128 segments by tier). Its vertex shader bends the mesh with the
-  same formula, from the same sources, and its fragment shader draws:
-  - the banner's square grid, amber in the throat and cyan on the walls;
+  same formula, from the same sources, dents and cradles included, and its
+  fragment shader draws:
+  - the banner's square grid, amber in the throat and cyan on the walls,
+    coloured by the bare potential so a dent keeps the colour around it;
   - a smoked sheet under it;
-  - a fade from `near` to `far`, both eased as the system grows.
+  - a fade from `near` to `far`, both eased as the system grows, lifted
+    near each world and brighter in its dent so the dents read far out.
+- **Fine patches.** The square mesh is too coarse for a planet's dent or a
+  star's cradle, so each source also gets an instanced ring patch
+  (`RingGeometry`, 72 segments, 48 to 24 rings by tier, packed toward the
+  body), `DENT_REACH` radii across for a dented world and three for a star.
+  Ownership is by discard: the square drops every fragment inside a patch,
+  and patch k drops those inside patches before it and beyond its own edge.
+- **Light on the cloth.** Stars light the sheet from both sides, falling
+  off as 1/(1 + (d/9R)²); planets shadow the main star's light with a soft
+  edge, and a resting ball darkens the cloth under it. Near a star the
+  sheet thins, and it clears where it passes in front of the star's disc
+  (a ray and sphere test), so the lattice never crosses the star's face; a
+  burn ring glows where the star meets the sheet. With the well drawn,
+  planets take its amber or cyan glow from below (`uFloor`); the
+  portrait's material keeps its own, unlit from below.
 - **Off duty.** The well is not drawn in the flat view, whose potential
   field shows the same well (`drawField()`): log10 |Φ| of the 24 heaviest
   bodies sampled on a grid of about 40 000 points fills a soft glow, and

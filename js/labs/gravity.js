@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Gravity Lab (digiSpace Edition - v2.21)
+    - Title: Gravity Lab (digiSpace Edition - v2.22)
     - File Name: gravity.js
     - Relative Path: js/labs/gravity.js
     - Artifact Type: javascript
-    - Version: 2.21.1
+    - Version: 2.22.0
     - Date: 12/03/2026
     - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a better-looking well where the bodies meet the mesh:
+      Dents under Display (on by default, and in the Gravity well scene)
+      presses each world's own dimple into the sheet; the Math page gains the
+      dent's formula and its D / R² row, and the seat's text says the sheet
+      wraps the ball's underside.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call: the short mass units read M Sun, M Jup and M Earth, with
       a no-break space between the M and its body. On his call for shorter
@@ -32,15 +38,6 @@
       field as its flat-view twin; every scene now sets both; the Math page
       gains the well's surface and seat, the Guide a line on the well, and
       Experiments Climb out of the well.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for easier selection: whether a click with Throw is on a
-      body is judged where the bodies were at the press, with the hover ring's
-      reach, so a moving body is followed rather than a new one dropped where
-      it was. One pickBody through each view's projector picks, erases and
-      rings in 2D and 3D; a click on a drawn orbit (and, with Select, a trail)
-      follows its body; the selection contract and the list of bodies. The Pan
-      tool, the Follow switch, the Zoom dial with its View group and Release
-      camera are gone, the view controls doing each; Tilt marks joins Display.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -57,7 +54,8 @@
       a Gravity well whose worlds ride the potential drawn as a sheet.
     - The gravity well in 3D (well.js): the potential of the heaviest bodies
       as height, each a uniform ball of its own radius, with heavy bodies
-      seated in their throats and light ones riding the surface.
+      seated in their throats and light ones riding the surface; with Dents,
+      each world presses a dimple of its own that the sheet cradles.
     - Multi-scale stepping: massless test bodies feel every pull and pull
       nothing, and each moon and its planet take their own substeps inside a
       step (r-RESPA), so Phobos and the Kuiper belt share one run.
@@ -114,7 +112,7 @@ import { updateNav } from '../shell/navigator.js';
 import { syncControl } from '../shell/panel.js';
 import { HIT_PX, LINE_PX, PICK_PX, pickReach, ptr } from '../shell/stage.js';
 import { gravity3d } from './gravity3d.js';
-import { WELL_SRC, gravityWell, wellContact, wellSeat } from './well.js';
+import { CRADLE_GAP, DENT_REACH, WELL_SRC, dentShare, gravityWell, wellContact, wellSeat } from './well.js';
 import { SKY_EPOCH, buildSolarSystem } from './solarsystem.js';
 import { AGE_YR, AIRS, CLIMATES, DRAPER, KIND_ALBEDO, LOCK_YR, S_W, atmosphere, classify, eqTemp, heatCss, heatShare, iceLine, internalTemp, lockYears, luminosity, rigidity, shoreline, tintInto, yearsText } from './climate.js';
 import { announce } from '../shell/state.js';
@@ -282,6 +280,13 @@ export const ringed = b => (typeof b.ring === 'boolean' ? b.ring : b.kind === 'g
 export const bodyCss = b => (b.kind === 'star' ? massColor(b.m) : (bodyRgb(b), b.css));
 /* A body's name: its own, for the Solar System's, else its number; and the same as a thing to measure from. */
 export const nameOf = b => b.name || `Body ${b.id}`;
+/* The Math tab's row for the heaviest world's dent: its depth constant in its radii, or why there is none. */
+const dentRow = L => {
+  const w = L.bodies.filter(q => q.m > 0 && q.kind !== 'star').sort((a, b) => b.m - a.m)[0];
+  if (!w) return [];
+  const D = Math.max(0, dentShare(w.m) * L.p.wellK - w.m * L.wellUnit() / (w.r * w.r));
+  return [['D / R²', L.p.dents ? D.toFixed(2) : 'off', L.p.dents ? `${nameOf(w)}'s dent, in its radii; 0 when its own well is deeper.` : 'Dents is off: each world sinks only as far as its true well.']];
+};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const refName = P => (P.name ? (P.name === 'Sun' || P.name === 'Moon' ? `the ${P.name}` : P.name) : P.kind === 'star' ? 'the star' : `Body ${P.id}`);
 /* A body with no trail shares one empty buffer, and the trail code passes it by. */
@@ -343,7 +348,7 @@ export const gravity = {
   ] },
   // follow and zoom are the camera's own state, kept in saved states and set by each scene; the rail's Follow and zoom
   // controls change them. marks draws the 3D view's drop lines and foot rings.
-  p: { tool: 'throw', G: 1, soft: 4, launchMass: 2, kind: 'auto', rand: false, orbitK: 1, merge: true, trails: true, trailLen: 360, follow: true, zoom: 1, vectors: false, field: false, incl: 0, orbits: false, labels: true, marks: true, well: false, wellK: 1 },
+  p: { tool: 'throw', G: 1, soft: 4, launchMass: 2, kind: 'auto', rand: false, orbitK: 1, merge: true, trails: true, trailLen: 360, follow: true, zoom: 1, vectors: false, field: false, incl: 0, orbits: false, labels: true, marks: true, well: false, wellK: 1, dents: true },
   random: { key: 'rand', label: 'Random new bodies', tip: 'Random new bodies: a random planet type and mass each' },
   presetId: 'solar',
   presets: [
@@ -360,7 +365,7 @@ export const gravity = {
     { id: 'tilted', label: 'Tilted orbits', params: { G: 1, soft: 4, merge: true, zoom: 0.85, follow: true, incl: 40, orbits: false, well: false, field: false } },
     // Five worlds and a comet inside the banner's frame, 11.5 of the star's radii, so the sheet fades out where the
     // banner's does. Well on in 3D, and the potential field, its flat twin, in 2D. Soft as the Star system's.
-    { id: 'well', label: 'Gravity well', params: { incl: 0, G: 1, soft: 1, merge: true, zoom: 1.1, follow: true, orbits: false, well: true, wellK: 1, field: true } },
+    { id: 'well', label: 'Gravity well', params: { incl: 0, G: 1, soft: 1, merge: true, zoom: 1.1, follow: true, orbits: false, well: true, wellK: 1, dents: true, field: true } },
     { id: 'empty', label: 'Empty sky', params: { incl: 0, zoom: 1, follow: true, orbits: false, well: false, field: false } },
   ],
   groups: [
@@ -383,6 +388,7 @@ export const gravity = {
     { type: 'toggle', key: 'labels', label: 'Show names of named bodies', short: 'Names', group: 'display' },
     { type: 'toggle', key: 'marks', label: 'Show a drop line and a foot ring under each body, to the orbital plane', short: 'Tilt marks', group: 'display' },
     { type: 'toggle', key: 'well', label: 'Draw the potential as a gravity well, with every body riding its sheet', short: 'Well', group: 'display' },
+    { type: 'toggle', key: 'dents', label: 'Let each world press its own dimple, deeper than its true well', short: 'Dents', group: 'display' },
     { type: 'range', key: 'wellK', label: 'Well depth', min: 0.25, max: 4, log: true, fmt: v => v.toFixed(2) + '×', group: 'display',
       note: 'Height drawn per unit of potential. At 1× a star of one solar mass sinks three of its radii at its surface.' },
     { type: 'range', key: 'orbitK', label: 'Speed of dropped bodies', min: 0.5, max: 1.5, step: 0.01, fmt: v => v.toFixed(2) + '×',
@@ -1560,7 +1566,9 @@ export const gravity = {
     if (key === 'marks' && this.sky && this.p.orbits) return 'In Our Solar System the orbits show each tilt; turn Orbits off for the marks.';
     if ((key === 'well' || key === 'wellK') && !this.is3D()) return 'Drawn in the 3D view only; the potential field is its flat twin.';
     if ((key === 'well' || key === 'wellK') && this.sky) return 'Our Solar System draws the Sun at its real size, whose well is a needle far deeper than the sheet can show.';
+    if (key === 'dents' && (!this.is3D() || this.sky)) return this.enabled('well');
     if (key === 'wellK' && !this.p.well) return 'Turn Well on to set its depth.';
+    if (key === 'dents' && !this.p.well) return 'Turn Well on to see the dents.';
     if (key === 'launchMass' && this.p.rand) return 'Random new bodies picks each mass.';
     return true;
   },
@@ -1661,14 +1669,15 @@ export const gravity = {
       check: L => { const o = L.orbitOf(); if (!o) return { text: 'Add a planet around a star to time its orbit.' }; if (!Number.isFinite(o.a)) return { text: `${o.name} is not bound to ${o.ref}, so it has no period.`, state: 'warn' }; if (L.kepFast) return { text: `${o.name} goes round ${o.ref} faster than each frame can follow at this speed: slow the run down to time it.` }; return { what: `${o.name}, one full orbit`, theory: TAU * Math.sqrt(o.a ** 3 / o.mu), sim: L.kepT, fmt: v => L.timeText(v), tol: 0.05, wait: `Period: timing ${o.name}'s next full turn around ${o.ref}…` }; },
     },
     well: {
-      params: ['G', 'wellK'],
+      params: ['G', 'wellK', 'dents'],
       // The heaviest body's well in its own radii: 3, -2.83 and 0.94 at one solar mass, G = 1x and a depth of 1x.
       vars: L => {
         const t = [...L.bodies].sort((a, b) => b.m - a.m)[0]; if (!t || !(t.m > 0)) return [];
         const A = t.m * L.wellUnit(), R = t.r, n = nameOf(t);
         return [['A / R²', (A / (R * R)).toFixed(2), `How deep ${n}'s well is at its surface, in its radii.`],
           ['h / R', (wellSeat(A, R) / R).toFixed(3), `How far ${n}'s centre sits below the plane, in its radii.`],
-          ['r₀ / R', (wellContact(A, R) / R).toFixed(3), `The ring where ${n} touches the sheet; 0 when it rests in its bowl.`]];
+          ['r₀ / R', (wellContact(A, R) / R).toFixed(3), `The ring where ${n} touches the sheet; 0 when it rests in its bowl.`],
+          ...dentRow(L)];
       },
     },
     virial: {
@@ -1698,8 +1707,10 @@ export const gravity = {
     <div class="f" data-tex="\\Phi(\\mathbf r) = -\\sum_j \\frac{G\\, m_j}{|\\mathbf r - \\mathbf r_j|}"></div>
     <p>In 3D, <b>Well</b> draws Φ as height. Around each of the 16 heaviest bodies the sheet sinks as A/r, and inside a body's radius R it follows the shell theorem's bowl, so the sheet is the potential of the balls as drawn. A star of one solar mass at G = 1× sinks three of its radii at its surface, A = 3R², which Well depth scales.</p>
     <div class="f" data-tex="z(r) = \\begin{cases} -A/r &amp; r \\ge R \\\\ -A\\,\\dfrac{3R^2 - r^2}{2R^3} &amp; r &lt; R \\end{cases}"></div>
-    <p>Each heavy body sits in its own throat at the lowest height where it touches the sheet without passing through it, on a ring of radius r₀; with A ≤ R² it rests on the bottom of its bowl. A light body rests on the sheet.</p>
+    <p>Each heavy body sits in its own throat at the lowest height where it touches the sheet without passing through it, on a ring of radius r₀; with A ≤ R² it rests on the bottom of its bowl. Below that ring the sheet wraps the ball's underside, as cloth does. A light body rests on the sheet.</p>
     <div class="f" data-live="well" data-tex="h = -\\frac{A}{R} + \\frac{R^3}{2A}, \\qquad r_0 = \\sqrt{R^2 - \\frac{R^6}{A^2}}"></div>
+    <p>A world's own well is a few thousandths of its star's, too slight to see. With <b>Dents</b> on, each body with mass presses a dimple of the same shape, deep enough to see: its depth constant grows with the log of its mass, from 0.8 R² for an Earth to about 1.4 R² for a Jupiter, and fades out between 2 and 8 of its radii. It is drawn, not felt: the orbits come from the masses alone.</p>
+    <div class="f" data-tex="D = R^2 \\left(0.8 + 0.25 \\log_{10} \\frac{m}{m_\\oplus}\\right)"></div>
     <p>A settled, bound system satisfies the virial theorem, on average over time: an eccentric orbit swings the ratio at each instant, so the panel averages over the energy chart's window. K is measured in the centre-of-mass frame, so a system drifting as a whole, after a throw, still balances. The figure-eight uses the initial conditions of <cite>Chenciner &amp; Montgomery (2000)</cite>.</p>
     <div class="f" data-live="virial" data-tex="2\\,\\langle K \\rangle = -\\langle U \\rangle"></div>`,
 };
@@ -1989,4 +2000,4 @@ Object.assign(gravity, {
 });
 
 /* ---------- 3D mode: the lab's own camera, picking and overlays (gravity3d.js) ---------- */
-Object.assign(gravity, gravity3d, gravityWell, { WELL_SRC, TRAIL_CAP, LAUNCH_K, THROW_PX, BODY_CAP, STAR_MASS, KINDS, JUP, EARTH, STAR_LIMIT, kindOf, mergedKind, planetRadius, bodyRadius, massColor, bodyCss, bodyRgb });
+Object.assign(gravity, gravity3d, gravityWell, { WELL_SRC, DENT_REACH, CRADLE_GAP, TRAIL_CAP, LAUNCH_K, THROW_PX, BODY_CAP, STAR_MASS, KINDS, JUP, EARTH, STAR_LIMIT, kindOf, mergedKind, planetRadius, bodyRadius, massColor, bodyCss, bodyRgb });

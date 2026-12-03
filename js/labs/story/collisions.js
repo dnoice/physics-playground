@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Collisions Narrator (digiSpace Edition - v2.19)
+    - Title: Collisions Narrator (digiSpace Edition - v2.22)
     - File Name: collisions.js
     - Relative Path: js/labs/story/collisions.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.22.0
+    - Date: 12/03/2026
+    - Update: Thursday, December 3, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to beef up Collisions: four new moments, One in, one out
+      for Newton's cradle, the two sides sharing one temperature, the two
+      gases mixed and the demon's sorting against Landauer's bill.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a ball by its own
       number, through the lab's select().
@@ -34,6 +38,11 @@
       fitted at the half and tested at the tenth.
     - A pile at rest and its packing fraction; the wall pressure against
       Henderson's equation; the break; the tracer's random walk.
+    - Newton's cradle: one ball in, one ball out, and why momentum alone
+      does not choose it.
+    - The divider: heat crossing the opening until the sides agree, the two
+      starting sides mixing, and Maxwell's demon sorting the gas against
+      Landauer's bill for its memory.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -42,6 +51,7 @@
       16.4+)
 ---------
 */
+import { fmtSI } from '../../core/util.js';
 import { fmtQ, sig } from '../../core/units.js';
 import { henderson } from '../collisions.js';
 
@@ -53,10 +63,12 @@ const listed = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} a
 
 function start(L, t) {
   S = { t0: t, t, hits: 0, ref: 0, refT: t, refK: L.KE0, half: NaN, tau: NaN, tenth: false, R0: NaN, relaxN: 0, pileN: 0, zN: 0, broke: false, p0: 0, still: false,
-    wx: 0, wy: 0, path: 0, tracer: -1, lx: 0, ly: 0, walked: false };
+    wx: 0, wy: 0, path: 0, tracer: -1, lx: 0, ly: 0, walked: false, heat0: NaN, eqN: 0, mix0: NaN, mixN: 0, v0: 0 };
   const s = L.stats();
   S.ref = s.etot; S.p0 = s.p;
   if (L.tracer >= 0) { S.tracer = L.uid[L.tracer]; S.wx = S.lx = L.x[L.tracer]; S.wy = S.ly = L.y[L.tracer]; }
+  // The cradle's striker speed, from the energy it brings: the row stands still at the start.
+  if (L.presetId === 'cradle' && L.n) S.v0 = Math.sqrt(2 * s.etot / (L.r[0] * L.r[0]));
 }
 /* The spread of speeds as one number, ⟨v⁴⟩/⟨v²⟩² over the balls of the gas (not the tracer, not one in hand), and
    whether they all share one size, without which Maxwell–Boltzmann's single curve does not apply. */
@@ -79,7 +91,7 @@ function resting(L) {
 function select(L, i) { const id = L.uid[i]; return { label: i === L.tracer ? 'Select the tracer' : 'Select it', can: () => L.slot(id) >= 0, run() { L.select(id); } }; }
 
 export const collisionsStory = {
-  storyHint: 'Let the gas run, or change restitution, gravity or friction: relaxation to Maxwell–Boltzmann, cooling, piling, the wall pressure and the tracer\'s random walk are told here as they happen.',
+  storyHint: 'Let the gas run, or change restitution, gravity or friction: relaxation to Maxwell–Boltzmann, cooling, piling, the wall pressure, the tracer\'s random walk, the cradle, heat crossing the divider, two gases mixing and the demon\'s sorting are told here as they happen.',
   narrate(N) {
     const L = this, t = N.t;
     if (N.fresh || !S) start(L, t);
@@ -165,6 +177,39 @@ export const collisionsStory = {
         N.add({ kind: 'walk', key: 'walk', show: select(L, ti), title: 'The tracer is on a random walk',
           body: `In ${secs(t - S.t0)} the heavy tracer has wandered <b>${len(L, net)}</b> from where it started, though its path is ${len(L, S.path)} long: kicks from the small balls come from every side and mostly cancel, so its distance grows only as √t, not t. That is Brownian motion, which Einstein explained in 1905 as just these molecular kicks.` });
       }
+    }
+
+    // 7. Newton's cradle: the striker stops and the far end of the row leaves at its speed.
+    if (L.presetId === 'cradle' && S.v0 > 0 && !N.said('cradle') && L.n >= 6) {
+      let far = -1, fv = 0, rest = 0;
+      for (let i = 0; i < L.n; i++) { const v = Math.hypot(L.vx[i], L.vy[i]); if (v > fv) { rest = Math.max(rest, fv); fv = v; far = i; } else rest = Math.max(rest, v); }
+      if (fv > 0.9 * S.v0 && rest < 0.1 * S.v0 && L.uid[far] !== 6) N.add({ kind: 'cradle', key: 'cradle', show: select(L, far), title: 'One in, one out',
+        body: `The striker stopped dead and the far end of the row left at <b>${pc(fv / S.v0)}</b> of its speed, ${secs(t - S.t0)} in, while the balls between hardly moved. Momentum alone would let two balls leave at half the speed, but that keeps only half the energy: with equal masses and e = ${e}, one ball out at full speed is the only way to keep both.` });
+    }
+
+    // 8. Two temperatures: heat flowing through the opening until the two sides agree.
+    if (L.p.divider === 'gap' && L.n >= 30) {
+      const sd = L.sides(), d = Math.log(sd.kTL / sd.kTR);
+      if (!Number.isFinite(S.heat0) && Number.isFinite(d)) S.heat0 = d;
+      S.eqN = Math.abs(d) < 0.12 ? S.eqN + 1 : 0;
+      if (Math.abs(S.heat0) > Math.log(1.5) && S.eqN >= 4 && !N.said('equal')) N.add({ kind: 'equal', key: 'equal', tone: 'key', title: 'The two sides share one temperature',
+        body: `In ${secs(t - S.t0)} heat has crossed the ${len(L, L.p.gap)} opening until kT is <b>${fmtSI(sd.kTL)}</b> on the left and <b>${fmtSI(sd.kTR)}</b> on the right, from ${Math.exp(Math.abs(S.heat0)).toFixed(1)} times apart. The total energy has not changed: fast balls carried it across and collisions shared it out. Every collision runs as well backwards, yet the two sides never part again: of all the ways to share the energy, nearly all look even.` });
+    }
+
+    // 9. Two gases mixing: the balls from each side spread through both halves.
+    if ((L.p.divider === 'gap' || L.p.colorBy === 'side') && L.n >= 30) {
+      const m = L.sides().mix;
+      if (!Number.isFinite(S.mix0) && Number.isFinite(m)) S.mix0 = m;
+      S.mixN = m >= 0.9 ? S.mixN + 1 : 0;
+      if (S.mix0 < 0.3 && S.mixN >= 3 && !N.said('mixed')) N.add({ kind: 'mixed', key: 'mixed', tone: 'key', title: 'The two gases have mixed',
+        body: `${secs(t - S.t0)} in, the balls that started on each side are spread through both halves: the entropy of mixing is <b>${pc(m)}</b> of its most, which for ${L.n} balls in two equal halves is N k ln 2 = ${(L.n * Math.LN2).toFixed(0)} k. Nothing pushes the balls to mix; mixed arrangements simply outnumber sorted ones so hugely that the gas never finds its way back.` });
+    }
+
+    // 10. Maxwell's demon: one side warmed and the other cooled, with no work done, and the bill for it.
+    if (L.p.divider === 'demon' && L.n >= 30 && !N.said('sorted')) {
+      const sd = L.sides(), r = sd.kTR / sd.kTL, bill = L.dec * Math.LN2;
+      if (r >= 1.5) N.add({ kind: 'sorted', key: 'sorted', tone: 'key', title: 'The demon has sorted the gas',
+        body: `After <b>${L.dec}</b> decisions at its door, the demon has made the right side ${r.toFixed(2)} times as hot as the left without doing any work: every ball still has the speed it had. The gas's entropy has fallen by ${(-sd.dS).toFixed(1)} k. The catch is the demon's memory: to keep sorting it must forget its decisions, and erasing a bit makes at least k ln 2 of entropy (Landauer), <b>${bill.toFixed(0)} k</b> for these, ${(bill / Math.max(1e-9, -sd.dS)).toFixed(0)} times what the sorting saved.` });
     }
   },
 };
