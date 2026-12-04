@@ -240,6 +240,79 @@ Cloth, Collisions, Fields, Fluid and Waves (Gravity, in space, has none).
 Each was compared with 2.25.0, and the fix also removed a dark arc that
 crossed Fields' home view.
 
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **Wrapped edges**, each to 10⁻⁶ px or px/s. A ball sent out through the right edge is back in at the left 1 s later, on its line and at its speed. A pair meeting head-on across the seam trades velocities, and so does a pair meeting across a corner, through both seams at once. With every edge wrapped, a ball out through the top comes in at the bottom. A ball that comes round through the seam into the other half of a divided box goes on rather than bouncing at the rail. A resize leaves a ball standing across a wrapped edge where it is and folds one a smaller box left out back in at the other side, while Bounce still sets it inside its wall. **A wrapped gas**, 30 s with every edge wrapped: its energy to 10⁻⁹, every ball in the box, no overlap past 0.5 px measured across the seams, and the pressure from the collisions within 3 % of Henderson's equation. **Under gravity**: with the sides wrapped a pile keeps its floor and settles under 60 px/s RMS, its overlaps under 3 px; with every edge wrapped and drag of 1/s the gas falls within 1 % of its terminal speed. Each of these three runs is timed. |
+| `world.py` | **Wrapped edges on the table**, at Wrap all, Wrap sides and Bounce in turn: a ball across an edge drawn at both edges and one across a corner at all four; the tracer's copies in their own mesh; a curtain on each wrapped edge and on no other; the balls two-sided only while an edge wraps; and Bounce putting everything back. The rolling check takes the bed's balls rather than the tracer's mesh, and the path check lets its restored window settle before the next check begins. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.26.0`.
+
+**These pass in full:**
+
+- world 137 (136 before)
+- check 118 (102 before)
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+- interact 22
+- notebook 30
+
+Every suite but world and check ran before the resize fold below. The fold
+changes only a wrapped axis, and none of those suites sets the edges.
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **shell**, 179 of 180: `settings_phone_fills_the_screen`, Graphics 41 px
+  wider than the dialog on a 390 px phone without the web fonts, as in
+  2.25.0.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`, as in 2.25.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.25.0.
+
+**Found on the first runs, and run again:**
+
+- **world, first run**: the new wrap check found copies missing at Wrap
+  all, for two reasons.
+  - A real fault: `onResize` clamped every ball inside the walls on both
+    axes, whatever the edges did, so a resize moved a ball off the seam it
+    stood across. A resize now folds it, as a step does, and `check.py`
+    gained `wrap_resize_folds_rather_than_clamps`.
+  - The path check's restored window resized the box late, under the
+    balls the wrap check had parked on its edges. The path check now waits
+    for the window to settle.
+- **world, second run**: the check's own count was wrong. A ball at the
+  corner also stands across the left edge, so Wrap sides draws n + 1 balls,
+  not n. With the count right, world passes 137 of 137.
+
+**Measured outside the suites, in headless Chromium and software GL:**
+
+- **The solver's cost**, 1200 balls of the gas, 960 steps a mode after 240
+  to warm up, over several runs. Bounce and Wrap sides take 0.30 to 0.38 ms
+  a step; Wrap all 0.45 to 0.53 ms. The extra 0.15 ms comes four times a
+  frame at 240 steps a second, about 0.6 ms of a 60 Hz frame's 16.7 ms. Two
+  rewrites of the seam fold were tried and kept out:
+  - rounding the separation, at 0.68 to 0.70 ms a step;
+  - an early reject before the fold, which slowed Bounce and Wrap sides in
+    alternated runs (0.44 to 0.55 ms against 0.30 to 0.48).
+- **The 3D table's cost**, paused, at the Low tier with 1200 balls,
+  alternating three times: Bounce 3.9 to 4.0 fps, Wrap all 3.7 to 3.8, about
+  5 % for the copies, the curtains and the shader's cut.
+- **The pressure with no walls**, φ 0.054 over 30 s. Henderson's equation
+  gives PA / NkT 1.118; the virial at Wrap all reads 1.116, and the walls of
+  the same gas at Bounce 1.161.
+- **The table in screenshots**:
+  - the drilled holes close up and from the home view;
+  - balls cut at the near and far edges at Wrap all, each cut face solid;
+  - the corners from three views against 2.25.0's, the pan's dark lip
+    under each brass cap gone.
+
 ## 2.25.0 (12/04/2026)
 
 Six things for the Collisions lab's 3D table:

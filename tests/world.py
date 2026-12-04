@@ -577,7 +577,7 @@ with sync_playwright() as p:
     n = pg.evaluate(f"{P}.active.n")
     a, s_, o_ = seen["all"], seen["sides"], seen["bounce"]
     ok("collisions_wrap_on_the_table", a[0]["want"] == n + 3 and a[1]["balls"] == a[0]["want"] and a[1]["hero"] == 2 and a[1]["seams"] == 4 and a[1]["two"]
-       and s_[1]["balls"] == s_[0]["want"] == n and s_[1]["hero"] == 1 and s_[1]["seams"] == 2 and s_[1]["two"]
+       and s_[1]["balls"] == s_[0]["want"] == n + 1 and s_[1]["hero"] == 1 and s_[1]["seams"] == 2 and s_[1]["two"]
        and o_[1]["balls"] == n - 1 and o_[1]["hero"] == 1 and o_[1]["seams"] == 0 and not o_[1]["two"], (n, seen))
     ctx.close()
 
