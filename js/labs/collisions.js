@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Collisions Lab (digiSpace Edition - v2.24)
+    - Title: Collisions Lab (digiSpace Edition - v2.25)
     - File Name: collisions.js
     - Relative Path: js/labs/collisions.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for a lever to tilt the 3D table: grip3 and its drag set
+      Gravity through gravityFor, the inverse of tiltFor, the curve the table
+      follows. On Dennis's report of a path off the table: a smaller box sets
+      its balls back inside and keeps only the tracer's path that lies inside.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's report of a stutter at every bounce: a ball that flies into a
       wall, the divider or another ball between steps is wound back to the
@@ -23,9 +28,6 @@
       Two gases mixing, Maxwell's demon), colour by Side, the mean free path
       against Enskog's, each side's temperature, the mixing of the sides, and
       their Math, data columns and checks.
-    - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for shorter tooltips: the Random dice's tip and the
-      Math page's energy and friction lines are shorter.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -43,7 +45,12 @@
       still meets an overlap deeper than half a pixel, with the walls in
       every pass, so a deep pile stands on the floor.
     - Maxwell–Boltzmann speed histogram and an ideal-gas pressure check.
-    - Grab, heat, cool and erase tools; a Brownian tracer with its path.
+    - Grab, heat, cool and erase tools; a Brownian tracer with its path. A
+      smaller window sets the balls back inside the box and keeps only the
+      part of the path that lies inside it.
+    - In 3D, the lever on the table's trunnion: dragging it tilts the table
+      and sets Gravity through gravityFor, the inverse of tiltFor, the curve
+      the table follows, so the lever and the control always agree.
     - Random new balls: a random size, and so a random mass, for each ball
       added.
     - The divider: a wall across the middle with an opening of any size;
@@ -65,13 +72,16 @@
     The registry loads it as the Collisions lab. Scenes set the divider:
     lab.p.divider is 'none', 'gap' or 'demon', and lab.p.gap the opening in
     pixels; fence() returns the wall's geometry and sides() each half's
-    counts, kT, mixing and the demon's entropy change.
+    counts, kT, mixing and the demon's entropy change. tiltFor(g) and
+    gravityFor(a) convert between Gravity and the 3D table's tilt; the stage
+    hands the lever's drag to grip3, gripDown3, gripMove3 and gripUp3.
 
 ✒ Examples:
     > applyPreset(lab, 'demon')                  // lifecycle.js: the demon's door
     > lab.sides()                                // { nL, nR, kTL, kTR, mix, dS }
     > lab.dec                                    // the demon's decisions
     > freePath(400, 6, 800 * 500)                // 24.4 px: Enskog's mean free path
+    > gravityFor(tiltFor(900))                   // 900: the lever and the control agree
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -83,11 +93,11 @@
 import { chartFrame, chartMessage, velocityTracker } from '../core/chart.js';
 import { genericState } from '../core/codec.js';
 import { RAMP_HEAT, THEME } from '../core/color.js';
-import { brushRing, drawSphere, rampRgb, sphereSprite } from '../core/draw.js';
+import { brushRing, drawSphere, rampRgb, rrect, sphereSprite } from '../core/draw.js';
 import { densest } from '../core/interest.js';
 
 import { FOV3 } from '../core/math3d.js';
-import { TAU, clamp, fmtSI, pct, rand, reduceMotion } from '../core/util.js';
+import { TAU, clamp, coarsePointer, fmtSI, pct, rand, reduceMotion } from '../core/util.js';
 import { PX_M, fmtQ, sig, unitOf } from '../core/units.js';
 import { view } from '../core/view.js';
 
@@ -123,6 +133,12 @@ export const freePath = (N, r, A) => {
   const n = N / A, phi = n * Math.PI * r * r, g = (1 - 7 * phi / 16) / ((1 - phi) * (1 - phi));
   return 1 / (2 * Math.SQRT2 * n * 2 * r * g);
 };
+/* The 3D table leans like a bagatelle board as gravity rises, toward 0.6 rad (34°): tiltFor(g) is its angle in
+   radians, and gravityFor(a) the gravity an angle stands for, on the Gravity control's own steps of 10, so the lever
+   and the control always agree. The + 0 turns level's −0 (−420 · ln 1) into 0. */
+export const GRAVITY_MAX = 2000;
+export const tiltFor = g => 0.6 * (1 - Math.exp(-Math.max(0, g) / 420));
+export const gravityFor = a => clamp(Math.round(-420 * Math.log(1 - clamp(a, 0, 0.5999) / 0.6) / 10) * 10, 0, GRAVITY_MAX) + 0;
 export const collisions = {
   id: 'collisions', name: 'Collisions', title: 'Elastic and inelastic collisions',
   zoomRange: [0.5, 16],
@@ -137,7 +153,9 @@ export const collisions = {
     '<b>Erase</b> removes balls under the brush. Lower restitution <i>e</i> to watch kinetic energy drain away; raise friction μ to make balls roll and spin, marked by the dot on each one.',
     '<b>Random</b>, under the tools, gives each ball you add a random size, and so a random mass.',
     '<b>Divider</b> raises a wall across the middle. <b>Gap</b> leaves an opening you can widen or close; <b>Demon</b> puts a door in it that opens only for fast balls heading right and slow balls heading left. Colour balls by <b>Side</b> to see where each one started.',
+    'In <b>3D</b>, drag the brass <b>lever</b> on the right-hand trunnion to tilt the table: the tilt sets <b>Gravity</b>, and the lever shows the angle and the gravity while you hold it.',
   ],
+  hint3: 'drag the lever to tilt the table',
   dock: { key: 'tool', label: 'Pointer tool', options: [
     { id: 'grab', label: 'Grab', key: 'g', icon: 'grab', hint: 'Drag a ball to throw it · click empty space to add one' },
     { id: 'heat', label: 'Heat', key: 'h', icon: 'heat', hint: 'Hold over the gas to speed balls up and watch the heat spread' },
@@ -168,7 +186,7 @@ export const collisions = {
   controls: [
     { type: 'seg', key: 'colorBy', label: 'Colour balls by', options: [['speed', 'Speed'], ['mass', 'Mass'], ['spin', 'Spin'], ['side', 'Side']], group: 'display' },
     { type: 'range', key: 'count', label: 'Number of balls', min: 20, max: 1200, step: 10, rebuild: true, group: 'setup' },
-    { type: 'range', key: 'gravity', label: 'Gravity', min: 0, max: 2000, step: 10, qty: 'acc', group: 'physics' },
+    { type: 'range', key: 'gravity', label: 'Gravity', min: 0, max: GRAVITY_MAX, step: 10, qty: 'acc', group: 'physics' },
     { type: 'range', key: 'e', label: 'Restitution e', min: 0, max: 1, step: 0.01, group: 'physics' },
     { type: 'range', key: 'mu', label: 'Contact friction μ', min: 0, max: 1, step: 0.01, note: 'Friction at contacts and walls turns sliding into spin.', group: 'physics' },
     { type: 'range', key: 'drag', label: 'Air drag', min: 0, max: 2, step: 0.01, unit: '/s', group: 'physics' },
@@ -200,7 +218,8 @@ export const collisions = {
   // for the mean free path, over the time they took, and the smoothed free path itself.
   dec: 0, gateT: -1, mfpHits: 0, mfpT: 0, mfp: NaN,
   dt() { return 1 / 240; }, maxSteps: 48,
-  tiltNow: 0,
+  // The 3D table's angle now, the lever's shape from the scene, the lever while held, and whether the pointer is on it.
+  tiltNow: 0, lever3: null, lever: null, leverHot: false,
 
   add(x, y, vx, vy, r) {
     if (this.n >= COLL_CAP) return -1;
@@ -275,8 +294,23 @@ export const collisions = {
     }
     this.KE0 = this.stats().etot;
   },
-  // The middle moves with the box, so each ball's side is read afresh rather than held against the old middle.
-  onResize(w, h) { this.w = w; this.h = h; for (let i = 0; i < this.n; i++) this.side[i] = this.x[i] < w / 2 ? -1 : 1; },
+  // The middle moves with the box, so each ball's side is read afresh rather than held against the old middle. A
+  // smaller box sets back inside it the balls it left out, which a paused gas would otherwise leave off the table until
+  // its next step, and keeps only the newest run of the tracer's path that lies inside it, so none is drawn off the
+  // table.
+  onResize(w, h) {
+    this.w = w; this.h = h;
+    const X = this.x, Y = this.y, R = this.r, T = this.trail;
+    for (let i = 0; i < this.n; i++) {
+      const r = R[i];
+      X[i] = clamp(X[i], r, Math.max(r, w - r)); Y[i] = clamp(Y[i], r, Math.max(r, h - r));
+      this.side[i] = X[i] < w / 2 ? -1 : 1;
+    }
+    for (let c = 0; c < this.tn; c++) {
+      const k = (this.th - 1 - c + 900) % 900, x = T[k * 2], y = T[k * 2 + 1];
+      if (x < 0 || x > w || y < 0 || y > h) { this.tn = c; break; }
+    }
+  },
   worldRect() { return { w: this.w, h: this.h }; },
   onParam(key) {
     if (key === 'e' || key === 'gravity' || key === 'drag' || key === 'mu') { this.KE0 = this.stats().etot; this.wallImp = 0; this.wallTime = 0; this.Z = NaN; this.mfpHits = 0; this.mfpT = 0; this.mfp = NaN; }
@@ -690,11 +724,41 @@ export const collisions = {
   },
   /* The table's angle: tilted up like a bagatelle board, so the lab's +y gravity runs downhill. */
   tilt3() { return this.tiltNow; },
-  /* Cosmetic easing toward the angle the gravity setting asks for, called from the scene's sync; never saved. */
+  /* How far the table can lean before its raised end would meet the floor, from the trunnions' height and its reach. */
+  tiltRoom() {
+    const reach = this.h * 5 / Math.max(this.w, this.h) + 0.72;
+    return Math.asin(Math.min(1, (this.rig3.height - 0.32) / reach));
+  },
+  /* Cosmetic easing toward the angle the gravity setting asks for, called from the scene's sync; never saved. A held
+     lever carries the table with it, and the gravity it sets follows. */
   ease3(dt) {
-    const reach = this.h * 5 / Math.max(this.w, this.h) + 0.72, room = Math.asin(Math.min(1, (this.rig3.height - 0.32) / reach));
-    const goal = Math.min(room, 0.6 * (1 - Math.exp(-this.p.gravity / 420)));
+    if (this.lever && this.lever.moved) { this.tiltNow = this.lever.a; return; }
+    const goal = Math.min(this.tiltRoom(), tiltFor(this.p.gravity));
     this.tiltNow = reduceMotion ? goal : this.tiltNow + (goal - this.tiltNow) * (1 - Math.exp(-dt * 3));
+  },
+  /* The tilt lever, in 3D. The stage hands a press here when grip3 says it is on the lever, and the scene hands over
+     the lever's own shape as lever3 (hit, angle, knob). grip3 also marks the lever hot, for the scene to light. The
+     drag sets Gravity through gravityFor, so the slider, the readouts and the run all follow the lever. */
+  grip3(s) { const L = this.lever3, on = !!(s && L && L.hit(s, coarsePointer ? 26 : 14)); this.leverHot = on; return on; },
+  gripDown3(s) {
+    const L = this.lever3;
+    this.leverHot = true;
+    this.lever = L ? { off: this.tiltNow - L.angle(s), a: this.tiltNow, a0: this.tiltNow, moved: false } : null;
+  },
+  gripMove3(s) {
+    const H = this.lever, L = this.lever3;
+    if (!H || !L) return;
+    const a = clamp(L.angle(s) + H.off, 0, Math.min(this.tiltRoom(), tiltFor(GRAVITY_MAX)));
+    // A press that barely moves leaves Gravity alone: a gravity past the table's room would otherwise drop to it.
+    if (!H.moved && Math.abs(a - H.a0) < 0.006) return;
+    H.moved = true; H.a = a;
+    const g = gravityFor(a);
+    if (g !== this.p.gravity) setParam(this, 'gravity', g);
+  },
+  gripUp3() {
+    const H = this.lever;
+    this.lever = null;
+    if (H && H.moved) announce(`Table tilted to ${(H.a * 180 / Math.PI).toFixed(1)}°, gravity ${fmtQ(this, 'acc', this.p.gravity)}`);
   },
   /* Balls stand on the plane, so the pointer meets a sphere above its disc: a ray that strikes one
      lands on it, and a held ball follows the pointer at its own height. */
@@ -760,6 +824,15 @@ export const collisions = {
     } else if (B) {
       const R = tool === 'erase' ? 26 : 70, col = tool === 'heat' ? THEME.amber : tool === 'cool' ? THEME.cyan : THEME.crit;
       g.strokeStyle = col; g.lineWidth = this.brush ? 2 : 1.5; g.globalAlpha = this.brush ? 0.95 : 0.65; g.setLineDash(this.brush ? [] : [5, 5]); circle(B.x, B.y, R, 0.015); g.stroke(); g.setLineDash([]);
+    }
+    // The lever's reading while it is under the pointer or held: the table's angle and the gravity it stands for.
+    const q = (this.lever || this.leverHot) && this.lever3 ? this.lever3.knob() : null;
+    if (q) {
+      const txt = `${(this.tiltNow * 180 / Math.PI).toFixed(1)}° · ${fmtQ(this, 'acc', this.p.gravity)}`;
+      g.font = `400 11px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.globalAlpha = 0.95;
+      const w = g.measureText(txt).width + 14, x = q.x + 18 + w > view.w ? q.x - 18 - w : q.x + 18;
+      g.fillStyle = 'rgba(7,10,15,0.8)'; g.beginPath(); rrect(g, x, q.y - 10, w, 20, 4); g.fill();
+      g.fillStyle = THEME.amber; g.fillText(txt, x + 7, q.y);
     }
     g.restore();
   },

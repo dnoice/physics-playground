@@ -1,17 +1,21 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.24)
+    - Title: Changelog (digiSpace Edition - v2.25)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.25.0: the Collisions table's tilt lever, a slate without splotches,
+      balls that roll, a cheaper crowded table, the haze without its hard
+      edge, and the tracer's path kept on the table.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.24.0: Waves made more involved, with probes that record the surface,
       standing waves in a resonant cavity, an elliptical mirror and beats; a
@@ -113,6 +117,186 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.25.0 (12/04/2026)
+
+[dendogg + Anthropic - Claude Opus 5.5]
+
+Six things for the Collisions lab's 3D table, all asked for by Dennis:
+
+- make the brass handle at the table's end a lever that tilts the table;
+- clear the splotches off the slate;
+- make the balls look as if they roll rather than glide;
+- make a crowded table cheaper to draw;
+- remove a hard edge of light across the backdrop, seen from a table's end
+  at Ultra;
+- keep the Brownian tracer's path from showing off the table, below the
+  near rail.
+
+### The tilt lever
+
+The table already tilted as Gravity rose, like a bagatelle board, and a
+thin brass pointer on the right trunnion read the angle off the quadrant.
+The pointer is now a lever: a hub on the axle, an arm that reads the
+quadrant, and a turned knob at its end to take hold of.
+
+- **Taking hold.** On the knob or the arm the stage shows the grab cursor
+  and the lever warms. The scene casts a ray through the pointer at the
+  knob and the arm, or takes a point within 14 px of the knob (26 px on a
+  touch screen), and refuses one the table or the stand stands in front
+  of, so the lever cannot be taken through the table from its far side.
+- **Dragging.** The lever follows the pointer from any side: the scene
+  finds the tilt that brings the knob nearest the pointer on the screen.
+  The tilt sets Gravity through `gravityFor`, the inverse of `tiltFor`,
+  the curve the table has always followed, 0.6 (1 − e^(−g/420)) rad, on
+  the Gravity control's own steps of 10. It goes through `setParam`, so
+  the control, the readouts and the run follow the lever. While held, the
+  table follows it exactly; let go, it settles on that gravity's own tilt.
+- **Its range** runs from level, which is no gravity, to the lesser of the
+  table's room (the raised end must clear the floor) and the tilt of the
+  control's top, 2000 px/s² at 34.1°. A press that moves the lever less
+  than a third of a degree leaves Gravity alone, so a gravity past the
+  table's room is not dropped to it by a click.
+- **Its reading.** Under the pointer and while held, a label beside the
+  knob reads the angle and the gravity, as in `34.1° · 21.8 m/s²`. On
+  release the stage announces both.
+- **The stage's part** is general: a 3D lab may give the stage a handle of
+  its own (`grip3`, `gripDown3`, `gripMove3`, `gripUp3`), which a left
+  press takes before orbiting, after Shift and Space. A lab switch, a
+  change of view mode, a second finger or a cancelled pointer lets go of
+  it. `hint3` adds the lab's own line to the 3D hint: *drag the lever to
+  tilt the table*.
+
+### A slate without splotches
+
+The bed was painted from the shared stone map, 1024 px square, stretched
+over the whole bed and then tiled faintly over it. The stone's pale flecks,
+stretched with it, became the blotches seen close up. The bed now paints
+its own slate:
+
+- a broad, quiet cloud, painted once at 256 px and drawn square over the
+  bed's longer side, so nothing in it stretches;
+- under a grain of one value per texel, laid on with soft light, which
+  only shows close up and never forms a shape.
+
+The radial wash, the air holes, the graticule and the figures are as they
+were.
+
+### Balls that roll
+
+The simulation's discs slide on air, as on a real air table, so the balls
+glided: a uniform sphere shows no turning, and the old spin dot was drawn
+only while spin was shown. The rolling is drawn, not simulated:
+
+- **Each ball keeps an orientation**, turned every frame by the ground it
+  covered since the last, as a ball rolling without slipping turns about
+  the axis across its path by the distance over its radius, and about the
+  vertical by the lab's own spin. It goes into the instance matrix, and
+  the brass tracer's own.
+- **Twelve faint spots**, at an icosahedron's corners, cream on the dark
+  end of the colour ramp and ink on the light end, show the turning. The
+  one where the 2D view's spin dot sits grows and darkens while spin is
+  shown, as the dot did.
+- **It follows each ball.** The orientation is kept by slot and checked
+  against the ball's `uid`, so a ball moved into a removed ball's slot
+  keeps its own turn; a new ball starts at a random one.
+- **The reflections** in the bed read a ball's height from its matrix's
+  scale, which a turned matrix no longer carries on its diagonal.
+
+### A crowded table
+
+At 1200 balls on High, measured in software GL:
+
+- **The floor's mirror pass** drew everything on the bed a second time:
+  every ball, decal, reflection, glint, the trail and the divider, none of
+  which the floor can see under the table. It now leaves them out
+  (`studio.floor.hide`). The pass alone took 49 to 70 ms a frame with them
+  and takes 20 to 23 ms without, over three runs each; with 260 balls,
+  32 to 53 ms against 20 to 22 ms.
+- **The reflections in the bed** use a sphere of at most 8 rings where they
+  used up to 12. They are a faint tint under a rough bed.
+
+### The haze's hard edge
+
+The haze beam ended at the floor under its axis, 1.02 times the distance
+from the lamp to where the axis meets the floor. The beam is wide (the
+key's cone is 0.58 rad either side in Collisions) and leans, so at that end
+its upper side was still well above the floor. Seen from a table's end, the
+end's rim showed as a straight edge of light across the backdrop.
+
+- The beam now runs on to 1.45 times that distance, fading out over the
+  extra, so no plane cuts it off.
+- The cone's 48 facets are chords, so the mesh is set out to the circle's
+  tangents and holds the whole cone.
+- With the eye inside the beam, its inner faces carry the walk, drawn over
+  the apparatus.
+
+The shader works out where each line of sight runs inside the cone, cut by
+the floor and the beam's end, and weights the beam's width by the light
+itself, so the glow moves smoothly as a line sweeps across the beam. At
+every lab's home view at Ultra the haze looks as it did in 2.24.0.
+
+### The tracer's path off the table
+
+A path recorded in a larger box stayed where it was when the window shrank,
+so the stretch past the new box was drawn over the void below the rail; a
+paused ball past the new walls stayed there until the next step. A smaller
+box now sets the balls back inside it, and keeps only the newest run of
+the path that lies inside.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `world.py` | **The lever.** Hovering the knob warms it and shows the grab cursor. A drag down tilts the table and sets Gravity and its control alike, to the step `gravityFor` gives for the angle. Let go, the stage announces the tilt and the gravity, and the table settles on that gravity's own tilt. A drag back up gives a level table and no gravity. `gravityFor` undoes `tiltFor` on every step of the control from 0 to 2000. **Rolling.** A ball moved a quarter of its round turns a quarter turn about the axis across its path; its matrix stays orthonormal to 10⁻⁴ and carries the move. Every instanced mesh on the bed is left out of the floor's mirror. **The path.** A smaller window leaves no stretch of the tracer's path and no ball outside the new box, and keeps the path's newest run. |
+
+`npm run verify` passes: lint, every file header and changelog bound, the
+icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.25.0`.
+
+**These pass in full:**
+
+- world 136 (133 before)
+- check 102
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70
+- nav 45
+- planets 38
+- hud 22
+- interact 22
+- notebook 30
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **shell**, 179 of 180, run alone: `settings_phone_fills_the_screen`,
+  Graphics 41 px wider than the dialog on a 390 px phone without the web
+  fonts, as in 2.23.0 and 2.24.0.
+- **placement**, 44 of 45: `fluid_post_radius_and_random`. Four posts stand,
+  not five, as in 2.23.0.
+- **solar**, 42 of 43: `sol_earth_inspect` ("365 days" where the check
+  expects "1.00 yr"), as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **world**, 136 of 136 on its first run, which read the lever's gravity
+  back at level as −0 (−420 · ln 1). It passed, as −0 equals 0, but
+  `gravityFor` now returns 0 there. The rerun on the released tree adds the
+  announcement on release to the lever check: "Table tilted to 22.4°,
+  gravity 4.80 m/s²".
+
+**Measured outside the suites, in software GL:**
+
+- The lever: hover, a held drag to 34°, the label beside the knob, and a
+  drag back to level, in screenshots from the trunnion's side.
+- The floor's mirror pass, three runs each: 49 to 70 ms a frame with the
+  bed's contents and 20 to 23 ms without at 1200 balls; 32 to 53 ms against
+  20 to 22 ms at 260.
+- The haze: four views from the table's ends at Ultra show no edge, and
+  every lab's home view at Ultra matches 2.24.0's.
+- A path recorded at 1079 by 407 px and a window shrunk to 940 by 339 px:
+  290 points kept, none outside, no ball outside.
 
 ## 2.24.0 (12/03/2026)
 

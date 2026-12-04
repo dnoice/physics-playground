@@ -1,17 +1,23 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.24)
+    - Title: 3D Mode Test (digiSpace Edition - v2.25)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls for Collisions: the lever takes the pointer, tilts the
+      table and sets Gravity and its control; tiltFor and gravityFor undo each
+      other; a ball moved a quarter of its round turns a quarter turn; the
+      mirror leaves the bed's contents out; a smaller window keeps the
+      tracer's path on the table.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
       that each Waves probe floats as a buoy, its float, mast and cap riding
       the surface under it.
@@ -139,6 +145,8 @@
       Windows, macOS and Linux
 ---------
 """
+import math
+
 from playwright.sync_api import sync_playwright
 from harness import URL, finish, launch, ok, open_page, settle
 
@@ -478,6 +486,71 @@ with sync_playwright() as p:
     pg.evaluate(f"{P}.setParam('divider', 'gap')"); pg.wait_for_timeout(500); gap = pg.evaluate(FENCE)
     pg.evaluate(f"{P}.setParam('divider', 'none')"); pg.wait_for_timeout(500); down = pg.evaluate(FENCE)
     ok("collisions_divider_on_the_table", shut == {"boxes": 4, "lit": 0} and lifted["lit"] == 1 and gap["boxes"] == 2 and down["boxes"] == 0, (shut, lifted, gap, down))
+
+    # The tilt lever on the right trunnion, by the pointer: on its knob the stage shows the grab cursor and the lever
+    # warms; a drag down tilts the table and sets Gravity to the gravity that tilt stands for, on the control as well;
+    # let go, the table settles on that gravity's own tilt; a drag back up past level stops at level and no gravity.
+    # tiltFor and gravityFor undo each other on every step of the Gravity control.
+    pg.evaluate(f"""(() => {{ {P}.preset('gas'); {P}.pause(); const L = {P}.active, k = L.c3(), H = L.home3();
+      Object.assign(k, {{ dist: H.dist / 3, pitch: 0.35, yaw: 0.9, tx: L.plane3().hw + 1.1, ty: L.rig3.height - 0.3, tz: 0.4 }});
+      for (const q of ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz']) k[q + 'T'] = k[q]; }})()""")
+    pg.wait_for_timeout(1200)
+    box = pg.evaluate("(() => { const r = document.getElementById('stage-canvas').getBoundingClientRect(); return { x: r.left, y: r.top }; })()")
+    kn = pg.evaluate(f"{P}.active.lever3.knob()")
+    pg.mouse.move(box["x"] + kn["x"], box["y"] + kn["y"]); pg.wait_for_timeout(300)
+    hover = pg.evaluate(f"({{ hot: {P}.active.leverHot, cursor: document.getElementById('stage-canvas').style.cursor }})")
+    pg.mouse.down()
+    for k in range(1, 9):
+        pg.mouse.move(box["x"] + kn["x"] + k, box["y"] + kn["y"] + k * 8); pg.wait_for_timeout(40)
+    pg.wait_for_timeout(200)
+    TILT = f"(() => {{ const L = {P}.active; return {{ g: L.p.gravity, a: L.tiltNow, held: !!L.lever, ctl: +document.getElementById('ctl-collisions-gravity').value }}; }})()"
+    held = pg.evaluate(TILT)
+    pg.mouse.up(); pg.wait_for_timeout(2500)
+    let_go = pg.evaluate(TILT); said = pg.inner_text("#sr-status")
+    k2 = pg.evaluate(f"{P}.active.lever3.knob()")
+    pg.mouse.move(box["x"] + k2["x"], box["y"] + k2["y"]); pg.mouse.down()
+    for k in range(1, 13):
+        pg.mouse.move(box["x"] + k2["x"], box["y"] + k2["y"] - k * 30); pg.wait_for_timeout(30)
+    pg.mouse.up(); pg.wait_for_timeout(300)
+    level = pg.evaluate(TILT)
+    trip = pg.evaluate("""import(new URL('js/labs/collisions.js', location.href).href).then(m => {
+      let bad = 0; for (let g = 0; g <= m.GRAVITY_MAX; g += 10) if (m.gravityFor(m.tiltFor(g)) !== g) bad++; return bad; })""")
+    want = round(-420 * math.log(1 - held["a"] / 0.6) / 10) * 10
+    ok("collisions_lever_tilts_the_table", hover == {"hot": True, "cursor": "grab"} and held["held"] and held["g"] > 0 and held["g"] == want and held["ctl"] == held["g"]
+       and not let_go["held"] and abs(let_go["a"] - 0.6 * (1 - math.exp(-let_go["g"] / 420))) < 0.01 and said.startswith("Table tilted to")
+       and level["g"] == 0 and level["a"] == 0 and trip == 0, (hover, held, want, let_go, said, level, trip))
+
+    # The balls roll: moved a quarter of the way round, a ball has turned a quarter turn about the axis across its
+    # path, its turn kept in its instance matrix, which stays a rotation at the ball's own scale. The floor's mirror
+    # leaves out everything on the bed, which nothing under the table can see.
+    ROLL = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('collisions'); let m = null; S.scene.traverse(o => {{ if (o.isInstancedMesh && o.material.type === 'MeshPhysicalMaterial') m = o; }});
+      return Array.from(m.instanceMatrix.array.slice(0, 16)); }})()"""
+    pg.evaluate(f"(() => {{ {P}.preset('gas'); {P}.pause(); }})()"); pg.wait_for_timeout(800)
+    m0 = pg.evaluate(ROLL); r = pg.evaluate(f"{P}.active.r[0]") * pg.evaluate(f"{P}.active.plane3().k")
+    pg.evaluate(f"(() => {{ const L = {P}.active; L.x[0] += L.r[0] * Math.PI / 2; }})()"); pg.wait_for_timeout(800)
+    m1 = pg.evaluate(ROLL)
+    col = lambda m, c: [m[c * 4 + i] / r for i in range(3)]
+    # Rolling along +x turns a ball about -z: Rz(-90°) takes each column (x, y, z) to (y, -x, z).
+    turned = max(abs(a - b) for c in range(3) for a, b in zip(col(m1, c), [col(m0, c)[1], -col(m0, c)[0], col(m0, c)[2]]))
+    ortho = max(abs(sum(col(m1, a)[i] * col(m1, b)[i] for i in range(3)) - (1 if a == b else 0)) for a in range(3) for b in range(3))
+    hidden = pg.evaluate(f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('collisions'), F = S.studio.floor; let n = 0, out = 0;
+      S.scene.traverse(o => {{ if (o.isInstancedMesh) {{ n++; if (F.hide.includes(o)) out++; }} }}); return [n, out]; }})()""")
+    ok("collisions_balls_roll", turned < 1e-4 and ortho < 1e-4 and abs(m1[12] - m0[12] - r * math.pi / 2) < 1e-4 and hidden[0] >= 5 and hidden[0] == hidden[1],
+       (round(turned, 6), round(ortho, 6), hidden))
+
+    # A smaller window keeps the tracer's path on the table: the oldest stretch that the new box leaves outside goes,
+    # and a paused ball left outside it is set back in.
+    pg.evaluate(f"""(() => {{ {P}.preset('brownian'); {P}.pause(); const L = {P}.active, n = 400; L.tn = n; L.th = n;
+      for (let k = 0; k < n; k++) {{ const f = k / (n - 1); L.trail[k * 2] = L.w * (0.98 - 0.5 * f); L.trail[k * 2 + 1] = L.h * (0.97 - 0.5 * f); }}
+      L.x[1] = L.w - 2; L.y[1] = L.h - 2; }})()""")
+    was = pg.evaluate(f"({{ w: {P}.active.w, h: {P}.active.h }})")
+    pg.set_viewport_size({"width": 960, "height": 600}); pg.wait_for_timeout(1200)
+    path = pg.evaluate(f"""(() => {{ const L = {P}.active; let out = 0, balls = 0;
+      for (let c = 0; c < L.tn; c++) {{ const k = (L.th - 1 - c + 900) % 900, x = L.trail[k * 2], y = L.trail[k * 2 + 1]; if (x < 0 || x > L.w || y < 0 || y > L.h) out++; }}
+      for (let i = 0; i < L.n; i++) if (L.x[i] < L.r[i] || L.x[i] > L.w - L.r[i] || L.y[i] < L.r[i] || L.y[i] > L.h - L.r[i]) balls++;
+      return {{ w: L.w, h: L.h, tn: L.tn, out, balls }}; }})()""")
+    pg.set_viewport_size(VIEW)
+    ok("collisions_path_stays_on_the_table", (path["w"] < was["w"] or path["h"] < was["h"]) and 0 < path["tn"] < 400 and path["out"] == 0 and path["balls"] == 0, (was, path))
     ctx.close()
 
     # Every apparatus can be walked around, front and back.
