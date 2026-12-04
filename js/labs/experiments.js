@@ -1,26 +1,26 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.24)
+    - Title: Guided Experiments (digiSpace Edition - v2.28)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.28.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos:
+      Land on an island of the Poincaré section, at its centre, and Time
+      the fast mode with the light gate, from 3°.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: Find another resonance, and
       Halve the beat period.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: Float one three-quarters
       under, and Watch the energy spread.
-    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to beef up Collisions: Let heat flow until the sides
-      agree, and Sort the gas with a demon.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -28,9 +28,10 @@
     scene, a goal, steps and a live check against the lab's own state.
 
 ✒ Key Features:
-    - 22 experiments across the seven labs, from the virial theorem,
-      climbing out of a gravity well, Maxwell's demon, Archimedes' principle
-      and a cavity's resonances to E × B drift.
+    - 24 experiments across the seven labs, from the virial theorem,
+      climbing out of a gravity well, Maxwell's demon, Archimedes' principle,
+      a cavity's resonances and an island in a Poincaré section to E × B
+      drift.
     - Checks read lab state (energy, peaks, counts), never formatted
       readouts.
     - Each check returns progress and a one-line reading for the banner and
@@ -293,6 +294,36 @@ export const EXPERIMENTS = {
         if (lab.N < 2) return { p: 0, note: 'One copy has nothing to diverge from; raise Copies to 2 or more' };
         if (Number.isFinite(lab.divergeAt)) return { p: 0, note: 'The copies diverged; lower the starting angles' };
         c.time += dt; return { p: clamp01(c.time / 20), note: `Still together after ${secs(c.time)}` };
+      },
+    },
+    {
+      id: 'island', title: 'Land on an island', scene: 'section',
+      goal: 'At one energy the Poincaré section holds both kinds of motion: islands, where a copy\'s dots trace a closed curve and nearby starts stay nearby, and the chaotic sea around them.',
+      steps: ['Watch the fan fill the section: closed curves are islands, scattered dots the sea.', 'Click the centre of the section, the lower arm straight down and still: the middle of the largest island. Every copy starts there, a hair apart.', 'Let the gate count 30 passes with the copies still together.'],
+      init: () => ({}),
+      check(lab) {
+        const p = lab.p;
+        if (p.fan || !p.spinAt) return { p: 0, note: 'Click the section to start the copies from a point on it' };
+        if (lab.N < 2) return { p: 0, note: 'One copy has nothing to stay beside; raise Copies to 2 or more' };
+        if (Number.isFinite(lab.divergeAt)) return { p: 0, note: `The copies parted at t = ${secs(lab.divergeAt)}: that point is in the sea; try nearer an island's middle` };
+        return { p: clamp01(lab.gatePasses / 30), note: `${lab.gatePasses} passes, the copies still together` };
+      },
+    },
+    {
+      id: 'timemode', title: 'Time the fast mode', scene: 'mode',
+      goal: 'A small swing has two normal modes. With equal arms and masses the slow one swings the arms together, θ₂ = √2 θ₁, and the fast one against each other, θ₂ = −√2 θ₁, at T₊ = 2π / √((2 + √2) g). Both periods hold only as the swing shrinks, and the fast mode, its arms bent against each other, stretches first: at θ₁ = 10° it runs 5 % long.',
+      steps: ['Set the start angle θ₁ to 3°.', 'Set θ₂ to −4.2°, against the upper arm: θ₂ = −√2 θ₁.', 'Let the gate time four passes: the period must match T₊ within 1 %.'],
+      init: () => ({}),
+      check(lab) {
+        const G = lab.gatePeriod(), [, fast] = lab.modes().map(w => 2 * Math.PI / w), { theta1: a, theta2: b } = lab.p;
+        if (lab.p.damp > 0) return { p: 0, note: 'Set Damping to 0: a damped swing slows' };
+        if (a * b >= 0) return { p: 0, note: 'Arms together swing in the slow mode; turn θ₂ against θ₁' };
+        // Off the mode's shape the slow mode mixes in, and the passes beat.
+        if (Math.abs(b / a + Math.SQRT2) > 0.15) return { p: 0, note: `θ₂ is ${(b / a).toFixed(2)} times θ₁; the fast mode needs −1.41 times` };
+        if (!G || G.n < 4) return { p: 0.5 * (G ? G.n : 0) / 4, note: 'The gate is timing the swing' };
+        const off = G.mean / fast - 1, ms = s => `${s.toFixed(3)} s`;
+        if (Math.abs(off) <= 0.01) return { p: 1, note: `${ms(G.mean)} a swing against T₊ = ${ms(fast)}: ${(Math.abs(off) * 100).toFixed(1)} % off` };
+        return { p: 0.5, note: `${ms(G.mean)} a swing, ${(off * 100).toFixed(1)} % longer than T₊ = ${ms(fast)}: the fast mode stretches with the swing; start smaller` };
       },
     },
   ],

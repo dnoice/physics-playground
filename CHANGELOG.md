@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.27)
+    - Title: Changelog (digiSpace Edition - v2.28)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.28.0: Chaos made more involved, with a light gate, the Poincaré
+      section and a fan of copies with their twins, the flip map, and the
+      gate as a photogate on the 3D dial.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — Release
       2.27.0: the math of a moment and of a Now card in a block of its own,
       and the Collisions table set straight: level side views, satin corner
@@ -127,6 +131,181 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.28.0 (12/04/2026)
+
+One request, from the overnight brief: take Chaos through the same pass
+that made Collisions, Fluid and Waves more involved. The lab gains an
+instrument, the light gate, and two ways of seeing the motion that the
+pendulum and the angle map cannot show: the Poincaré section and the flip
+map.
+
+### The light gate
+
+**Gate** (G) joins Chaos's tools, with a sensor glyph. It stands at an
+angle φ on the upper arm's swing, from straight down, and watches every
+copy's upper arm cross it the positive way.
+
+- **Where it stands.** Click or drag round the pivot with the Gate tool,
+  or across the phase map, where the gate is a column at θ₁ = φ. The
+  **Gate angle φ** slider, in a new Gate and section group, does the same.
+  Moving the gate clears the section; the run goes on.
+- **What it times.** The front pendulum's last nine passes are kept, and
+  the gate gives the last interval and the mean of the last four.
+- **Inspect.** Click the gate with any tool, or pick it in the objects
+  list: it reads where it stands, its passes, the last interval and the
+  mean of the last four, the section's dots and their worst energy
+  error, with Clear the section and Gate straight down as actions. **Gate
+  passes**, **Time between gate passes** and **Section dots** join the
+  readouts and the datasets.
+- **In 3D** the gate is a photogate on the dial: a brass emitter set in
+  the dial on the upper bob's circle, a gunmetal detector head held over it
+  on a steel arm from a brass post, and a beam between them that flares as
+  the front pendulum passes. The beam brightens under the pointer and while
+  the gate is selected. Drag the head, the arm or the post round the dial
+  with any tool; the gate turns by the angle the pointer turns about the
+  pivot, from where it was taken, so it never jumps, and the screen reader
+  hears where it stopped.
+
+### The Poincaré section
+
+The **Section** view sets the pendulum beside a square of the lower arm's
+angle θ₂ across and its spin ω₂ up. At each pass of the gate every copy
+leaves a dot there. Regular motion lays its dots on closed curves, chaos
+scatters them over an area, and the bright outline is as far as the run's
+energy reaches at the gate: at each θ₂, the band of ω₂ that energy allows
+with the upper arm still moving the positive way.
+
+- **On the copy's own path.** A straight line between two steps would put
+  a dot off the copy's energy. Each crossing is found by a partial RK4
+  step from the state before it, its fraction corrected twice by Newton,
+  so the dot keeps the copy's energy to the integrator's accuracy. Over a
+  minute of the fan, 798 dots, the worst strays by 9 × 10⁻⁹ of the energy
+  above hanging still.
+- **Click the section** to start every copy through the gate at that
+  point, with the run's energy; the upper arm's spin is solved from it.
+  The spins are kept only while the start angles are the ones the click
+  set, so a dial, a drag or a click on the map starts from rest again.
+- **Fan across the section**, in Starting conditions, spreads the copies
+  over the section at one energy, the lower arm still, instead of a hair
+  apart. Beside each runs a twin started 10⁻⁸ rad off; a twin that drifts
+  10⁻³ away marks its copy as chaotic, and the readouts count how many
+  are. A fan skips the separation chart and the Lyapunov fit, since its
+  copies are not neighbours.
+- **The Poincaré section** scene fans 24 copies at the energy of a release
+  from 70°, 70°. After a minute 16 of them have parted from their twins;
+  the rest trace islands. A scan of the section at that energy, two
+  copies 10⁻⁴ apart at each point of a 49 × 49 grid for 50 s, found most
+  of it chaotic sea and one large island at its centre, θ₂ = 0 and
+  ω₂ = 0: the lower arm straight down and still as the upper passes the
+  gate.
+- **On the 3D screen** the section takes the phase screen's place, painted
+  by the lab's own drawing through `paintScreen()`.
+
+### The flip map
+
+**Map shading**, in Display, gains **Time to flip**: every start at rest
+is run for up to 10 s, at 1/240 s, until either arm passes straight up,
+and the map is shaded brighter for sooner. It fills in coarse to fine, 32,
+64 and then 128 cells a side, a slice of the grid each frame and only half
+of it, since the map is symmetric under (θ₁, θ₂) → (−θ₁, −θ₂). Pointing
+at the map reads a start's own time, from the finest grid finished. Inside
+the dashed curve the energy is below the least a flip needs,
+min(−(1 + M)g + MgL, (1 + M)g − MgL); at 128 cells a side 5,016 starts
+lie there, and none of them flips. The map
+is kept for each mass, length, gravity and damping, so switching back is
+instant. The **Flip map** scene opens the phase map shaded by it.
+
+### The Math page, the Story and the experiments
+
+- **Math.** The gate check sets the period at the gate beside the nearer
+  normal mode, now for any mass and length ratio, within 1 %. The section
+  check holds the worst dot's energy error under 10⁻⁵, and the flip check
+  counts the barred starts that flipped, which must be none.
+- **A mode's period stretches.** Timing the fast mode showed that a mode's
+  period holds only as the swing shrinks: from 10°, the opposed mode runs
+  5.4 % long, and from 3°, 0.5 %. It stretches about twenty times as fast
+  as the mode in step (0.26 % at 10°), since its arms bend against each
+  other. Its passes still come evenly, 0.4 ms apart, so the gate check now
+  names steady passes that run long a larger swing, and the Story's mode
+  moment waits for four intervals at the gate before it tells a stretched
+  mode from two modes beating.
+- **Story.** The mode moment times small swings at the gate. A new moment
+  counts a fan's chaotic copies after a minute (at 30 s only one of 24 has
+  parted, at 60 s sixteen) and offers to select a copy on an island; another
+  tells when the flip map is finished, with how many starts the energy
+  bars and how many flip within 2 s.
+- **Experiments.** **Land on an island**, in Poincaré section: click the
+  section's centre and keep the copies together for 30 passes of the gate.
+  **Time the fast mode**, in Normal mode: start at θ₁ = 3°, θ₂ = −4.2° and
+  time the opposed mode within 1 % of T₊.
+- **The potential check** had said a run stood "198 % short of the top":
+  it divided by the wrong span. It now says how far E stands from hanging
+  still to the top.
+
+### Around the lab
+
+- Every scene sets its own damping, gate, fan and shading, since a preset
+  sets only what it names.
+- Snapshots carry the gate, its passes and times, how many dots each copy
+  has laid, the section's worst energy error and the twins, so a rewind
+  keeps the dots laid before it.
+- The Gate and section group no longer says "Changes here restart the
+  run": the fan, which does restart it, moved to Starting conditions.
+- The icon subset gains `grain`, for the Section view and the sea moment,
+  and `sensors`, for the gate; the flip map's moment uses `cyclone`.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The gate.** `gate_times_slow_mode` holds four intervals of the Normal mode scene within 0.5 % of T₋, and `gate_times_fast_mode` starts at 3° and −4.2° and holds the opposed mode within 1 % of T₊. **The section.** `section_dots_keep_energy` lays over 300 dots and keeps the worst within 10⁻⁶ of the run's energy; `section_holds_sea_and_islands` finds some of a fan's 24 copies parted from their twins and some not; `section_island_stays_together` starts at the island's centre and keeps the pair together for 30 passes. **The flip map.** `flip_map_energy_bar_holds` fills 64 cells a side and finds no barred start that flips. |
+| `notebook.py` | **Chaos's panels.** `chaos_mode_check_agrees`, `chaos_section_check_agrees` and `chaos_flip_check_agrees` run each scene and read its Math check as agreeing. |
+| `interact.py` | **The tools.** `gate_tool_turns_gate` drags the gate to 90° with the Gate tool and finds it selected; `section_click_starts_there` clicks the section at 90° and finds every copy started there, lower arm straight down and still. |
+| `world.py` | **The 3D gate.** `chaos_gate_grips_in_3d` hovers, grabs and drags the light gate round the dial, and `chaos_section_on_the_screen` finds the section painted on the 3D screen. |
+| `shell.py` | **Groups and tools.** Chaos's controls run in four groups, Gate and section among them, each with its Reset, and seven labs have tools. |
+| `workspace.py` | **Views and objects.** Chaos's rail holds tools and views, V steps through four views, and the objects list holds the light gate beside the copies. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 91 glyphs, and the staged site with its twelve stamps at
+`?v=2.28.0`.
+
+**These pass in full:**
+
+- check 124
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70, run alone
+- nav 45
+- planets 38
+- hud 22
+- interact 24
+- notebook 33
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 138 of 139, run alone: `video_saves_from_3d`, as in 2.25.0.
+- **shell**, 175 of 180: the same five as 2.27.0's. The headless page drew
+  under 10 frames a second (`fps_recovers` reads 9.6), and the alert in the
+  head-up display ("1 to check") took the focus the three keyboard checks
+  expect on the scene button; `space_on_focused_chip_reloads_scene` missed
+  with them.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **capture** timed out under load, waiting on the Library, and passes 70
+  of 70 run alone.
+- **world** failed `well_planet_picked_where_drawn` under load too, picking
+  body 36 where 37 is drawn, as in 2.27.0's first run. Run alone it passes.
+- **world**'s `chaos_gate_grips_in_3d` first paused just after a pass, while
+  the beam still glowed from it, and read the idle glow as lit. It now
+  starts the scene fresh and pauses at once.
+- **shell** and **workspace** counted Chaos as it was: no tools, three
+  views, three groups and 24 objects. They count the new rail and list.
 
 ## 2.27.0 (12/04/2026)
 

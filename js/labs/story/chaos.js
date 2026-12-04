@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Chaos Narrator (digiSpace Edition - v2.27)
+    - Title: Chaos Narrator (digiSpace Edition - v2.28)
     - File Name: chaos.js
     - Relative Path: js/labs/story/chaos.js
     - Artifact Type: javascript
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,17 +12,17 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Tells
+      a fan's copies apart by their twins after a minute, chaotic or on an
+      island; the finished flip map against the energy bar; small swings
+      timed by the light gate, with the modes for any mass and length, and
+      four intervals waited for so a stretched mode is not called a beat.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the Lyapunov rate and its
       times, the modes' periods and the damping leave the prose for math rows.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a copy through the
       lab's select().
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's call for Insights that narrate the run: the copies'
-      exponential parting with a measured Lyapunov time, the forecast that
-      came true or not, flips over the top against the energy they need,
-      energy holding, regular motion, the normal modes and damping.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -35,8 +35,14 @@
       part set beside the forecast made halfway there.
     - Flips of either arm over the top, with the energy each needs and how
       many copies have flipped; energy held by RK4 when nothing damps it.
-    - Small swings timed from the angle history against the two normal
-      modes; damping's half-life; regular motion on an island.
+    - Small swings timed by the light gate, or from the angle history,
+      against the two normal modes; damping's half-life; regular motion on
+      an island.
+    - A fan across the Poincaré section: how many copies their twins have
+      left (the chaotic sea) and how many ride islands, with the dots'
+      worst energy error.
+    - The finished flip map: starts the energy bars from flipping, and
+      that none of them flipped.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -47,7 +53,7 @@
 */
 import { fmtQ, sig } from '../../core/units.js';
 import { TAU } from '../../core/util.js';
-import { PEND_TRAIL } from '../chaos.js';
+import { FLIP_T, PEND_TRAIL } from '../chaos.js';
 
 let S = null;
 const secs = t => `${sig(t, 3)} s`;
@@ -61,13 +67,9 @@ function start(L, t) {
   S = { t0: t, up: new Int32Array(L.N), lo: new Int32Array(L.N), flipped: new Uint8Array(L.N), flips: 0, Ehalf: false, E0: L.N ? L.energy(0) : 0 };
   for (let i = 0; i < L.N; i++) { S.up[i] = turns(L.s[i * 4]); S.lo[i] = turns(L.s[i * 4 + 1]); }
 }
-/* The small-swing normal modes of this pendulum (upper arm 1 m and 1 kg, lower L and M): ω² = g/2L [(1+M)(1+L) ∓ √((1+M)²(1+L)² − 4(1+M)L)]. */
-function modes(L) {
-  const M = L.p.mass, l = L.p.len, g = L.p.g, a = (1 + M) * (1 + l), r = Math.sqrt(a * a - 4 * (1 + M) * l);
-  return [TAU / Math.sqrt(g / (2 * l) * (a - r)), TAU / Math.sqrt(g / (2 * l) * (a + r))];
-}
 /* The front pendulum's period from its angle history (sampled at 60 Hz): the time between its last two upward
-   crossings of θ₁ = 0, placed by interpolation. NaN with fewer than two in the trail. */
+   crossings of θ₁ = 0, placed by interpolation. NaN with fewer than two in the trail. Used when the gate stands
+   where a small swing never reaches it; otherwise the gate's own timing is finer. */
 function period(L) {
   const P = L.phist, n = L.tn, th = L.th;
   let last = NaN, prev = NaN;
@@ -77,6 +79,8 @@ function period(L) {
   }
   return last - prev;
 }
+/* The first copy whose twin has not parted, or -1. */
+const calmCopy = L => { for (let i = 0; i < L.N; i++) if (!Number.isFinite(L.twAt[i])) return i; return -1; };
 
 export const chaosStory = {
   storyHint: 'Let the copies swing: their parting, the Lyapunov time, flips over the top and the normal modes of a small swing are told here as they happen.',
@@ -121,21 +125,26 @@ export const chaosStory = {
     }
 
     // 4. Regular motion: some starts lie on islands where nothing grows.
-    if (n >= 2 && t - S.t0 > 15 && !Number.isFinite(L.divergeAt) && (!Number.isFinite(L.lyap) || L.lyap < 0.2) && !N.said('regular')) {
+    if (n >= 2 && !L.tw && t - S.t0 > 15 && !Number.isFinite(L.divergeAt) && (!Number.isFinite(L.lyap) || L.lyap < 0.2) && !N.said('regular')) {
       N.add({ kind: 'regular', key: 'regular', title: 'Still together: regular motion',
         body: `After ${secs(t - S.t0)} the copies have barely separated, growing slowly rather than exponentially. This start lies on a quasi-periodic island in the phase map, where nearby motions stay nearby; a larger swing would carry it into the chaotic sea around it.`,
         math: [Number.isFinite(L.lyap) && ['λ', `≈ ${L.lyap.toFixed(2)} s⁻¹`, 'the growth rate measured, against well above 1 in the chaotic sea']] });
     }
 
-    // 5. Small swings: the two normal modes, and the front pendulum's period timed against them.
-    let amp = 0; for (let k = 0; k < Math.min(L.tn, 300); k++) { const j = ((L.th - 1 - k + PEND_TRAIL) % PEND_TRAIL) * 2; amp = Math.max(amp, Math.abs(L.phist[j]), Math.abs(L.phist[j + 1])); }
-    if (L.tn > 240 && amp < 0.45 && !damped && !N.said('mode')) {
-      const T = period(L), [slow, fast] = modes(L), near = Math.abs(T / slow - 1) < Math.abs(T / fast - 1) ? slow : fast, off = Math.abs(T / near - 1);
-      if (Number.isFinite(T)) N.add({ kind: 'mode', key: 'mode', title: off < 0.03 ? `Swinging in a normal mode: ${secs(T)} a swing` : 'Two normal modes beat together',
-        body: off < 0.03
-          ? `The front pendulum's swing repeats every <b>${secs(T)}</b>. For small angles a double pendulum has exactly two ways to swing at one frequency, its normal modes, here ${secs(slow)} (arms together) and ${secs(fast)} (arms opposed); this one is the ${near === slow ? 'slow, in-step' : 'fast, opposed'} mode, within ${sig(off * 100, 2)} %.`
+    // 5. Small swings: the two normal modes, and the front pendulum's period timed against them, by the light gate
+    // when the swing reaches it (the mean of its last four intervals), else from the angle history. A swing that
+    // passes the gate waits for its four intervals: the history alone cannot tell a stretched mode from a beat.
+    const G = L.gatePeriod(), byGate = !!G && G.n >= 4;
+    if (L.tn > 240 && L.swing() < 0.45 && !damped && !N.said('mode') && (byGate || !L.gatePasses)) {
+      const T = byGate ? G.mean : period(L);
+      const [slow, fast] = L.modes().map(w => TAU / w), near = Math.abs(T / slow - 1) < Math.abs(T / fast - 1) ? slow : fast, off = Math.abs(T / near - 1);
+      // Even passes at the gate mean one mode, even when a larger swing has stretched its period; uneven ones, two beating.
+      const steady = byGate ? G.spread <= 0.02 * G.mean : off < 0.03;
+      if (Number.isFinite(T)) N.add({ kind: 'mode', key: 'mode', title: steady ? `Swinging in a normal mode: ${secs(T)} a swing` : 'Two normal modes beat together',
+        body: steady
+          ? `The front pendulum's swing repeats every <b>${secs(T)}</b>${byGate ? ', timed by the light gate over its last four passes' : ''}. For small angles a double pendulum has exactly two ways to swing at one frequency, its normal modes, here ${secs(slow)} (arms together) and ${secs(fast)} (arms opposed); this one is the ${near === slow ? 'slow, in-step' : 'fast, opposed'} mode, ${off <= 0.01 ? `within ${sig(off * 100, 2)} %` : `but ${sig(off * 100, 2)} % slower: a mode's period holds only as the swing shrinks, and the opposed mode, its arms bent against each other, stretches first`}.`
           : `For small angles a double pendulum has two normal modes: the arms swinging together every ${secs(slow)}, or against each other every ${secs(fast)}. This start mixes both, so the motion beats: the timing from one swing to the next (${secs(T)} just now) wanders as the two modes drift in and out of step.`,
-        math: [['T', secs(T), 'the front pendulum\'s swing, timed'], ['T₁', secs(slow), 'the slow mode, arms together'], ['T₂', secs(fast), 'the fast mode, arms opposed']] });
+        math: [['T', secs(T), byGate ? "the front pendulum's swing, timed at the gate" : "the front pendulum's swing, timed"], ['T₋ = 2π/ω₋', secs(slow), 'the slow mode, arms together'], ['T₊ = 2π/ω₊', secs(fast), 'the fast mode, arms opposed']] });
     }
 
     // 6. Damping: the energy above hanging still halves.
@@ -147,6 +156,24 @@ export const chaosStory = {
           body: `In ${secs(t - S.t0)} the swing lost half its energy above hanging still. Damping of ${L.p.damp}/s brakes each arm in proportion to its spin, so for small swings the energy falls exponentially, halving every ${secs(Math.LN2 / L.p.damp)}. The chaos is transient: every copy ends hanging straight down, together again.`,
           math: [['E ∝ e^(−bt)', null, 'the energy of small swings'], ['b', `${L.p.damp}/s`, 'the damping'], ['ln 2 / b', secs(Math.LN2 / L.p.damp), 'the time to halve'], ['', secs(t - S.t0), 'what this swing took']] });
       }
+    }
+
+    // 7. A fan across the section: after a minute, how many copies a twin 10⁻⁸ rad off has left, and how many ride
+    // islands. Chaos here is slow to show: at 30 s the standard fan has one twin parted, at 60 s sixteen of 24.
+    if (L.tw && n >= 2 && t - S.t0 >= 60 && !N.said('sea')) {
+      const k = L.chaotic(), calm = calmCopy(L);
+      N.add({ kind: 'sea', key: 'sea', tone: 'key', show: calm >= 0 ? select(L, calm, 'Select a copy on an island') : null,
+        title: k === n ? 'The whole section is a chaotic sea' : k ? `${k} of ${n} copies ${k === 1 ? 'is' : 'are'} in the chaotic sea` : 'Every copy rides an island',
+        body: `The ${n} copies share one energy and pass the gate with the lower arm still, each at its own angle. Beside each runs a twin started 10⁻⁸ rad away: in ${secs(t - S.t0)}, <b>${k}</b> ${k === 1 ? 'twin has' : 'twins have'} parted by more than 10⁻³, an error grown a hundred-thousandfold, and ${n - k} ${n - k === 1 ? 'has' : 'have'} stayed close. On the <b>Section</b> view the copies that stay close lay their dots on closed curves, the islands of regular motion; the others scatter over the sea between them. One energy, one set of laws, and both kinds of motion side by side.`,
+        math: [['', `${k} of ${n}`, 'copies whose twins parted: chaotic'], ['', `${n - k} of ${n}`, 'copies still with their twins: on islands'], [`|ΔE| / E`, L.secAll ? `≤ ${L.secWorst.toExponential(1)}` : '—', `the worst energy error over ${L.secAll} dots`]] });
+    }
+
+    // 8. The flip map finished: the energy bar holds and the chaotic tongues around it.
+    if (L.p.mapBg === 'flip' && L.flip && L.flip.done && L.flip.last && !N.said('flipmap')) {
+      const F = L.flip.last.stats, pc = k => `${sig(100 * k / F.total, 2)} %`;
+      N.add({ kind: 'flipmap', key: 'flipmap', tone: 'key', title: 'The flip map is finished',
+        body: `Every one of ${F.total.toLocaleString()} starts at rest has been run for ${FLIP_T} s. <b>${pc(F.barred)}</b> lie inside the dashed curve, where the energy is below the least a flip needs, and ${F.barredFlipped ? `<b>${F.barredFlipped}</b> of them flipped anyway: a fault` : '<b>none</b> of them flipped: energy alone forbids it'}. Outside it, ${pc(F.soon)} flip within 2 s and ${pc(F.never - F.barred)} never do in ${FLIP_T} s; the bands between them are interleaved finely, so neighbouring starts can flip seconds apart. Point at the map to see a start's own time.`,
+        math: [['V(θ₁, θ₂) < E_flip', null, 'no flip is possible'], ['', `${F.barred} of ${F.total}`, 'starts barred by energy'], ['', String(F.barredFlipped), 'of those that flipped'], ['', `${F.soon}`, 'starts that flip within 2 s']] });
     }
   },
 };

@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.26)
+    - Title: 3D Mode Test (digiSpace Edition - v2.28)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.26.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      light gate on the 3D dial: the grab cursor and a brighter beam on its
+      post, a drag round the pivot that turns, selects and announces it,
+      and the Section view painted on the apparatus's screen.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for wrapped edges: a ball across an edge is drawn at
       both edges and at all four across a corner, the tracer too; curtains
@@ -585,6 +589,33 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport=VIEW)
     pg = page(ctx, lab="chaos")
     settle(pg, IS3D, 30000); pg.wait_for_timeout(400)
+    # Chaos's light gate stands on the dial: on its post the stage shows the grab cursor and the beam brightens; a drag
+    # round the pivot turns the gate, selects it and says where it went. Paused, so no pass lights the beam meanwhile.
+    # A fresh start, paused at once: paused just after a pass, the beam would stay lit.
+    pg.click("#view-chaos-pend"); pg.evaluate(f"(() => {{ {P}.preset('chaos'); {P}.pause(); }})()"); pg.wait_for_timeout(1500)
+    BEAM = f"""(() => {{ const L = {P}.active, sc = {P}.mode.world.engine.sceneOf('chaos').scene, m = sc.getObjectByName('gate-beam');
+      return {{ hot: L.gateHot, cursor: document.getElementById('stage-canvas').style.cursor, glow: m ? +m.material.opacity.toFixed(2) : -1, gate: L.p.gate, id: L.selectedId() }}; }})()"""
+    ON = f"""(([x, y, z]) => {{ const L = {P}.active, q = L.project3(x, y, z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return q && {{ x: r.left + q.x, y: r.top + q.y }}; }})"""
+    T = pg.evaluate(f"(() => {{ const L = {P}.active, G = L.gateGeom(); return {{ ...L.gate3, px: L.pivot.x, py: L.pivot.y, ux: G.ux, uy: G.uy, gate: L.p.gate }}; }})()")
+    post = pg.evaluate(ON, [T["px"] + T["out"] * T["ux"], T["py"] + T["out"] * T["uy"], T["top"] * 0.5])
+    pg.mouse.move(post["x"] + 60, post["y"] + 60); pg.wait_for_timeout(300)
+    idle = pg.evaluate(BEAM)
+    pg.mouse.move(post["x"], post["y"]); pg.wait_for_timeout(400)
+    hover = pg.evaluate(BEAM)
+    pg.mouse.down()
+    for k in range(1, 13):
+        a = math.radians(T["gate"] + 4 * k)
+        q = pg.evaluate(ON, [T["px"] + T["out"] * math.sin(a), T["py"] + T["out"] * math.cos(a), 0]); pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(40)
+    pg.mouse.up(); pg.wait_for_timeout(300)
+    moved = pg.evaluate(BEAM); said = pg.inner_text("#sr-status")
+    ok("chaos_gate_grips_in_3d", idle["glow"] < 0.5 and not idle["hot"] and hover["hot"] and hover["cursor"] == "grab" and hover["glow"] >= 0.7
+       and abs(moved["gate"] - (T["gate"] + 48)) <= 6 and moved["id"] == "gate" and said == f"Light gate moved to {moved['gate']}°", (idle, hover, moved, said))
+    # The Section view paints the Poincaré section onto the apparatus's screen, through the lab's own painter.
+    pg.evaluate(f"{P}.play()"); pg.click("#view-chaos-section"); pg.wait_for_timeout(300)
+    n = pg.evaluate("""() => new Promise(res => { const L = PhysicsPlayground.active, f = L.drawSection; let n = 0;
+      L.drawSection = function (...a) { n++; return f.apply(this, a); }; setTimeout(() => { L.drawSection = f; res(n); }, 1500); })""")
+    ok("chaos_section_on_the_screen", n > 0 and pg.evaluate(LIT) > 0.02, n)
+    pg.click("#view-chaos-pend")
     pg.evaluate(f"{P}.view.snap('y')"); settle(pg, f"Math.abs(Math.abs({P}.view.get().yaw) - Math.PI) < 0.05", 10000); pg.wait_for_timeout(300)
     yaw = abs(pg.evaluate(f"{P}.view.get().yaw"))
     ok("chaos_seen_from_behind", abs(yaw - 3.1416) < 0.3 and pg.evaluate(LIT) > 0.02, round(yaw, 2))

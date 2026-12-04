@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.26)
+    - Title: Physics Check (digiSpace Edition - v2.28)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.26.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      light gate times the slow mode within 0.5 % and a 3° fast mode
+      within 1 %; the fanned section's dots keep their energy to 10⁻⁶ with
+      both sea and islands in it; the section's centre holds the copies
+      together for 30 passes; no barred start flips on the flip map.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for wrapped edges: a ball comes back on its line, a
       pair meets across the seam, a ball crosses the top, a divider lets
@@ -348,6 +353,30 @@ with sync_playwright() as p:
     ok("mode_predicted_period", abs(r["predictedPeriod"] - 2 * math.pi / math.sqrt((2 - math.sqrt(2)) * 9.81)) < 1e-6, round(r["predictedPeriod"], 4))
     ok("mode_shape_holds", r["worstRatioErr"] < 0.1, round(r["worstRatioErr"], 4))
     ok("mode_returns_after_3T", abs(r["theta1_after_3T_deg"] - 10) < 0.5, round(r["theta1_after_3T_deg"], 3))
+    # The light gate times the slow mode from its passes; a small opposed swing, the fast one. At 10 degrees the fast
+    # mode's period stretches about 5 %, so its start is 3 degrees.
+    pg.evaluate(RUN, ["chaos", "mode", 16.0, None])
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.chaos, G = c.gatePeriod(), [wm] = c.modes(); return { T: G && G.mean, n: G && G.n, Tm: 2 * Math.PI / wm } }""")
+    ok("gate_times_slow_mode", r["n"] == 4 and abs(r["T"] / r["Tm"] - 1) < 0.005, (r["T"], r["Tm"]))
+    pg.evaluate("() => { const P = PhysicsPlayground; P.preset('mode'); P.setParam('theta1', 3); P.setParam('theta2', -4.2); P.pause(); }")
+    pg.evaluate(RUN, ["chaos", None, 9.0, None])
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.chaos, G = c.gatePeriod(), [, wp] = c.modes(); return { T: G && G.mean, n: G && G.n, Tp: 2 * Math.PI / wp, t1: c.p.theta1, t2: c.p.theta2 } }""")
+    ok("gate_times_fast_mode", r["n"] == 4 and abs(r["T"] / r["Tp"] - 1) < 0.01 and r["t1"] == 3, (r["T"], r["Tp"], r["t1"], r["t2"]))
+    # The fan across the Poincaré section at one energy: every dot keeps that energy, and after a minute some copies'
+    # twins have parted (the chaotic sea) and some have not (the islands).
+    pg.evaluate(RUN, ["chaos", "section", 60.0, None])
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.chaos; return { worst: c.secWorst, dots: c.secAll, k: c.chaotic(), N: c.N, fan: !!c.tw } }""")
+    ok("section_dots_keep_energy", r["dots"] > 300 and r["worst"] < 1e-6, (r["dots"], r["worst"]))
+    ok("section_holds_sea_and_islands", r["fan"] and 0 < r["k"] < r["N"], (r["k"], r["N"]))
+    # A start at the section's centre lies on the largest island there: the copies stay together through 30 passes.
+    pg.evaluate("() => { const P = PhysicsPlayground, c = P.labs.chaos; c.startFromSection(c.secXY(0, 0)); P.pause(); }")
+    pg.evaluate(RUN, ["chaos", None, 50.0, None])
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.chaos; return { fan: c.p.fan, passes: c.gatePasses, parted: Number.isFinite(c.divergeAt) ? c.divergeAt : null, lyap: c.lyap } }""")
+    ok("section_island_stays_together", not r["fan"] and r["passes"] >= 30 and r["parted"] is None, r)
+    # The flip map: no start below the energy a flip needs flips.
+    pg.evaluate(RUN, ["chaos", "flipmap", 0.0, None])
+    r = pg.evaluate("() => PhysicsPlayground.labs.chaos.flipAll(64)")
+    ok("flip_map_energy_bar_holds", r["total"] == 64 * 64 and r["barred"] > 0 and r["barredFlipped"] == 0, (r["barred"], r["barredFlipped"]))
 
     # ---- fluid
     run("dam", "fluid", "dam", 10)

@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.24)
+    - Title: Notebook Tests (digiSpace Edition - v2.28)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.28.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      period at the gate, section energy and flip map panels agree in their
+      scenes.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Waves'
       node spacing, far focus and beat period panels agree in their scenes.
       The Guide's legend check takes its counts from the rail, which Waves'
@@ -64,6 +67,8 @@
       panel reads a settled pool as at rest.
     - Waves: the node spacing, far focus and beat period checks agree in the
       Standing waves, Elliptical mirror and Beats scenes.
+    - Chaos: the period at the gate, the section's energy and the flip map
+      checks agree in the Normal mode, Poincaré section and Flip map scenes.
     - Guide: a legend with no controls, matching the rail glyph for glyph
       and key for key; the rail and the keys pick tools without changing it,
       and the Scenes line names every scene and points to the menu.
@@ -166,6 +171,21 @@ with sync_playwright() as p:
         settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s:') && c.dataset.state === 'ok')" % what, 10000)
         wc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what + ":")]
         ok(f"waves_{preset}_check_agrees", bool(wc) and wc[0][0] == "ok", wc)
+    pg.context.close()
+
+    # Chaos's three new panels agree with their scenes: the light gate times the slow mode, the section's worst dot
+    # keeps the run's energy, and on the flip map no start the energy bars flips.
+    pg = fresh("chaos")
+    pg.click("#nt-math")
+    for preset, secs, what in [("mode", 16, "Period at the gate"), ("section", 20, "Energy of the worst")]:
+        pg.evaluate(f"{P}.preset('{preset}')"); pg.evaluate(ADVANCE % secs)
+        settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s') && c.dataset.state === 'ok')" % what, 10000)
+        cc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what)]
+        ok(f"chaos_{preset}_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
+    pg.evaluate(f"{P}.preset('flipmap')"); pg.evaluate(f"{P}.labs.chaos.flipAll(64)")
+    settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => /none of the/.test(c.textContent))", 10000)
+    cc = [c for c in pg.evaluate(CHECKS) if "none of the" in c[1]]
+    ok("chaos_flip_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
     pg.context.close()
 
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking

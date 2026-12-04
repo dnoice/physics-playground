@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.27)
+    - Title: Architecture Guide (digiSpace Edition - v2.28)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      light gate, section, fan and twins, flip map and its hover reading,
+      the gate as the object 'gate' and its 3D grip, gate3 among what a
+      scene hands its lab, paintScreen() beside the stage's drawScreen, and
+      the stretched modes and the island the checks rest on.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the math rows of a
       moment and of an insight, mathHTML() and mathText(), and the block's
@@ -341,7 +346,7 @@ A lab is an object registered in `js/labs/index.js`. The registry adds
 | `dock`, `pointerDown`, `pointerMove`, `pointerUp`, `pointerCancel`, `cursorAt` | Tools on the stage; points arrive in world units unless `screenInput` is set, in 3D through a ray onto the simulation plane. `pointerCancel` drops the gesture without committing it |
 | `views` | View modes as `{ key, label, options: [{ id, label, icon, tip, hint }] }`, shown as the rail's View group; a view changes only what is drawn (Chaos, Waves) |
 | `rig3`, `tilt3()`, `overlay3(g, w, h)` | Where the plane stands in 3D, its angle if it moves, and screen overlays drawn after the frame |
-| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
+| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever, Chaos's light gate). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
 | `zoomRange` | `[lo, hi]` zoom limits for the 2D camera |
 | `groups[]` | The Controls page's sections in order, as `{ id, label, icon }`; a lab without them gets one section |
 | `actions[]` | Quick actions, shown first on the Controls page |
@@ -489,13 +494,16 @@ studio to the tests, and `engine.sceneOf(labId)` the scene itself, so a
 test can read what the scene hands its materials.
 
 A scene can reuse the lab's own 2D drawing instead of rebuilding it in
-three.js. The Chaos phase view paints `drawPhase` onto a screen whose face
-lies exactly over the map's world rectangle on the simulation plane, so
-`pick3` lands clicks and the hover preview on the same angles as in 2D, and
-the scene needs no picking code of its own.
+three.js. The Chaos phase and section views paint through the lab's
+`paintScreen()`, `drawPhase` or `drawSection` as the view asks, onto a
+screen whose face lies exactly over the map's world rectangle on the
+simulation plane, so `pick3` lands clicks and the hover preview on the same
+angles as in 2D, and the scene needs no picking code of its own. The name
+is not `drawScreen`, which the stage already calls in screen space after
+every frame (Fluid's hook).
 
 A scene can also hand its lab what only the scene knows, and take it back
-on `dispose`: Cloth's `relief3`, and Collisions' `lever3`. The tilt lever
+on `dispose`: Cloth's `relief3`, Chaos's `gate3`, and Collisions' `lever3`. The tilt lever
 turns with the table on the right trunnion, so only the scene knows where
 it is. `lever3.hit(s, reach)` casts a ray through the stage point at the
 knob and the arm, or takes a point within `reach` pixels of the knob, and
@@ -692,7 +700,8 @@ lab's own fields:
   numbers (`pid`), Fluid's post numbers (`addPost`, renumbered by
   `numberPosts` for states saved before posts had them), Waves' source and
   probe ids (one counter, `srcId`, so an id names either),
-  Chaos's copy index (fixed for a scene) and Cloth's pinned point index.
+  Chaos's copy index (fixed for a scene) with its light gate, `'gate'`, and
+  Cloth's pinned point index.
 - **One way in.** `chooseObject(lab, id)` in `js/shell/details.js` calls
   `lab.select(id)`, announces the change and redraws Inspect at once; the
   close button, the Select tool and the list all use it. A lab's own tool
@@ -1099,6 +1108,62 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   the scenes' `slits`, `cavity` and `ellipse`. Every Waves preset sets
   `damp`, since a preset sets only what it names and the cavity (0.2) and
   the mirror (0.3) need their own.
+- Chaos's light gate stands at `p.gate` degrees on the upper arm's swing.
+  `step()` integrates each copy with `rk4()` and watches θ₁ − φ, wrapped,
+  cross zero upward (a step that wraps round the far side is no pass).
+  `pass()` finds the crossing on the copy's own path: a partial RK4 step
+  of f·dt from the state before the step, f corrected twice by Newton, so
+  the dot keeps the copy's energy to the integrator's accuracy, where a
+  straight line between the steps would not. Each copy keeps up to
+  `SEC_MAX` (3000) dots (θ₂, ω₂) in `sec`, `secN` how many, `secAll` every
+  pass counted; `secWorst` is the worst |E − Eᵢ| over the energy above
+  hanging still, `Eᵢ` each copy's energy when the record began
+  (`resetGate()`, on a rebuild, a gate moved, or m, L or g changed). The
+  front pendulum's last nine pass times are `gateT`; `gatePeriod()` gives
+  the last interval and the mean of the last four. `secFrame()` caches the
+  section's frame for the run's energy at the gate: the θ₂ it reaches
+  (±Th) and, at each θ₂, the band of ω₂ that energy allows with ω₁ > 0,
+  wide on one side and narrow on the other, as the cross term
+  M L cos(φ − θ₂) ω₁ω₂ sets. `startFromSection()` solves that quadratic
+  for ω₁ and starts every copy through the gate; the spins it sets live
+  in `p.w1` and `p.w2` and are kept only while `p.spinAt` matches the
+  start angles, so a dial, a drag or a click on the map starts from rest
+  again. `fanOut()` spreads the copies over ±0.995 Th at one energy with
+  ω₂ = 0; each then runs beside a twin in `tw`, 10⁻⁸ rad off, until the
+  twin is 10⁻³ away (`twAt`, `chaotic()`). A fan skips the separation
+  chart and the Lyapunov fit: its copies are not neighbours.
+- The section is drawn from `secLayer()`, a 900 px canvas that adds only
+  the dots since the last frame and starts again when a count falls (a
+  rewind). `paintScreen()` paints the section or the map, whichever the
+  view shows, and the 3D screen uses it.
+- Chaos's flip map (`p.mapBg` 'flip') runs every start at rest at
+  `FLIP_DT` (1/240 s) for up to `FLIP_T` (10 s) until either arm passes
+  straight up. `flipWork(ms)` does a slice of a grid per frame (6 ms in 2D,
+  14 ms every 0.07 s on the 3D screen), half of it, as the map is
+  symmetric under (θ₁, θ₂) → (−θ₁, −θ₂); grids of `FLIP_LEVELS` (32, 64,
+  128) fill in coarse to fine, each painted over the last. `flipStats()`
+  counts the starts below `flipBar()`, the least energy a flip needs, and
+  how many of those flipped, which the Math page holds at none. The map is
+  kept per mass, length, gravity and damping (`flipState()`), and
+  `flipAll(n)` runs it whole for scripts and tests.
+- Chaos's gate is an object, id `'gate'`, held as `sel` −2 so every test
+  for a copy (`sel ≥ 0`) passes it by; its row in `objects()` has no
+  energy or angle. In 3D the scene hands the lab `gate3` (the head's
+  height and the post's distance from the pivot), and `grip3()` takes a
+  press within reach of the projected arm, post or beam, whatever the tool.
+  The drag turns the gate by the angle about the pivot of the point under
+  the pointer on the plane, offset by where it was taken, so it never
+  jumps. Snapshots carry the gate, its counts and times, and the twins.
+- Chaos's gate check on the Math page sets steady passes beside the nearer
+  normal mode within 1 %. The modes hold only for small swings and
+  lengthen as the swing grows, the opposed mode about twenty times as fast
+  as the one in step (5.4 % at 10°, against 0.26 % for the slow mode), so
+  steady passes further off are named a larger swing, not a beat, and the
+  Story waits for four intervals at the gate before it tells the two apart.
+  Time the fast mode starts from 3°, where the opposed mode runs 0.5 % long.
+  At the Poincaré section's energy the one large island lies at the
+  section's centre, θ₂ = 0 and ω₂ = 0, where Land on an island sends the
+  copies; a scan of the section found most other starts in the sea.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

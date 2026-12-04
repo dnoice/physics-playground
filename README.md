@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.27)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.28)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      release badge at 2.28.0; Chaos's light gate, Poincaré section, fan
+      of copies and flip map, its scene row, caption, 3D apparatus, Story,
+      selection and dataset rows.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's calls: the release badge at 2.27.0; the math block under
       Insights and in The story of a run.
@@ -207,8 +211,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.27.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.27.0">
+    <img src="https://img.shields.io/badge/release-v2.28.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.28.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -330,8 +334,8 @@ pictured below; each image is a 3D capture from the playground.
       <img src="docs/media/lab-chaos.webp" width="100%"
         alt="Chaos in 3D: a double pendulum beside its phase screen">
       <br><b>5 · Chaos</b><br>
-      Double pendulums, explored through the pendulum, phase map or both
-      views together.
+      Double pendulums, explored through the pendulum, the phase map, both
+      together, or a light gate's Poincaré section.
     </td>
   </tr>
   <tr>
@@ -356,7 +360,7 @@ pictured below; each image is a 3D capture from the playground.
 | 2 | Collisions | Hard discs with restitution and contact friction, a divider with a gap or Maxwell's demon, and edges that bounce or wrap round | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface, floats that ride by Archimedes, and a map of where the energy is | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision, Floats |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source, Standing waves, Elliptical mirror, Beats |
-| 5 | Chaos | Double pendulums and their phase map | Sensitive start, Near inverted, Small swing, Normal mode |
+| 5 | Chaos | Double pendulums, their phase map, a light gate and its Poincaré section | Sensitive start, Near inverted, Small swing, Normal mode, Poincaré section, Flip map |
 | 6 | Cloth | Verlet cloth that stretches, tears and can be cut | Curtain, Hammock, Flag in wind, Fragile net |
 | 7 | Fields | Point charges, electric potential, field lines and the Lorentz force | Dipole, Quadrupole, Parallel plates, Cyclotron motion, E × B drift, Grad-B drift |
 
@@ -536,6 +540,68 @@ what a probe counts in water, in glass and from a moving source. Two
 experiments go with these: **Find another resonance** in Standing waves,
 and **Halve the beat period** in Beats. Every scene now sets its own
 damping, which the cavity and the mirror need.
+
+### Chaos: the light gate, the Poincaré section and the flip map
+
+**Gate** (G), a tool in the dock, moves a light gate round the pivot. Each
+time the upper arm passes it the positive way, the gate times the front
+pendulum and marks every copy's lower arm on the section.
+
+- **Inspect** reads where the gate stands, how many passes it has
+  counted, the last interval and the mean of the last four, how many dots
+  the section holds and how far their energy has strayed. Click the gate
+  with any tool, or pick it in the objects list. **Gate passes**, **Time
+  between gate passes** and **Section dots** join the readouts.
+- **Drag the gate** round the pivot with the Gate tool, or across the
+  phase map, where it stands as a column at θ₁ = φ. The **Gate angle φ**
+  slider in Gate and section does the same.
+- **On the 3D dial** the gate is a photogate: an emitter set in the dial on
+  the upper bob's circle, a detector head held over it on an arm from a
+  brass post, and a beam that flares as the front pendulum passes and
+  brightens under the pointer. Drag the head or the post round the dial
+  with any tool.
+- **Datasets** record the gate's passes, its last interval and the
+  section's dots.
+
+The **Section** view sets the pendulum beside its Poincaré section: each
+dot is a copy's lower angle θ₂ and spin ω₂ as its upper arm crosses the
+gate. Regular motion lays its dots on closed curves, chaos scatters them
+over an area, and the bright outline is as far as the run's energy
+reaches. Each crossing is found on the copy's own path, so the dots keep
+their copies' energy: over a minute of the fan the worst strays by about
+10⁻⁸ of the energy above hanging still. Click the section to start every
+copy through the gate at that point, with the same energy.
+
+**Fan across the section** (in Starting conditions) spreads the copies
+over the section at one energy instead of a hair apart. Each runs beside
+a twin started 10⁻⁸ rad off; a twin that drifts 10⁻³ away marks its copy
+as chaotic, and the readouts count how many are.
+
+**Map shading** (in Display) can paint the phase map by **Time to flip**:
+for every start at rest, how long until either arm first goes over the
+top, brighter for sooner. It fills in coarse to fine, 32, 64 and then 128
+cells a side. Inside the dashed curve the energy is below the least a flip
+needs, and none of those starts flips. Point at the map to read a start's
+own time.
+
+Two new scenes:
+
+- **Poincaré section** fans 24 copies across the section at the energy of
+  a release from 70°, 70°. After a minute about two in three have left
+  their twins for the chaotic sea; the rest trace islands, the largest at
+  the section's centre, the lower arm straight down and still.
+- **Flip map** opens the phase map shaded by time to flip.
+
+The Math page checks the gate's period against the nearer normal mode,
+now for any mass and length ratio, every dot's energy against the start's,
+and that no start inside the energy bar flipped. A mode's period holds
+only as the swing shrinks: steady passes that run long are a larger swing,
+not two modes beating, and the opposed mode stretches about twenty times
+as fast as the one in step, 5 % at 10°. The Story counts the fan's chaotic
+copies after a minute, times small swings at the gate and tells when the
+flip map is finished. Two experiments go with these: **Land on an island**
+in Poincaré section, and **Time the fast mode** in Normal mode, from 3°.
+Every scene now sets its own damping, gate and shading.
 
 ## Our Solar System
 
@@ -757,7 +823,7 @@ load, the workspace stays in 2D and says why.
 | Collisions | A slate air table in walnut and brass, which tilts with gravity or by its brass lever; the balls roll across it |
 | Fluid | A glass aquarium of real-looking liquid, with refraction and caustics; floats are wooden logs, and the back panel maps the liquid's energy |
 | Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes; each probe is a buoy riding the surface |
-| Chaos | A slate dial in a brass bezel; the phase screen beside it, or beside a glass torus |
+| Chaos | A slate dial in a brass bezel with a light gate standing on it; beside it the phase screen or the Poincaré section, or a glass torus beside the phase screen |
 | Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail |
 | Fields | A black glass bench with the potential as a relief of light |
 
@@ -1010,7 +1076,8 @@ full-height Inspector beside them.
 - **Selecting things**: three ways, in every lab. Click the object with the
   lab's own tool: a body in Gravity, a ball in Collisions (with Grab), a
   particle in Fields (with Move, G), a post in Fluid (with any tool but
-  Obstacle), a source or a probe in Waves, or a pendulum or a dot on the map in Chaos.
+  Obstacle), a source or a probe in Waves, or a pendulum, a dot on the map
+  or the light gate in Chaos.
   Or turn on **Select** (Q) in the camera controls, where every click picks
   and nothing else happens; it also picks Cloth's pins. Or pick a row in
   Inspect's list. In Gravity a click counts where the body was when you
@@ -1045,7 +1112,7 @@ a capture or a warning, is also announced to screen readers.
 | Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the pressure, from the walls or, with every edge wrapped, from the collisions, against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
 | Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; each float at rest against Archimedes, and a sinker reaching the floor; a surge's energy spreading through the liquid; the liquid settling |
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus; the cavity's nodes, resonances and quiet between them; the elliptical mirror's far focus; beats timed by a probe; what a probe counts |
-| Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes; damping |
+| Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes, timed at the gate; damping; the chaotic sea and the islands of a fanned section; the flip map finished |
 | Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go |
 | Fields | Each gyration timed against 2πm/\|q\|B, and the same time round at every speed; the E × B and grad-B drifts measured against theory; particles trapped by a charge or falling into one; the beam pulled into a plate |
 
@@ -1233,7 +1300,7 @@ What each lab tracks, every object with a stable number:
 | Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ, the divider and the edges |
 | Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post and float |
 | Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source and probe |
-| Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread, every copy's start |
+| Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread or the fan, the light gate, every copy's start |
 | Cloth | Every third point along each row and column, and every pinned point | The weave, its spacing, links and pins |
 | Fields | Up to 64 particles: position, velocity, charge-to-mass ratio | The world, k, B and E₀, the probe, every charge |
 
@@ -1424,7 +1491,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.27.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.28.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

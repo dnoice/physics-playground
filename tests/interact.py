@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.24)
+    - Title: Interaction Test (digiSpace Edition - v2.28)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.28.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      Gate tool turns the light gate to where it is clicked and selects it,
+      and a click on the Poincaré section starts every copy there.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks the
       Waves Probe tool: placed and dragged in one move, recording, selected by
       another tool and read out.
@@ -141,6 +144,19 @@ with sync_playwright() as p:
     r = pg.evaluate("PhysicsPlayground.labs.chaos.p.theta2")
     ok("bob_drag_sets_theta2", abs(r - t0) > 5, (t0, r))
     ok("theta2_slider_follows", pg.inner_text("#ctl-chaos-theta2-out") == f"{r:.1f}°", pg.inner_text("#ctl-chaos-theta2-out"))
+    # chaos: the Gate tool (G) turns the light gate round the pivot to where it is clicked, and selects it.
+    pg.keyboard.press("g"); pg.wait_for_timeout(100)
+    piv = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return [c.pivot.x, c.pivot.y, c.scale] })()")
+    pg.mouse.click(box["x"] + piv[0] + piv[2], box["y"] + piv[1]); pg.wait_for_timeout(100)
+    r = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return [c.p.gate, c.selectedId(), c.p.tool] })()")
+    ok("gate_tool_turns_gate", r == [90, "gate", "gate"], r)
+    # chaos: a click on the Poincaré section starts every copy through the gate there, whichever tool is out.
+    pg.click("#view-chaos-section"); pg.wait_for_timeout(200)
+    at = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos, q = c.secXY(0, 0); return [q.x, q.y] })()")
+    pg.mouse.click(box["x"] + at[0], box["y"] + at[1]); pg.wait_for_timeout(100)
+    r = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return { fan: c.p.fan, t1: c.p.theta1, t2: c.p.theta2, w1: c.p.w1, w2: c.p.w2 } })()")
+    ok("section_click_starts_there", not r["fan"] and r["t1"] == 90 and r["t2"] == 0 and r["w2"] == 0 and r["w1"] > 0, r)
+    pg.click("#view-chaos-pend"); pg.keyboard.press("s")
     pg.evaluate("PhysicsPlayground.play()")
     pg.wait_for_timeout(9000); pg.screenshot(path=shot("chaos2.png"))
     # cloth: cut across

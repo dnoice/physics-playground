@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Workspace Tests (digiSpace Edition - v2.27)
+    - Title: Workspace Tests (digiSpace Edition - v2.28)
     - File Name: workspace.py
     - Relative Path: tests/workspace.py
     - Artifact Type: test
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos has
+      tools as well as views, and four views for V to cycle through; its
+      objects list holds the light gate beside the copies.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — The
       Story's number check reads a moment's math lines along with its body.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — End on
@@ -110,8 +113,9 @@ with sync_playwright() as p:
         pg.click("#tab-" + lab); pg.wait_for_timeout(300)
         tops[lab] = round(pg.locator("#nav-zoom").bounding_box()["y"])
     ok("rail_camera_group_fixed", len(set(tops.values())) == 1, tops)
+    # Every lab has tools now that Chaos has Start and Gate; Chaos and Waves have views as well, in a group apart.
     pg.click("#tab-chaos"); pg.wait_for_timeout(300)
-    ok("rail_tools_and_views_split", pg.is_visible("#nav-views") and not pg.is_visible("#nav-tools") and pg.locator("#views [role=radio]").count() == 3)
+    ok("rail_tools_and_views_split", pg.is_visible("#nav-views") and pg.is_visible("#nav-tools") and pg.locator("#views [role=radio]").count() == 4 and pg.locator("#dock .dock-btn").count() == 2)
     pg.click("#tab-waves"); pg.wait_for_timeout(300)
     ok("rail_waves_has_both", pg.is_visible("#nav-tools") and pg.is_visible("#nav-views"))
     pg.focus("#dock-waves-pulse"); pg.keyboard.press("ArrowRight")
@@ -131,7 +135,7 @@ with sync_playwright() as p:
     pg.evaluate(ADVANCE.format(9)); pg.evaluate(P + ".pause()")
     t0, tn0 = state("active.t"), state("active.tn")
     pg.evaluate("document.activeElement && document.activeElement.blur()")
-    for _ in range(3):
+    for _ in range(4):
         pg.keyboard.press("v"); pg.wait_for_timeout(150)
     ok("v_cycles_views", state("active.p.view") == "pend", state("active.p.view"))
     ok("views_keep_the_run", state("active.t") == t0 and state("active.tn") == tn0)
@@ -160,7 +164,8 @@ with sync_playwright() as p:
     ok("object_series_in_scope", pg.locator(".scope-chip").count() == 1 and ("Copy %d" % (k + 1)) in pg.inner_text("#scope-legend"))
     # ---- the objects list in Inspect: every copy, sortable; a row click or Enter selects, and focus stays put
     pg.click("#dt-inspect"); pg.wait_for_timeout(400)
-    n = state("active.N")
+    # Every copy, and the light gate.
+    n = state("active.N") + 1
     ok("objects_list_lists_all", pg.inner_text("#objects-n") == str(n) and pg.locator("#objects-list .orow:not([hidden])").count() >= 4 and "inspect" == pane(), pg.inner_text("#objects-n"))
     # The list showed the copy picked on the map; back at its top, the rows are the copies in order.
     pg.evaluate("document.getElementById('objects-list').scrollTop = 0"); pg.wait_for_timeout(200)

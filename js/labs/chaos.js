@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Chaos Lab (digiSpace Edition - v2.27)
+    - Title: Chaos Lab (digiSpace Edition - v2.28)
     - File Name: chaos.js
     - Relative Path: js/labs/chaos.js
     - Artifact Type: javascript
-    - Version: 2.27.0
+    - Version: 2.28.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,19 +12,18 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      light gate and its Gate tool, the Poincaré section view with a fan of
+      copies and their twins, the flip map with its hover reading, the
+      gate's 3D grip, and the Math checks for each. Steady passes that run
+      long are named a larger swing, not a beat; the potential check's
+      share of the climb to the top is measured from hanging still.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the prediction-horizon
       card carries math rows.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Math page's potential energy
       reads in one short line.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for one way to select: the selection contract (objects,
-      select, selectedId, pick and spot) for the copies, which Inspect lists
-      with their energy, distance from the front copy and θ₂. On Dennis's call
-      for a duplication sweep: the quick action Restart from these angles,
-      which only repeated Reset (R), is removed; the starting-angle dials
-      already restart the run as they change.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -33,8 +32,9 @@
 
 ✒ Key Features:
     - RK4 integration of the full double-pendulum equations.
-    - Views: Pendulum, Phase map (the map with the torus beside it) and Both
-      (the pendulum beside its map).
+    - Views: Pendulum, Phase map (the map with the torus beside it), Both
+      (the pendulum beside its map) and Section (the pendulum beside its
+      Poincaré section).
     - The map is the (θ₁, θ₂) projection of the 4-D state, and says so; paths
       may cross on it.
     - The map's background is the potential energy; the curve V = E bounds
@@ -44,6 +44,16 @@
     - A click on a dot or a pendulum selects that copy in every view; Inspect
       shows its angles, spins, energy and distance from the front copy.
     - Separation chart on a log scale, with the moment the copies diverge.
+    - A light gate at φ on the upper arm's swing times the front pendulum and
+      lays each copy's (θ₂, ω₂) on the section at every pass, found on the
+      copy's own path so the dot keeps its energy; a click there starts
+      every copy through the gate.
+    - A fan spreads the copies across the section at one energy, each beside
+      a twin 10⁻⁸ rad off, and counts the chaotic ones.
+    - The flip map shades every start at rest by its time to flip, coarse to
+      fine, against the energy bar no barred start crosses.
+    - The gate is an object, 'gate', with its own Inspect card; in 3D it is a
+      photogate the pointer can drag round the dial.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -54,12 +64,12 @@
 */
 import { chartFrame, chartMessage, drawSeries } from '../core/chart.js';
 import { genericState } from '../core/codec.js';
-import { RAMP_HEAT, THEME } from '../core/color.js';
+import { RAMP_GLOW, RAMP_HEAT, THEME } from '../core/color.js';
 import { drawSphere, mixRgb, rampRgb, rrect } from '../core/draw.js';
 
 import { Series } from '../core/series.js';
 import { fmtPos, fmtQ, sig, unitOf } from '../core/units.js';
-import { TAU, clamp, reduceMotion, wrapAngle } from '../core/util.js';
+import { TAU, clamp, coarsePointer, reduceMotion, wrapAngle } from '../core/util.js';
 
 import { camOf, is3D, navFrame, toScreen } from '../shell/camera.js';
 import { rebuild, setParam } from '../shell/lifecycle.js';
@@ -67,7 +77,7 @@ import { rebuild, setParam } from '../shell/lifecycle.js';
 
 import { syncControl } from '../shell/panel.js';
 import { PICK_PX, pickFrame } from '../shell/stage.js';
-import { canvas } from '../shell/state.js';
+import { announce, canvas } from '../shell/state.js';
 
 /* ================================================================== */
 /*  Lab 5 · Chaos (double pendulums)                                   */
@@ -75,6 +85,12 @@ import { canvas } from '../shell/state.js';
 export const PEND_TRAIL = 900;
 // The phase map's landscape: grid nodes for contours, pixels for its picture.
 const LAND_N = 97, LAND_PX = 160;
+// The Poincaré section keeps this many crossings a copy. In a fan each copy has a twin this far off, to time its own chaos.
+export const SEC_MAX = 3000;
+const TWIN = 1e-8, TWIN_PARTED = 1e-3;
+// The flip map: grids from coarse to fine, its horizon in seconds and the step it integrates at.
+export const FLIP_LEVELS = [32, 64, 128], FLIP_T = 10;
+const FLIP_DT = 1 / 240;
 export const pendulum = {
   id: 'chaos', name: 'Chaos', title: 'Chaotic double pendulum',
   rig3: { plane: 'wall', yaw: 0.36, pitch: 0.17, fit: 1.3 },
@@ -89,23 +105,36 @@ export const pendulum = {
     'The shading behind the map is the potential energy. The bright curve is as far as the front pendulum\'s energy can reach: regular motion traces a tidy figure inside it, chaos fills it. Point at the map to preview a start (its pose and its own curve), then click or drag to start every copy there.',
     'Click a dot on the map, or a pendulum on the stage, to inspect that copy: its angles, spins, energy and how far it has drifted from the front one. The same copy is ringed in every view.',
     'Shrink <b>Perturbation</b> to see how little a smaller error buys you: each factor of ten adds the same few seconds.',
+    'The <b>Gate</b> tool (G) moves a light gate round the pivot. Each time the upper arm passes it the positive way, the gate times the front pendulum and marks every copy\'s lower arm, its angle θ₂ and spin ω₂, on the <b>Section</b> view: a Poincaré section. Regular motion leaves its dots on a curve; chaos scatters them over an area. Click the section to start every copy from that point, at the same energy.',
+    'Under Display, <b>Map shading</b> can paint the map by <b>Time to flip</b>: for every start at rest, how long until either arm first swings over the top. Inside the dashed curve the energy is too low for a flip at all.',
   ],
-  // Views change only what is drawn: the run, its history and its trails are the same in all three.
+  // Views change only what is drawn: the run, its history and its trails are the same in all four.
   views: { key: 'view', label: 'View', options: [
     { id: 'pend', label: 'Pendulum', icon: 'pend', tip: 'Pendulum only', hint: 'Drag a bob of the front pendulum to set the starting angles · click a pendulum to inspect it' },
     { id: 'phase', label: 'Phase map', icon: 'phase', tip: 'The angle map alone, with the torus it wraps onto', hint: 'Point at the map to preview a start · click a dot to inspect that copy · click anywhere else on the map to start every copy there' },
     { id: 'both', label: 'Both', icon: 'both', tip: 'The pendulum beside its angle map', hint: 'Point at the map to preview a start · click a dot or a pendulum to inspect it · click elsewhere on the map to start there' },
+    { id: 'section', label: 'Section', icon: 'section', tip: 'The pendulum beside its Poincaré section at the gate', hint: 'Click the section to start every copy there, at the same energy · the Gate tool (G) moves the gate' },
   ] },
-  p: { view: 'pend', theta1: 120, theta2: -20, copies: 24, delta: 1e-4, mass: 1, len: 1, g: 9.81, damp: 0, trails: true, trailLen: 300 },
+  dock: { key: 'tool', label: 'Pointer tool', options: [
+    { id: 'start', label: 'Start', key: 's', icon: 'start', hint: 'Drag a bob of the front pendulum, or click the map or the section, to start every copy there' },
+    { id: 'gate', label: 'Gate', key: 'g', icon: 'gate', hint: 'Click or drag round the pivot, or across the map, to move the light gate on the upper arm\'s swing' },
+  ] },
+  hint3: 'drag the light gate round the dial',
+  p: { tool: 'start', view: 'pend', theta1: 120, theta2: -20, w1: 0, w2: 0, spinAt: null, copies: 24, delta: 1e-4, fan: false, gate: 0, mass: 1, len: 1, g: 9.81, damp: 0, mapBg: 'potential', trails: true, trailLen: 300 },
   presetId: 'chaos',
+  // Every scene sets the start's spins, the fan, the gate and the map's shading, so it starts right whatever ran before.
   presets: [
-    { id: 'chaos', label: 'Sensitive start', params: { theta1: 120, theta2: -20, copies: 24, delta: 1e-4, mass: 1, len: 1, damp: 0 } },
-    { id: 'flip', label: 'Near inverted', params: { theta1: 175, theta2: 170, copies: 30, delta: 1e-6, mass: 1, len: 1, damp: 0 } },
-    { id: 'calm', label: 'Small swing', params: { theta1: 14, theta2: -9, copies: 12, delta: 1e-3, mass: 1, len: 1, damp: 0 } },
-    { id: 'mode', label: 'Normal mode', params: { theta1: 10, theta2: 14.1421, copies: 1, delta: 1e-4, mass: 1, len: 1, damp: 0 } },
+    { id: 'chaos', label: 'Sensitive start', params: { theta1: 120, theta2: -20, w1: 0, w2: 0, copies: 24, delta: 1e-4, fan: false, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'potential' } },
+    { id: 'flip', label: 'Near inverted', params: { theta1: 175, theta2: 170, w1: 0, w2: 0, copies: 30, delta: 1e-6, fan: false, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'potential' } },
+    { id: 'calm', label: 'Small swing', params: { theta1: 14, theta2: -9, w1: 0, w2: 0, copies: 12, delta: 1e-3, fan: false, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'potential' } },
+    { id: 'mode', label: 'Normal mode', params: { theta1: 10, theta2: 14.1421, w1: 0, w2: 0, copies: 1, delta: 1e-4, fan: false, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'potential' } },
+    // A release from rest at 70°, 70° has −10.1 J/kg, where islands and a chaotic sea share the section.
+    { id: 'section', label: 'Poincaré section', params: { view: 'section', theta1: 70, theta2: 70, w1: 0, w2: 0, copies: 24, delta: 1e-4, fan: true, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'potential' } },
+    { id: 'flipmap', label: 'Flip map', params: { view: 'phase', theta1: 130, theta2: 40, w1: 0, w2: 0, copies: 1, delta: 1e-4, fan: false, gate: 0, mass: 1, len: 1, damp: 0, mapBg: 'flip' } },
   ],
   groups: [
     { id: 'start', label: 'Starting conditions', icon: 'flag' },
+    { id: 'gate', label: 'Gate and section', icon: 'sensors' },
     { id: 'physics', label: 'Physics', icon: 'balance' },
     { id: 'display', label: 'Display', icon: 'visibility' },
   ],
@@ -114,30 +143,122 @@ export const pendulum = {
     { type: 'range', key: 'theta2', label: 'Start angle θ₂', min: -180, max: 180, step: 0.1, unit: '°', rebuild: 'input', group: 'start' },
     { type: 'range', key: 'copies', label: 'Copies', min: 1, max: 60, step: 1, rebuild: true, group: 'start' },
     { type: 'range', key: 'delta', label: 'Perturbation δ₀ between copies', min: 1e-9, max: 1e-1, log: true, rebuild: true, fmt: v => v.toExponential(0) + ' rad', group: 'start' },
+    { type: 'toggle', key: 'fan', label: 'Fan the copies across the section', short: 'Fan across the section', rebuild: true, group: 'start' },
+    { type: 'range', key: 'gate', label: 'Gate angle φ', min: -180, max: 180, step: 1, unit: '°', note: 'Where the light gate stands on the upper arm\'s swing, from straight down. Moving it clears the section; the run goes on.', group: 'gate' },
     { type: 'range', key: 'mass', label: 'Mass ratio m₂ / m₁', min: 0.1, max: 5, log: true, fmt: v => v.toFixed(2), group: 'physics' },
     { type: 'range', key: 'len', label: 'Length ratio L₂ / L₁', min: 0.3, max: 2, step: 0.05, fmt: v => v.toFixed(2), group: 'physics' },
     { type: 'range', key: 'g', label: 'Gravity g', min: 1, max: 30, step: 0.01, qty: 'acc', group: 'physics' },
     { type: 'range', key: 'damp', label: 'Damping', min: 0, max: 0.5, step: 0.01, unit: '/s', group: 'physics' },
+    { type: 'seg', key: 'mapBg', label: 'Map shading', options: [['potential', 'Potential energy'], ['flip', 'Time to flip']], group: 'display' },
     { type: 'range', key: 'trailLen', label: 'Trail length', min: 20, max: PEND_TRAIL, step: 10, fmt: v => (v / 60).toFixed(1) + ' s', group: 'display' },
     { type: 'toggle', key: 'trails', label: 'Show trails', group: 'display', short: 'Trails' },
   ],
   N: 0, s: new Float64Array(240), trails: null, phist: null, tn: 0, th: 0, trailClock: 0, E0: 0, holding: false, drag: null, wmax: 0,
   sep: new Series(1800), sepClock: 0, lyap: NaN, divergeAt: NaN, fit: { n: 0, t: 0, y: 0, tt: 0, ty: 0 }, predAt: NaN, predFrom: NaN,
   k1: new Float64Array(4), k2: new Float64Array(4), k3: new Float64Array(4), k4: new Float64Array(4), tmp: new Float64Array(4),
+  st: new Float64Array(4), was: new Float64Array(4), at: new Float64Array(4), fst: new Float64Array(4),
+  // The gate's record: each copy's section dots (θ₂, ω₂), how many it has, every copy's start energy, the front
+  // pendulum's last pass times; in a fan, each copy's twin and the time it parted from its twin.
+  sec: null, secN: null, secAll: 0, secWorst: 0, Ei: null, Eref: 1, gateT: [], gatePasses: 0, gateFlash: -1, flipAt: NaN, turns0: [0, 0],
+  tw: null, twAt: null, fanFail: false, flip: null, secF: null, gate3: null, gateHot: false, gateGrip: null,
   // The pendulum is computed in metres and seconds already (L₁ = 1 m), so Simulation units are metric here too.
   units: { len: 'm', m: 1 }, scaleNote: 'Chaos computes in metres and seconds already: the upper arm is 1 m long and the upper bob 1 kg, so Simulation units read the same as Metric.',
   pivot: { x: 0, y: 0 }, scale: 100, sq: { x0: 0, y0: 0, S: 1 }, tor: null, sel: -1, pressAt: null,
   dt() { return 1 / 600; }, maxSteps: 64,
 
   build() {
-    const N = this.N = Math.round(this.p.copies), d2r = Math.PI / 180;
+    const N = this.N = Math.round(this.p.copies), d2r = Math.PI / 180, p = this.p;
+    // A start from the section carries spins, kept only while the start angles are the ones it set: a dial, a drag
+    // or a click on the map since then starts from rest.
+    if (!(p.spinAt && p.spinAt[0] === p.theta1 && p.spinAt[1] === p.theta2)) { p.w1 = 0; p.w2 = 0; p.spinAt = null; }
+    const t1 = p.theta1 * d2r, t2 = p.theta2 * d2r, w1 = p.w1 || 0, w2 = p.w2 || 0;
     this.s = new Float64Array(N * 4);
-    for (let i = 0; i < N; i++) { this.s[i * 4] = this.p.theta1 * d2r; this.s[i * 4 + 1] = this.p.theta2 * d2r + i * this.p.delta; }
+    this.fanFail = false;
+    if (!p.fan || !this.fanOut(t1, t2, w1, w2)) {
+      this.fanFail = !!p.fan;
+      for (let i = 0; i < N; i++) { const o = i * 4; this.s[o] = t1; this.s[o + 1] = t2 + i * p.delta; this.s[o + 2] = w1; this.s[o + 3] = w2; }
+    }
+    // In a fan, each copy runs beside a twin started 10⁻⁸ rad off: the twin parting marks that copy as chaotic.
+    this.tw = p.fan && !this.fanFail ? this.s.slice() : null;
+    if (this.tw) for (let i = 0; i < N; i++) this.tw[i * 4 + 1] += TWIN;
+    this.twAt = new Float64Array(N).fill(NaN);
     this.trails = new Float32Array(N * PEND_TRAIL * 2); this.phist = new Float32Array(N * PEND_TRAIL * 2); this.tn = 0; this.th = 0;
     this.sep.clear(); this.sepClock = 0; this.lyap = NaN; this.divergeAt = NaN; this.wmax = 0;
     this.fit = { n: 0, t: 0, y: 0, tt: 0, ty: 0 }; this.predAt = NaN; this.predFrom = NaN;
     this.E0 = this.energy(0);
+    this.flipAt = NaN; this.turns0 = N ? [Math.floor((this.s[0] + Math.PI) / TAU), Math.floor((this.s[1] + Math.PI) / TAU)] : [0, 0];
+    this.resetGate();
   },
+  /* The copies fanned across the section at one energy, the energy of the start the dials give: each crosses the
+     gate (θ₁ = φ) with the lower arm still (ω₂ = 0) and its own θ₂, spread evenly over the θ₂ that energy reaches
+     there, and with ω₁ > 0 from the energy left over. False when the swing never reaches the gate. */
+  fanOut(t1, t2, w1, w2) {
+    const N = this.N, M = this.p.mass, L = this.p.len, g = this.p.g, phi = this.p.gate * Math.PI / 180;
+    const E = this.stateEnergy(t1, t2, w1, w2), c = (-(1 + M) * g * Math.cos(phi) - E) / (M * g * L);
+    if (!N || c >= 1 - 1e-9) return false;
+    const Th = (c <= -1 ? Math.PI : Math.acos(c)) * 0.995;
+    for (let i = 0; i < N; i++) {
+      const o = i * 4, b = N === 1 ? 0 : -Th + 2 * Th * (i + 0.5) / N, K = E - this.potential(phi, b);
+      this.s[o] = phi; this.s[o + 1] = b; this.s[o + 2] = Math.sqrt(Math.max(0, 2 * K / (1 + M))); this.s[o + 3] = 0;
+    }
+    return true;
+  },
+  /* The gate's record starts again: when the run does, when the gate moves, and when m, L or g change its energies. */
+  resetGate() {
+    const N = this.N, M = this.p.mass, g = this.p.g;
+    if (!this.sec || this.sec.length < N * SEC_MAX * 2) this.sec = new Float32Array(Math.max(1, N) * SEC_MAX * 2);
+    this.secN = new Int32Array(N); this.secAll = 0; this.secWorst = 0; this.gateT = []; this.gatePasses = 0; this.gateFlash = -1;
+    this.Ei = new Float64Array(N); for (let i = 0; i < N; i++) this.Ei[i] = this.energy(i);
+    // Errors are read against the energy above hanging still, as the drift is: the zero at the pivot is arbitrary.
+    this.Eref = Math.max(1e-9, (N ? this.Ei[0] : 0) + (1 + M) * g + M * g * this.p.len);
+  },
+  stateEnergy(t1, t2, w1, w2) {
+    const M = this.p.mass, L = this.p.len, g = this.p.g;
+    return 0.5 * (1 + M) * w1 * w1 + 0.5 * M * L * L * w2 * w2 + M * L * w1 * w2 * Math.cos(t1 - t2) - (1 + M) * g * Math.cos(t1) - M * g * L * Math.cos(t2);
+  },
+  /* One fourth-order Runge–Kutta step of h for one state (θ₁, θ₂, ω₁, ω₂), in place. */
+  rk4(st, h) {
+    const { k1, k2, k3, k4, tmp } = this;
+    this.deriv(st[0], st[1], st[2], st[3], k1);
+    for (let j = 0; j < 4; j++) tmp[j] = st[j] + k1[j] * h / 2;
+    this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k2);
+    for (let j = 0; j < 4; j++) tmp[j] = st[j] + k2[j] * h / 2;
+    this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k3);
+    for (let j = 0; j < 4; j++) tmp[j] = st[j] + k3[j] * h;
+    this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k4);
+    for (let j = 0; j < 4; j++) st[j] += h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+  },
+  /* Copy i passed the gate during the step that started from `was`, a fraction f of the way through by a straight
+     line. The crossing is found on the trajectory itself: a partial step of f·dt from `was`, with f corrected twice
+     by Newton on θ₁ − φ, so the dot keeps the run's energy to the integrator's own accuracy. */
+  pass(i, was, dt, f, phi) {
+    const a = this.at;
+    for (let it = 0; it < 2; it++) { a.set(was); this.rk4(a, f * dt); if (Math.abs(a[2]) > 1e-9) f = clamp(f - wrapAngle(a[0] - phi) / (a[2] * dt), 0, 1); }
+    a.set(was); this.rk4(a, f * dt);
+    if (this.secN[i] < SEC_MAX) { const k = (i * SEC_MAX + this.secN[i]) * 2; this.sec[k] = wrapAngle(a[1]); this.sec[k + 1] = a[3]; this.secN[i]++; }
+    this.secAll++;
+    if (!(this.p.damp > 0)) { const e = Math.abs(this.stateEnergy(a[0], a[1], a[2], a[3]) - this.Ei[i]) / this.Eref; if (e > this.secWorst) this.secWorst = e; }
+    if (i === 0) { this.gateT.push(this.t + f * dt); if (this.gateT.length > 9) this.gateT.shift(); this.gatePasses++; this.gateFlash = this.t + f * dt; }
+  },
+  /* The front pendulum's widest angle, either arm, over its last 5 s of trail. */
+  swing() { let a = 0; for (let k = 0; k < Math.min(this.tn, 300); k++) { const j = ((this.th - 1 - k + PEND_TRAIL) % PEND_TRAIL) * 2; a = Math.max(a, Math.abs(this.phist[j]), Math.abs(this.phist[j + 1])); } return a; },
+  /* The front pendulum's time between passes: the last, the mean of the last four and their spread. */
+  gatePeriod() {
+    const T = this.gateT, n = T.length - 1;
+    if (n < 1) return null;
+    const iv = []; for (let k = Math.max(1, T.length - 4); k < T.length; k++) iv.push(T[k] - T[k - 1]);
+    const mean = iv.reduce((a, b) => a + b, 0) / iv.length;
+    return { last: T[T.length - 1] - T[T.length - 2], mean, n: iv.length, spread: Math.max(...iv) - Math.min(...iv) };
+  },
+  /* The small-swing normal modes for any mass and length ratio (upper arm 1 m and 1 kg, lower L and M):
+     ω² = g/2L [(1+M)(1+L) ∓ √((1+M)²(1+L)² − 4(1+M)L)]. [ω₋, ω₊]. */
+  modes() {
+    const M = this.p.mass, l = this.p.len, g = this.p.g, a = (1 + M) * (1 + l), r = Math.sqrt(a * a - 4 * (1 + M) * l);
+    return [Math.sqrt(g / (2 * l) * (a - r)), Math.sqrt(g / (2 * l) * (a + r))];
+  },
+  /* The least energy a flip needs: the lower arm over its elbow with the upper hanging, or the upper over the pivot
+     with the lower hanging, whichever is lower. Below it neither arm can ever go over the top. */
+  flipBar() { const M = this.p.mass, L = this.p.len, g = this.p.g; return Math.min(-(1 + M) * g + M * g * L, (1 + M) * g - M * g * L); },
   deriv(t1, t2, w1, w2, out) {
     const M = this.p.mass, L = this.p.len, g = this.p.g, b = this.p.damp;
     const d = t1 - t2, sd = Math.sin(d), cd = Math.cos(d), den = 2 + M - M * Math.cos(2 * d);
@@ -151,17 +272,17 @@ export const pendulum = {
     return 0.5 * (1 + M) * w1 * w1 + 0.5 * M * L * L * w2 * w2 + M * L * w1 * w2 * Math.cos(t1 - t2) - (1 + M) * g * Math.cos(t1) - M * g * L * Math.cos(t2);
   },
   step(dt) {
-    const s = this.s, { k1, k2, k3, k4, tmp } = this;
+    const s = this.s, { st, was } = this, phi = this.p.gate * Math.PI / 180, tw = this.tw;
     for (let i = 0; i < this.N; i++) {
       const o = i * 4;
-      this.deriv(s[o], s[o + 1], s[o + 2], s[o + 3], k1);
-      for (let j = 0; j < 4; j++) tmp[j] = s[o + j] + k1[j] * dt / 2;
-      this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k2);
-      for (let j = 0; j < 4; j++) tmp[j] = s[o + j] + k2[j] * dt / 2;
-      this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k3);
-      for (let j = 0; j < 4; j++) tmp[j] = s[o + j] + k3[j] * dt;
-      this.deriv(tmp[0], tmp[1], tmp[2], tmp[3], k4);
-      for (let j = 0; j < 4; j++) s[o + j] += dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+      for (let j = 0; j < 4; j++) was[j] = st[j] = s[o + j];
+      this.rk4(st, dt);
+      for (let j = 0; j < 4; j++) s[o + j] = st[j];
+      // The gate: the upper arm passing φ the positive way, not wrapping round the far side.
+      const a = wrapAngle(was[0] - phi), b = wrapAngle(st[0] - phi);
+      if (a < 0 && b >= 0 && b - a < Math.PI) this.pass(i, was, dt, -a / (b - a), phi);
+      // A fan copy's twin, until it parts.
+      if (tw && !Number.isFinite(this.twAt[i])) { for (let j = 0; j < 4; j++) st[j] = tw[o + j]; this.rk4(st, dt); for (let j = 0; j < 4; j++) tw[o + j] = st[j]; }
     }
     if ((this.trailClock += dt) >= 1 / 60) {
       this.trailClock = 0;
@@ -181,8 +302,20 @@ export const pendulum = {
     const a = wrapAngle(s[4] - s[0]), b = wrapAngle(s[5] - s[1]), c = (s[6] - s[2]) * tau, d = (s[7] - s[3]) * tau;
     return Math.sqrt(a * a + b * b + c * c + d * d);
   },
+  /* The state-space distance between copy i and its twin, as separation() measures two copies. */
+  twinGap(i) {
+    const s = this.s, w = this.tw, o = i * 4, tau = Math.sqrt(1 / this.p.g);
+    const a = wrapAngle(w[o] - s[o]), b = wrapAngle(w[o + 1] - s[o + 1]), c = (w[o + 2] - s[o + 2]) * tau, d = (w[o + 3] - s[o + 3]) * tau;
+    return Math.sqrt(a * a + b * b + c * c + d * d);
+  },
+  /* Fan copies whose twins have parted: in the chaotic sea. */
+  chaotic() { let k = 0; if (this.twAt) for (let i = 0; i < this.N; i++) if (Number.isFinite(this.twAt[i])) k++; return k; },
   after() {
-    if (this.N < 2) return;
+    // The front pendulum's first flip over the top, of either arm.
+    if (this.N && !Number.isFinite(this.flipAt) && (Math.floor((this.s[0] + Math.PI) / TAU) !== this.turns0[0] || Math.floor((this.s[1] + Math.PI) / TAU) !== this.turns0[1])) this.flipAt = this.t;
+    if (this.tw) { for (let i = 0; i < this.N; i++) if (!Number.isFinite(this.twAt[i]) && this.twinGap(i) > TWIN_PARTED) this.twAt[i] = this.t; }
+    // A fan spreads the copies on purpose: they are not neighbours, so there is no gap between them to follow.
+    if (this.N < 2 || this.tw) return;
     if (this.t - this.sepClock >= 1 / 30 || this.sep.n === 0) {
       this.sepClock = this.t;
       const d = this.separation();
@@ -202,7 +335,9 @@ export const pendulum = {
     }
   },
   onParam(key) {
-    if (key === 'mass' || key === 'len' || key === 'g') this.E0 = this.energy(0);
+    if (key === 'mass' || key === 'len' || key === 'g') { this.E0 = this.energy(0); this.resetGate(); }
+    // A gate in a new place records a new section.
+    if (key === 'gate') this.resetGate();
     // Each view has its own composition, so a view change brings the camera home to frame it.
     if (key === 'view') {
       // Lay out at once, so hit tests and the 3D scene see the new view before the next frame is drawn.
@@ -279,9 +414,80 @@ export const pendulum = {
   inSquare(p) { const q = this.sq; return this.p.view !== 'pend' && p.x >= q.x0 && p.x <= q.x0 + q.S && p.y >= q.y0 && p.y <= q.y0 + q.S; },
   anglesAt(p) { const q = this.sq; return [clamp((p.x - q.x0) / q.S, 0, 1) * TAU - Math.PI, Math.PI - clamp((p.y - q.y0) / q.S, 0, 1) * TAU]; },
   dotAt(i) { const q = this.sq, o = i * 4; return { x: q.x0 + (wrapAngle(this.s[o]) + Math.PI) / TAU * q.S, y: q.y0 + (Math.PI - wrapAngle(this.s[o + 1])) / TAU * q.S }; },
+
+  /* ---------- the light gate and its Poincaré section ---------- */
+  /* The gate stands on the upper bob's circle at φ: its eye there, its arm running out past the pendulum's reach. */
+  gateGeom() {
+    const P = this.pivot, S = this.scale, a = this.p.gate * Math.PI / 180, ux = Math.sin(a), uy = Math.cos(a), out = S * (1 + this.p.len) + 16;
+    return { a, ux, uy, x: P.x + S * ux, y: P.y + S * uy, mx: P.x + out * ux, my: P.y + out * uy };
+  },
+  hitGate(p, sl = 10 / camOf(this).z) {
+    if (this.p.view === 'phase') return false;
+    const G = this.gateGeom(), dx = G.mx - G.x, dy = G.my - G.y, L2 = dx * dx + dy * dy || 1, u = clamp(((p.x - G.x) * dx + (p.y - G.y) * dy) / L2, 0, 1);
+    return Math.hypot(p.x - G.x - u * dx, p.y - G.y - u * dy) < sl;
+  },
+  setGate(deg) {
+    let v = Math.round(deg); if (v > 180) v -= 360; if (v < -180) v += 360;
+    if (v !== this.p.gate) setParam(this, 'gate', v);
+  },
+  /* In 3D the gate stands off the dial: its head over the upper bob's circle, its arm out to a post, its beam down to
+     the emitter. The scene hands over where (gate3: the head's height and the post's distance from the pivot, in
+     stage pixels). The stage hands a press on any of them here, whichever tool is out, and the drag turns the gate
+     round the pivot, kept at the angle it was taken at so it never jumps. */
+  grip3(s) { const T = this.gate3, on = !!(s && T && this.p.view !== 'phase' && this.gateNear3(s, T, coarsePointer ? 26 : 14)); this.gateHot = on; return on; },
+  gateNear3(s, T, reach) {
+    const G = this.gateGeom(), P = this.pivot, mx = P.x + T.out * G.ux, my = P.y + T.out * G.uy;
+    for (const [ax, ay, az, bx, by, bz] of [[G.x, G.y, T.top, mx, my, T.top], [mx, my, 0, mx, my, T.top], [G.x, G.y, 0, G.x, G.y, T.top]]) {
+      const A = this.project3(ax, ay, az), B = this.project3(bx, by, bz); if (!A || !B) continue;
+      const dx = B.x - A.x, dy = B.y - A.y, L2 = dx * dx + dy * dy || 1, u = clamp(((s.x - A.x) * dx + (s.y - A.y) * dy) / L2, 0, 1);
+      if (Math.hypot(s.x - A.x - u * dx, s.y - A.y - u * dy) < reach) return true;
+    }
+    return false;
+  },
+  gateAngle3(s) { const p = this.pick3(s); return p ? Math.atan2(p.x - this.pivot.x, p.y - this.pivot.y) * 180 / Math.PI : null; },
+  gripDown3(s) { const a = this.gateAngle3(s); this.gateHot = true; this.sel = -2; this.gateGrip = a == null ? null : { off: wrapAngle((this.p.gate - a) * Math.PI / 180) * 180 / Math.PI, moved: false }; },
+  gripMove3(s) { const H = this.gateGrip, a = this.gateAngle3(s); if (!H || a == null) return; const was = this.p.gate; this.setGate(a + H.off); if (this.p.gate !== was) H.moved = true; },
+  gripUp3() { if (this.gateGrip && this.gateGrip.moved) announce(`Light gate moved to ${this.p.gate}°`); this.gateGrip = null; },
+  /* The section's frame for the run's energy at the gate: θ₂ within ±Th, ω₂ within ±W, and the band of ω₂ that energy
+     allows at each θ₂ with ω₁ > 0. With the lower arm's spin ω₂ given, ω₁ > 0 can carry the rest of the energy up to
+     the wide bound where ω₂ cos(φ − θ₂) ≤ 0, and only up to the narrow one on the other side. Cached. */
+  secFrame() {
+    const M = this.p.mass, L = this.p.len, g = this.p.g, phi = this.p.gate * Math.PI / 180, E = this.N && this.Ei ? this.Ei[0] : this.E0;
+    const key = `${M}|${L}|${g}|${phi}|${E.toFixed(7)}`;
+    if (this.secF && this.secF.key === key) return this.secF;
+    const c = (-(1 + M) * g * Math.cos(phi) - E) / (M * g * L), reach = c < 1, Th = c <= -1 ? Math.PI : reach ? Math.acos(c) : 0;
+    const K = 160, lo = new Float32Array(K + 1), hi = new Float32Array(K + 1);
+    let W = 0;
+    for (let k = 0; k <= K; k++) {
+      const b = -Th + 2 * Th * k / K, e = Math.max(0, E - this.potential(phi, b)), sn = Math.sin(phi - b), kap = (1 + M * sn * sn) / (1 + M);
+      const wide = Math.sqrt(2 * e / (M * L * L * kap)), narrow = Math.sqrt(2 * e / (M * L * L));
+      if (Math.cos(phi - b) >= 0) { lo[k] = -wide; hi[k] = narrow; } else { lo[k] = -narrow; hi[k] = wide; }
+      W = Math.max(W, wide);
+    }
+    return (this.secF = { key, phi, E, reach, Th: Math.max(Th, 1e-3), W: Math.max(W * 1.08, 1e-3), lo, hi, K });
+  },
+  secXY(t2, w2, F = this.secFrame()) { const q = this.sq; return { x: q.x0 + (t2 + F.Th) / (2 * F.Th) * q.S, y: q.y0 + (F.W - w2) / (2 * F.W) * q.S }; },
+  secAt(p, F = this.secFrame()) { const q = this.sq; return [-F.Th + clamp((p.x - q.x0) / q.S, 0, 1) * 2 * F.Th, F.W - clamp((p.y - q.y0) / q.S, 0, 1) * 2 * F.W]; },
+  /* ω₁ for a start through the gate at (θ₂, ω₂) with the run's energy, from ½(1+M)ω₁² + M L cos(φ − θ₂) ω₂ ω₁ +
+     ½ M L² ω₂² = E − V; NaN where that energy cannot pass the gate the positive way. */
+  spinFor(t2, w2, F = this.secFrame()) {
+    const M = this.p.mass, L = this.p.len, e = F.E - this.potential(F.phi, t2), a = 0.5 * (1 + M), b = M * L * w2 * Math.cos(F.phi - t2), c = 0.5 * M * L * L * w2 * w2 - e, D = b * b - 4 * a * c;
+    if (D < 0) return NaN;
+    const w1 = (-b + Math.sqrt(D)) / (2 * a); return w1 > 1e-6 ? w1 : NaN;
+  },
+  /* A press on the section starts every copy through the gate at that point, with the run's energy. */
+  startFromSection(p) {
+    const F = this.secFrame(); if (!F.reach) return false;
+    const [b, w] = this.secAt(p, F), r2d = 180 / Math.PI, t2 = Math.round(b * r2d * 10) / 10, w2 = Math.round(w * 100) / 100, w1 = this.spinFor(t2 / r2d, w2, F);
+    if (!Number.isFinite(w1)) return false;
+    Object.assign(this.p, { theta1: Math.round(F.phi * r2d), theta2: t2, w1, w2, fan: false });
+    this.p.spinAt = [this.p.theta1, this.p.theta2];
+    rebuild(this); for (const k of ['theta1', 'theta2', 'fan']) syncControl(k);
+    return true;
+  },
   /* The copy whose dot on the map is under the pointer, nearest first; -1 for none. */
   hitDot(p) {
-    if (!this.inSquare(p)) return -1;
+    if (this.p.view === 'section' || !this.inSquare(p)) return -1;
     let best = -1, bd = 10 / camOf(this).z;
     for (let i = 0; i < this.N; i++) { const d = this.dotAt(i), r = Math.hypot(d.x - p.x, d.y - p.y); if (r < bd) { bd = r; best = i; } }
     return best;
@@ -297,7 +503,11 @@ export const pendulum = {
     }
     return best;
   },
-  cursorAt(p) { return this.hitDot(p) >= 0 ? 'pointer' : this.inSquare(p) ? 'crosshair' : this.hitBob(p) ? 'grab' : this.hitCopy(p) >= 0 ? 'pointer' : 'default'; },
+  cursorAt(p) {
+    if (this.p.view === 'section' && this.inSquare(p)) return Number.isFinite(this.spinFor(...this.secAt(p))) ? 'crosshair' : 'not-allowed';
+    if (this.p.tool === 'gate') return this.hitGate(p) ? 'grab' : this.inSquare(p) || this.p.view !== 'phase' ? 'crosshair' : 'default';
+    return this.hitDot(p) >= 0 ? 'pointer' : this.inSquare(p) ? 'crosshair' : this.hitBob(p) ? 'grab' : this.hitCopy(p) >= 0 || this.hitGate(p) ? 'pointer' : 'default';
+  },
   setFromSquare(p) {
     const [t1, t2] = this.anglesAt(p), r2d = 180 / Math.PI;
     this.p.theta1 = Math.round(t1 * r2d);
@@ -307,15 +517,30 @@ export const pendulum = {
   /* A click on a dot or a pendulum selects that copy; a press elsewhere on the map starts there; a front bob drags
      the start, and a front bob clicked without moving selects the front pendulum. Empty stage clears the selection. */
   pointerDown(p) {
+    const v = this.p.view;
+    // The section starts a run through the gate, whichever tool is out.
+    if (v === 'section' && this.inSquare(p)) { this.drag = 'sec'; this.holding = true; this.startFromSection(p); return; }
+    // The Gate tool moves the gate: round the pivot on the pendulum, or to a column of the map, θ₁ = φ. The run goes on.
+    if (this.p.tool === 'gate') {
+      if (this.inSquare(p)) { this.drag = 'gateMap'; this.setGate(this.anglesAt(p)[0] * 180 / Math.PI); }
+      else if (v !== 'phase') { this.drag = 'gate'; this.setGate(Math.atan2(p.x - this.pivot.x, p.y - this.pivot.y) * 180 / Math.PI); this.sel = -2; }
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
     const dot = this.hitDot(p);
     if (dot >= 0) { this.sel = dot; return; }
     if (this.inSquare(p)) { this.drag = 'sq'; this.holding = true; this.setFromSquare(p); return; }
     const k = this.hitBob(p);
     if (k) { this.drag = k; this.pressAt = { ...p }; this.holding = true; canvas.style.cursor = 'grabbing'; return; }
-    this.sel = this.hitCopy(p);
+    // A copy, else the gate's eye or arm, else nothing: the gate is inspected with any tool, and moved with its own.
+    const c = this.hitCopy(p);
+    this.sel = c >= 0 ? c : this.hitGate(p) ? -2 : -1;
   },
   pointerMove(p, e, down) {
     if (!down || !this.drag) return;
+    if (this.drag === 'sec') { if (this.inSquare(p)) this.startFromSection(p); return; }
+    if (this.drag === 'gate') { this.setGate(Math.atan2(p.x - this.pivot.x, p.y - this.pivot.y) * 180 / Math.PI); return; }
+    if (this.drag === 'gateMap') { if (this.inSquare(p)) this.setGate(this.anglesAt(p)[0] * 180 / Math.PI); return; }
     if (this.drag === 'sq') { this.setFromSquare(p); return; }
     if (this.pressAt) { if (Math.hypot(p.x - this.pressAt.x, p.y - this.pressAt.y) < 3 / camOf(this).z) return; this.pressAt = null; }
     const r2d = 180 / Math.PI;
@@ -326,6 +551,7 @@ export const pendulum = {
   pointerUp() { if (this.pressAt && (this.drag === 1 || this.drag === 2)) this.sel = 0; this.drag = null; this.pressAt = null; this.holding = false; },
   /* The selected copy, for the Details card: read-only figures, plus one action that reuses its pose as a start. */
   inspect() {
+    if (this.sel === -2) return this.gateCard();
     const i = this.sel; if (i < 0 || i >= this.N) return null;
     const s = this.s, o = i * 4, L = this.p.len, deg = t => `${(wrapAngle(t) * 180 / Math.PI).toFixed(1)}°`, r2d = 180 / Math.PI;
     const a = wrapAngle(s[o] - s[0]), b = wrapAngle(s[o + 1] - s[1]), tau = Math.sqrt(1 / this.p.g), c = (s[o + 2] - s[2]) * tau, d = (s[o + 3] - s[3]) * tau, gap = Math.sqrt(a * a + b * b + c * c + d * d);
@@ -337,27 +563,47 @@ export const pendulum = {
       ['Lower spin ω₂', `${s[o + 3].toFixed(2)} rad/s`, 'How fast the lower arm turns. Not on the map: the other hidden coordinate.'],
       ['Energy E', fmtQ(this, 'spec', this.energy(i), { digits: 4 }), 'Kinetic plus potential, per kilogram of the upper bob, with the zero at the pivot.'],
       ['Lower bob position', fmtPos(this, x, y), 'Across and up from the pivot, with the upper arm 1 m long.'],
+      ['Gate passes', `${this.secN ? this.secN[i] : 0}`, 'How often this copy\'s upper arm has passed the gate the positive way: its dots on the section.'],
     ];
+    if (this.tw) rows.push(['Its twin', Number.isFinite(this.twAt[i]) ? `parted at t = ${this.twAt[i].toFixed(1)} s` : `${this.twinGap(i).toExponential(1)} away`, `This copy runs beside a twin started ${TWIN.toExponential(0)} rad off. A twin that drifts ${TWIN_PARTED.toExponential(0)} away marks the copy as chaotic; one that stays near marks it regular so far.`]);
     if (i > 0) rows.push(['Started apart by', `${(i * this.p.delta).toExponential(1)} rad`, 'This copy began with θ₂ larger than the front one\'s by this much, and nothing else different.'],
       ['Distance from the front copy', gap < 1e-3 ? gap.toExponential(2) : gap.toFixed(3), 'The distance between the two states in all four coordinates (spins in units of √(L/g)), as the separation chart measures it.']);
     return { id: `copy-${i}`, kicker: i === 0 ? `Front pendulum · 1 of ${this.N}` : `Copy ${i + 1} of ${this.N}`, short: i === 0 ? 'Front copy' : `Copy ${i + 1}`, focus: 'Lower angle θ₂', title: 'Double pendulum', rgb: this.rgbOf(i), color: this.colorOf(i), rows,
       actions: [{ label: 'Start every copy from this pose', run: () => { this.p.theta1 = Math.round(wrapAngle(s[o]) * r2d); this.p.theta2 = Math.round(wrapAngle(s[o + 1]) * r2d * 10) / 10; rebuild(this); syncControl('theta1'); syncControl('theta2'); } }] };
   },
+  /* The gate, for the Details card: where it stands, what it timed and what it recorded. */
+  gateCard() {
+    const G = this.gatePeriod(), F = this.secFrame(), damped = this.p.damp > 0;
+    const rows = [
+      ['Gate angle φ', `${this.p.gate}°`, 'Where the gate stands on the upper arm\'s swing, from straight down. The upper bob breaks its beam as it passes.'],
+      ['Passes', `${this.gatePasses}`, 'How often the front pendulum\'s upper arm has passed the gate the positive way, counter-clockwise.'],
+      ['Last interval', G ? `${G.last.toFixed(3)} s` : '—', 'The time between the front pendulum\'s last two passes.'],
+      ['Mean of the last four', G ? `${G.mean.toFixed(3)} s` : '—', 'Steady for a periodic swing such as a normal mode; wandering for chaos.'],
+      ['Section dots', `${this.secAll}`, 'Every copy leaves a dot at its (θ₂, ω₂) each time it passes the gate: the Poincaré section.'],
+      ['Energy of the dots', damped ? 'damped' : this.secAll ? `${this.secWorst.toExponential(1)} off at worst` : '—', 'Each dot is found on its copy\'s own path, so it keeps that copy\'s start energy to the integrator\'s accuracy. The share is of the energy above hanging still.'],
+      ['θ₂ reached at the gate', F.reach ? `±${(F.Th * 180 / Math.PI).toFixed(0)}°` : 'none', 'With the front pendulum\'s energy, the lower arm can be anywhere in this range as the upper passes the gate.'],
+    ];
+    if (this.tw) rows.push(['Chaotic copies', `${this.chaotic()} of ${this.N}`, `Each copy runs beside a twin started ${TWIN.toExponential(0)} rad off; a copy is chaotic once its twin is ${TWIN_PARTED.toExponential(0)} away.`]);
+    return { id: 'gate', kicker: 'Instrument', short: 'Gate', title: 'Light gate', color: THEME.amber, rgb: [242, 165, 65], focus: 'Last interval', rows,
+      actions: [{ label: 'Clear the section', run: () => this.resetGate() }, { label: 'Gate straight down', run: () => this.setGate(0) }] };
+  },
   /* ---------- the selection contract (ARCHITECTURE.md): a copy by its place in the row, 0 the front pendulum ---------- */
-  selectedId() { return this.sel >= 0 && this.sel < this.N ? this.sel : null; },
-  select(id) { if (id == null) { this.sel = -1; return true; } if (!(id >= 0 && id < this.N)) return false; this.sel = id; return true; },
-  /* Its dot on the map, the front pendulum's bobs, then any copy's, within the Select tool's reach. */
+  // The gate is 'gate', held as sel −2, so every test for a copy (sel ≥ 0) passes it by.
+  selectedId() { return this.sel === -2 ? 'gate' : this.sel >= 0 && this.sel < this.N ? this.sel : null; },
+  select(id) { if (id == null) { this.sel = -1; return true; } if (id === 'gate') { this.sel = -2; return true; } if (!(id >= 0 && id < this.N)) return false; this.sel = id; return true; },
+  /* Its dot on the map, the front pendulum's bobs, then any copy's, then the gate, within the Select tool's reach. */
   pick(s) {
     const f = pickFrame(this, s); if (!f) return null;
     const d = this.hitDot(f.p); if (d >= 0) return d;
     if (this.hitBob(f.p)) return 0;
-    const c = this.hitCopy(f.p, PICK_PX * f.k); return c >= 0 ? c : null;
+    const c = this.hitCopy(f.p, PICK_PX * f.k); if (c >= 0) return c;
+    return this.hitGate(f.p, PICK_PX * f.k) ? 'gate' : null;
   },
   objectsName: 'Copies',
   objectCols: [
-    { label: 'Energy', unit: () => unitOf(pendulum, 'spec')[1], text: v => sig(v * unitOf(pendulum, 'spec')[0], 4) },
-    { label: 'From front', unit: () => '', text: v => (v < 1e-3 ? v.toExponential(1) : v.toFixed(3)) },
-    { label: 'θ₂', unit: () => '°', text: v => v.toFixed(1) },
+    { label: 'Energy', unit: () => unitOf(pendulum, 'spec')[1], text: v => (Number.isFinite(v) ? sig(v * unitOf(pendulum, 'spec')[0], 4) : '—') },
+    { label: 'From front', unit: () => '', text: v => (!Number.isFinite(v) ? '—' : v < 1e-3 ? v.toExponential(1) : v.toFixed(3)) },
+    { label: 'θ₂', unit: () => '°', text: v => (Number.isFinite(v) ? v.toFixed(1) : '—') },
   ],
   objects() {
     const out = [], s = this.s, tau = Math.sqrt(1 / this.p.g);
@@ -365,6 +611,8 @@ export const pendulum = {
       const o = i * 4, a = wrapAngle(s[o] - s[0]), b = wrapAngle(s[o + 1] - s[1]), c = (s[o + 2] - s[2]) * tau, d = (s[o + 3] - s[3]) * tau;
       out.push({ id: i, name: i === 0 ? 'Front copy' : `Copy ${i + 1}`, kind: i === 0 ? 'Front pendulum' : 'Double pendulum', v: [this.energy(i), Math.sqrt(a * a + b * b + c * c + d * d), wrapAngle(s[o + 1]) * 180 / Math.PI] });
     }
+    // The gate is an object too, with no energy or angle of its own.
+    out.push({ id: 'gate', name: 'Light gate', kind: `Gate at ${this.p.gate}°`, v: [NaN, NaN, NaN] });
     return out;
   },
   /* The director's areas of interest (js/shell/director.js), in stage pixels: the front pendulum's tip, where every
@@ -379,7 +627,8 @@ export const pendulum = {
       out.push({ x: xs[0], y: ys[0], r: S * (0.35 + 0.5 * this.p.len), w: 0.4, key: 'tip', label: 'The pendulum tips' });
       if (N > 1) { const c = spread(xs, ys); out.push({ x: c.x, y: c.y, r: Math.max(c.r * 1.25, S * 0.3), w: Number.isFinite(this.divergeAt) ? 0.7 : 0.25, key: 'spread', label: 'Where the copies part' }); }
     }
-    if (v !== 'pend') {
+    if (v === 'section') { const q = this.sq; out.push({ x: q.x0 + q.S / 2, y: q.y0 + q.S / 2, r: q.S * 0.5, w: 0.45, key: 'section', label: 'The Poincaré section' }); }
+    else if (v !== 'pend') {
       const q = this.sq;
       for (let i = 0; i < N; i++) { xs[i] = q.x0 + (wrapAngle(s[i * 4]) + Math.PI) / TAU * q.S; ys[i] = q.y0 + (Math.PI - wrapAngle(s[i * 4 + 1])) / TAU * q.S; }
       const c = spread(xs, ys);
@@ -391,13 +640,19 @@ export const pendulum = {
      show, its dot on the map in the Phase map view. */
   hud: [['Energy E (front pendulum)', 'ENERGY E'], ['Energy drift', 'E DRIFT'], ['Lyapunov estimate λ', 'LYAPUNOV λ'], ['Copies diverged (δ ≥ 0.1)', 'DIVERGED']],
   spot(id, three) {
+    if (id === 'gate') {
+      if (this.p.view === 'phase') return null;
+      const G = this.gateGeom();
+      if (three) { const s = this.project3(G.x, G.y, 0.2); return s && { x: s.x, y: s.y, r: 12 }; }
+      const s = toScreen(this, G.x, G.y); return { x: s.x, y: s.y, r: 10 * s.z };
+    }
     const i = id == null ? -1 : id; if (i < 0 || i >= this.N) return null;
     if (this.p.view === 'phase') { if (three) return null; const d = this.dotAt(i), s = toScreen(this, d.x, d.y); return { x: s.x, y: s.y, r: 7 }; }
     const b = this.bobs(i), r = this.bobR()[1];
     if (three) { const s = this.project3(b.x2, b.y2, 0.2); return s && { x: s.x, y: s.y, r: 12 }; }
     const s = toScreen(this, b.x2, b.y2); return { x: s.x, y: s.y, r: r * s.z };
   },
-  inspectHint: 'Click a pendulum on the stage, or a dot on the phase map, to inspect that copy here. Select (Q) picks the front pendulum without dragging it.',
+  inspectHint: 'Click a pendulum on the stage, or a dot on the phase map, to inspect that copy here. Select (Q) picks the front pendulum without dragging it, or the light gate.',
   colorOf(i) { return this.N === 1 ? THEME.text : RAMP_HEAT.css[Math.round(70 + 185 * i / Math.max(1, this.N - 1))]; },
   rgbOf(i) { return this.N === 1 ? [222, 228, 236] : rampRgb(RAMP_HEAT, Math.round(70 + 185 * i / Math.max(1, this.N - 1))); },
 
@@ -482,9 +737,16 @@ export const pendulum = {
     const mx = th => q.x0 + (th + Math.PI) / TAU * q.S, my = th => q.y0 + (Math.PI - th) / TAU * q.S, font = THEME.mono;
     g.save();
     g.imageSmoothingEnabled = true; g.drawImage(land.img, q.x0, q.y0, q.S, q.S);
-    const E = N ? Math.round(this.energy(0) / land.step) * land.step : NaN, open = !(E < land.hi - land.step);
+    const E = N ? Math.round(this.energy(0) / land.step) * land.step : NaN, open = !(E < land.hi - land.step), flip = this.p.mapBg === 'flip';
+    // Shaded by time to flip, the map computes a little more each frame, coarse first, and darkens nothing: the
+    // dashed curve is where the energy runs out for any flip at all.
+    const FM = flip ? this.flipWork(o.budget ?? 6) : null;
+    if (FM) {
+      g.drawImage(FM.img, q.x0, q.y0, q.S, q.S);
+      this.strokeSeg(g, this.edgeOf(this.flipBar(), 'edgeF'), q, '#bdf2f8', 1.5 * px, [6 * px, 4 * px], false);
+    }
     if (N && !open) {
-      g.drawImage(this.forbidden(E), q.x0, q.y0, q.S, q.S);
+      if (!flip) g.drawImage(this.forbidden(E), q.x0, q.y0, q.S, q.S);
       this.strokeSeg(g, this.edgeOf(E, 'edgeE'), q, THEME.cyan, 1.6 * px, [], true);
     }
     // Quarter grid, the frame, and the torus marks: opposite edges with the same arrows are one edge.
@@ -496,6 +758,12 @@ export const pendulum = {
     g.strokeStyle = 'rgba(214,184,130,0.9)'; g.lineWidth = 1.6 * px;
     for (const x of [q.x0, q.x0 + q.S]) chev(x, q.y0 + q.S / 2 - 3 * px, 0, -1);
     for (const y of [q.y0, q.y0 + q.S]) { chev(q.x0 + q.S / 2 - 4 * px, y, 1, 0); chev(q.x0 + q.S / 2 + 4 * px, y, 1, 0); }
+    // The gate is the column θ₁ = φ: a path crossing it rightward is a pass, and leaves a dot on the section.
+    const gx = mx(this.p.gate * Math.PI / 180), lit = this.gateFlash >= 0 && this.t - this.gateFlash < 0.15;
+    g.strokeStyle = THEME.amber; g.globalAlpha = lit ? 0.9 : 0.5; g.lineWidth = (lit ? 1.8 : 1.2) * px; g.setLineDash([2 * px, 4 * px]);
+    g.beginPath(); g.moveTo(gx, q.y0); g.lineTo(gx, q.y0 + q.S); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.font = `500 ${9.5 * px}px ${font}`; g.fillStyle = THEME.amber; g.textAlign = gx > q.x0 + q.S - 40 * px ? 'right' : 'left'; g.textBaseline = 'top';
+    g.fillText('gate', gx + (g.textAlign === 'right' ? -4 : 4) * px, q.y0 + 4 * px);
     // Trails as lines that fade with age and break where a path wraps across an edge.
     if (this.p.trails && this.tn > 1) {
       const len = Math.min(this.tn, Math.round(this.p.trailLen)), C = 6, sel = this.sel < N ? this.sel : -1, dim = sel >= 0 ? 0.55 : 1;
@@ -542,15 +810,18 @@ export const pendulum = {
       g.strokeStyle = THEME.amber; g.globalAlpha = 0.55; g.lineWidth = px; g.setLineDash([3 * px, 4 * px]);
       g.beginPath(); g.moveTo(hv.x, q.y0); g.lineTo(hv.x, q.y0 + q.S); g.moveTo(q.x0, hv.y); g.lineTo(q.x0 + q.S, hv.y); g.stroke();
       g.setLineDash([]); g.globalAlpha = 1;
-      const lines = [`θ₁ ${deg(t1)}°   θ₂ ${deg(t2)}°`, 'click to start here'], glyph = this.p.view === 'phase' && !o.noGlyph;
+      // Shaded by time to flip, the box also reads the start's own time from the finest grid finished.
+      const ft = flip ? this.flipSay(t1, t2) : null, glyph = this.p.view === 'phase' && !o.noGlyph;
+      const lines = [`θ₁ ${deg(t1)}°   θ₂ ${deg(t2)}°`, ...(ft ? [ft] : []), 'click to start here'];
       g.font = `500 ${11 * px}px ${font}`;
-      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + (glyph ? 54 : 16) * px, bh = (glyph ? 44 : 38) * px;
+      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + (glyph ? 54 : 16) * px, bh = ((glyph ? 44 : 38) + 14 * (lines.length - 2)) * px;
       const bx = hv.x + 14 * px + bw > q.x0 + q.S ? hv.x - 14 * px - bw : hv.x + 14 * px, by = hv.y + 12 * px + bh > q.y0 + q.S ? hv.y - 12 * px - bh : hv.y + 12 * px;
       g.fillStyle = 'rgba(8,11,17,0.88)'; g.strokeStyle = 'rgba(242,165,65,0.6)'; g.lineWidth = px;
       g.beginPath(); rrect(g, bx, by, bw, bh, 6 * px); g.fill(); g.stroke();
       g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillStyle = THEME.text; g.fillText(lines[0], bx + 8 * px, by + 6 * px);
-      g.fillStyle = THEME.muted; g.font = `400 ${10 * px}px ${font}`; g.fillText(lines[1], bx + 8 * px, by + 21 * px);
+      g.font = `400 ${10 * px}px ${font}`;
+      for (let k = 1; k < lines.length; k++) { g.fillStyle = k < lines.length - 1 ? THEME.amber : THEME.muted; g.fillText(lines[k], bx + 8 * px, by + (21 + 14 * (k - 1)) * px); }
       // With no pendulum on the stage, the box shows the pose itself: a small pendulum hanging from its pivot.
       if (glyph) {
         const k = 18 * px / (1 + this.p.len), cx = bx + bw - 25 * px, cy = by + bh / 2, x1 = cx + k * Math.sin(t1), y1 = cy + k * Math.cos(t1);
@@ -577,7 +848,10 @@ export const pendulum = {
       }
       // What the map is: two of the state's four coordinates, so it is a projection and paths may cross on it.
       g.font = `400 ${10.5 * px}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'bottom';
-      if (open && N) { g.fillStyle = THEME.cyan; g.fillText('enough energy to flip both arms: the whole map is open', q.x0 + q.S / 2, q.y0 - 6 * px); }
+      if (FM) {
+        const say = [`time for either arm to flip, from rest: bright soon, dim late, dark not in ${FLIP_T} s${FM.done ? '' : ` · ${FM.n} × ${FM.n}…`}`, `time to flip from rest${FM.done ? '' : ` · ${FM.n} × ${FM.n}…`}`].find(t => g.measureText(t).width <= q.S + 30 * px);
+        if (say) { g.fillStyle = THEME.amber; g.fillText(say, q.x0 + q.S / 2, q.y0 - 6 * px); }
+      } else if (open && N) { g.fillStyle = THEME.cyan; g.fillText('enough energy to flip both arms: the whole map is open', q.x0 + q.S / 2, q.y0 - 6 * px); }
       else {
         const say = ['angles (θ₁, θ₂) of the 4-D state (θ₁, θ₂, ω₁, ω₂): a projection, so paths may cross', 'θ₁, θ₂ of the 4-D state: a projection, so paths may cross', 'a projection of the 4-D state'].find(t => g.measureText(t).width <= q.S + 30 * px);
         if (say) { g.fillStyle = THEME.muted; g.fillText(say, q.x0 + q.S / 2, q.y0 - 6 * px); }
@@ -585,6 +859,173 @@ export const pendulum = {
     }
     g.restore();
   },
+  /* ---------- the flip map: for each start at rest, how long until either arm first goes over the top ---------- */
+  flipState() {
+    const key = `${this.p.mass}|${this.p.len}|${this.p.g}|${this.p.damp}`;
+    if (!this.flip || this.flip.key !== key) { this.flip = { key, lvl: 0, idx: 0, n: 0, T: null, prev: null, pn: 0, img: document.createElement('canvas'), done: false, stats: null, last: null }; this.flipLevel(this.flip); }
+    return this.flip;
+  },
+  flipLevel(F) { const n = F.n = FLIP_LEVELS[F.lvl]; F.T = new Float32Array(n * n).fill(NaN); F.idx = 0; F.img.width = F.img.height = n; },
+  /* The time a start at rest (θ₁, θ₂) takes until either arm passes straight up, at 1/240 s; Infinity if not in the horizon. */
+  flipTime(t1, t2) {
+    const s = this.fst; s[0] = t1; s[1] = t2; s[2] = 0; s[3] = 0;
+    for (let k = 1, K = Math.round(FLIP_T / FLIP_DT); k <= K; k++) { this.rk4(s, FLIP_DT); if (Math.abs(s[0]) > Math.PI || Math.abs(s[1]) > Math.PI) return k * FLIP_DT; }
+    return Infinity;
+  },
+  /* Up to ms of work on the current grid. The map is symmetric under (θ₁, θ₂) → (−θ₁, −θ₂), so half the starts are
+     run and mirrored. Each finished grid is kept with its tally while the next, twice as fine, fills in over it. */
+  flipWork(ms) {
+    const F = this.flipState(); if (F.done) return F;
+    const t0 = performance.now(), n = F.n, half = n * n / 2;
+    while (F.idx < half) {
+      const j = Math.floor(F.idx / n), i = F.idx % n, T = this.flipTime(-Math.PI + TAU * (i + 0.5) / n, Math.PI - TAU * (j + 0.5) / n);
+      F.T[j * n + i] = T; F.T[(n - 1 - j) * n + (n - 1 - i)] = T; F.idx++;
+      if (!(F.idx & 3) && performance.now() - t0 > ms) break;
+    }
+    if (F.idx >= half) {
+      F.stats = this.flipStats(F); F.last = { n, T: F.T, stats: F.stats };
+      if (F.lvl + 1 < FLIP_LEVELS.length) { F.prev = F.T; F.pn = n; F.lvl++; this.flipLevel(F); } else F.done = true;
+    }
+    this.flipPaint(F);
+    return F;
+  },
+  /* The flip map's reading for a start at rest, from the finest grid finished: its cell's time in words, or null
+     before the first grid is done. */
+  flipSay(t1, t2) {
+    const L = this.flipState().last; if (!L) return null;
+    const n = L.n, i = clamp(Math.floor((t1 + Math.PI) / TAU * n), 0, n - 1), j = clamp(Math.floor((Math.PI - t2) / TAU * n), 0, n - 1), T = L.T[j * n + i];
+    if (T !== Infinity) return `flips after ${T.toFixed(1)} s`;
+    return this.potential(t1, t2) < this.flipBar() ? 'too little energy to flip' : `no flip in ${FLIP_T} s`;
+  },
+  /* Every grid up to n done at once, for scripts and tests; its tally. */
+  flipAll(n = FLIP_LEVELS[FLIP_LEVELS.length - 1]) {
+    let F = this.flipState();
+    while (!(F.last && F.last.n >= n) && !F.done) F = this.flipWork(1e9);
+    return F.last && F.last.stats;
+  },
+  /* How the grid's starts fared against energy: those that cannot flip because V(θ₁, θ₂) is below the least a flip
+     needs, how many of those flipped anyway (none should), and how many never flipped in the horizon at all. */
+  flipStats(F) {
+    const n = F.n, bar = this.flipBar();
+    let barred = 0, barredFlipped = 0, never = 0, soon = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const T = F.T[j * n + i], inBar = this.potential(-Math.PI + TAU * (i + 0.5) / n, Math.PI - TAU * (j + 0.5) / n) < bar;
+      if (inBar) { barred++; if (T !== Infinity) barredFlipped++; }
+      if (T === Infinity) never++; else if (T < 2) soon++;
+    }
+    return { n, total: n * n, barred, barredFlipped, never, soon };
+  },
+  flipPaint(F) {
+    const n = F.n, ctx = F.img.getContext('2d'), img = ctx.createImageData(n, n), d = img.data, lt = Math.log(FLIP_T / 0.25);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let T = F.T[j * n + i];
+      // Not yet run on this grid: the coarser grid's value, so the picture sharpens rather than fills in.
+      if (Number.isNaN(T) && F.prev) { const k = F.pn / n; T = F.prev[Math.floor(j * k) * F.pn + Math.floor(i * k)]; }
+      const o = (j * n + i) * 4;
+      if (Number.isNaN(T)) { d[o + 3] = 0; continue; }
+      if (T === Infinity) { d[o] = 8; d[o + 1] = 12; d[o + 2] = 22; d[o + 3] = 240; continue; }
+      const [r, gg, b] = rampRgb(RAMP_GLOW, Math.round(255 - 205 * clamp(Math.log(Math.max(T, 0.25) / 0.25) / lt, 0, 1)));
+      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  },
+
+  /* ---------- drawing the gate and the section ---------- */
+  /* The gate on the pendulum: its eye on the upper bob's circle, lit for a moment as the front pendulum passes, and
+     its arm out to a mount past the reach. In 3D the beam runs along the eye toward the viewer. */
+  drawGate(g, px) {
+    const G = this.gateGeom(), lit = this.gateFlash >= 0 && this.t - this.gateFlash < 0.15, nx = -G.uy, ny = G.ux;
+    g.save(); g.lineCap = 'round';
+    g.strokeStyle = '#2b3542'; g.lineWidth = 6 * px; g.beginPath(); g.moveTo(G.mx, G.my); g.lineTo(G.x, G.y); g.stroke();
+    g.strokeStyle = 'rgba(214,184,130,0.7)'; g.lineWidth = 1.5 * px; g.stroke();
+    g.fillStyle = '#2b3542'; g.strokeStyle = 'rgba(214,184,130,0.7)'; g.lineWidth = px;
+    g.beginPath(); g.moveTo(G.mx + nx * 7 * px, G.my + ny * 7 * px); g.lineTo(G.mx + G.ux * 8 * px + nx * 7 * px, G.my + G.uy * 8 * px + ny * 7 * px);
+    g.lineTo(G.mx + G.ux * 8 * px - nx * 7 * px, G.my + G.uy * 8 * px - ny * 7 * px); g.lineTo(G.mx - nx * 7 * px, G.my - ny * 7 * px); g.closePath(); g.fill(); g.stroke();
+    if (lit) { g.shadowColor = THEME.amber; g.shadowBlur = 18; }
+    g.fillStyle = lit ? '#ffe2a8' : 'rgba(242,165,65,0.9)'; g.beginPath(); g.arc(G.x, G.y, 4.2 * px, 0, TAU); g.fill(); g.shadowBlur = 0;
+    g.strokeStyle = THEME.amber; g.lineWidth = 1.3 * px; g.beginPath(); g.arc(G.x, G.y, 7 * px, 0, TAU); g.stroke();
+    g.font = `500 ${10 * px}px ${THEME.mono}`; g.fillStyle = THEME.amber; g.textBaseline = 'middle';
+    g.textAlign = G.ux >= 0 ? 'left' : 'right'; g.fillText(`gate ${this.p.gate}°`, G.mx + G.ux * 14 * px, G.my + G.uy * 14 * px);
+    if (this.sel === -2) { g.strokeStyle = THEME.amber; g.lineWidth = 1.6 * px; g.setLineDash([3 * px, 2.5 * px]); g.beginPath(); g.arc(G.x, G.y, 13 * px, 0, TAU); g.stroke(); g.setLineDash([]); }
+    g.restore();
+  },
+  /* The section's dots go onto a layer of their own as they arrive, so thousands cost nothing a frame. */
+  secLayer(F) {
+    const N = this.N, key = `${F.key}|${N}|${this.secN && this.secN.length}`;
+    let Lr = this.secLay;
+    if (!Lr || Lr.key !== key) { Lr = this.secLay = { key, c: Lr ? Lr.c : document.createElement('canvas'), drawn: new Int32Array(N) }; Lr.c.width = Lr.c.height = 900; }
+    const g = Lr.c.getContext('2d'), R = 900;
+    for (let i = N - 1; i >= 0; i--) {
+      const n = this.secN[i]; if (n < Lr.drawn[i]) { Lr.drawn.fill(0); g.clearRect(0, 0, R, R); return this.secLayer(F); }
+      if (n === Lr.drawn[i]) continue;
+      g.fillStyle = this.colorOf(i); g.globalAlpha = N > 8 ? 0.75 : 0.95;
+      const r = i === 0 ? 2.6 : 2.1;
+      for (let k = Lr.drawn[i]; k < n; k++) { const j = (i * SEC_MAX + k) * 2, x = (this.sec[j] + F.Th) / (2 * F.Th) * R, y = (F.W - this.sec[j + 1]) / (2 * F.W) * R; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+      Lr.drawn[i] = n;
+    }
+    g.globalAlpha = 1;
+    return Lr.c;
+  },
+  /* The Poincaré section: (θ₂, ω₂) at each pass of the gate, inside the band the run's energy allows there. o.px sets
+     the line scale (the 3D screen paints at 1), o.hover overrides the pointer. */
+  drawSection(g, o = {}) {
+    const q = this.sq, N = this.N, px = o.px || 1 / camOf(this).z, F = this.secFrame(), font = THEME.mono, r2d = 180 / Math.PI;
+    g.save();
+    g.fillStyle = '#0b1019'; g.fillRect(q.x0, q.y0, q.S, q.S);
+    if (F.reach) {
+      g.beginPath();
+      for (let k = 0; k <= F.K; k++) { const P = this.secXY(-F.Th + 2 * F.Th * k / F.K, F.hi[k], F); k ? g.lineTo(P.x, P.y) : g.moveTo(P.x, P.y); }
+      for (let k = F.K; k >= 0; k--) { const P = this.secXY(-F.Th + 2 * F.Th * k / F.K, F.lo[k], F); g.lineTo(P.x, P.y); }
+      g.closePath(); g.fillStyle = 'rgba(95,208,223,0.07)'; g.fill();
+      g.strokeStyle = THEME.cyan; g.globalAlpha = 0.85; g.lineWidth = 1.5 * px; g.stroke(); g.globalAlpha = 1;
+      const z = this.secXY(0, 0, F);
+      g.strokeStyle = THEME.text; g.globalAlpha = 0.1; g.lineWidth = px; g.beginPath(); g.moveTo(z.x, q.y0); g.lineTo(z.x, q.y0 + q.S); g.moveTo(q.x0, z.y); g.lineTo(q.x0 + q.S, z.y); g.stroke(); g.globalAlpha = 1;
+      if (N && this.secN) {
+        g.imageSmoothingEnabled = true; g.drawImage(this.secLayer(F), q.x0, q.y0, q.S, q.S);
+        // The selected copy's dots over the rest, and the front pendulum's newest ringed.
+        const sel = this.sel >= 0 && this.sel < N ? this.sel : -1;
+        if (sel >= 0) { g.fillStyle = THEME.amber; for (let k = 0; k < this.secN[sel]; k++) { const j = (sel * SEC_MAX + k) * 2, P = this.secXY(this.sec[j], this.sec[j + 1], F); g.fillRect(P.x - 1.6 * px, P.y - 1.6 * px, 3.2 * px, 3.2 * px); } }
+        if (this.secN[0]) { const j = (this.secN[0] - 1) * 2, P = this.secXY(this.sec[j], this.sec[j + 1], F); g.strokeStyle = THEME.text; g.lineWidth = 1.4 * px; g.beginPath(); g.arc(P.x, P.y, 5 * px, 0, TAU); g.stroke(); }
+      }
+    } else {
+      g.font = `500 ${12 * px}px ${font}`; g.fillStyle = THEME.muted; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`The swing never reaches the gate at ${this.p.gate}°`, q.x0 + q.S / 2, q.y0 + q.S / 2 - 9 * px);
+      g.fillText('move the gate lower, or start higher', q.x0 + q.S / 2, q.y0 + q.S / 2 + 9 * px);
+    }
+    g.strokeStyle = 'rgba(214,184,130,0.55)'; g.lineWidth = 1.5 * px; g.strokeRect(q.x0, q.y0, q.S, q.S);
+    // Pointing at the section previews a start through the gate there, or says the energy cannot reach it.
+    const hv = o.hover !== undefined ? o.hover : this.hover;
+    if (hv && F.reach && this.inSquare(hv) && this.drag !== 'sec') {
+      const [b, w] = this.secAt(hv, F), w1 = this.spinFor(b, w, F), ok = Number.isFinite(w1);
+      g.strokeStyle = ok ? THEME.amber : THEME.muted; g.globalAlpha = 0.55; g.lineWidth = px; g.setLineDash([3 * px, 4 * px]);
+      g.beginPath(); g.moveTo(hv.x, q.y0); g.lineTo(hv.x, q.y0 + q.S); g.moveTo(q.x0, hv.y); g.lineTo(q.x0 + q.S, hv.y); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      const lines = [`θ₂ ${(b * r2d).toFixed(0)}°   ω₂ ${w.toFixed(2)} rad/s`, ok ? `ω₁ ${w1.toFixed(2)} rad/s · click to start here` : 'the energy cannot pass the gate here'];
+      g.font = `500 ${11 * px}px ${font}`;
+      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 16 * px, bh = 38 * px;
+      const bx = hv.x + 14 * px + bw > q.x0 + q.S ? hv.x - 14 * px - bw : hv.x + 14 * px, by = hv.y + 12 * px + bh > q.y0 + q.S ? hv.y - 12 * px - bh : hv.y + 12 * px;
+      g.fillStyle = 'rgba(8,11,17,0.88)'; g.strokeStyle = ok ? 'rgba(242,165,65,0.6)' : 'rgba(150,160,175,0.5)'; g.lineWidth = px;
+      g.beginPath(); rrect(g, bx, by, bw, bh, 6 * px); g.fill(); g.stroke();
+      g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = THEME.text; g.fillText(lines[0], bx + 8 * px, by + 6 * px);
+      g.fillStyle = THEME.muted; g.font = `400 ${10 * px}px ${font}`; g.fillText(lines[1], bx + 8 * px, by + 21 * px);
+    }
+    if (o.labels !== false) {
+      g.font = `400 ${10 * px}px ${font}`; g.fillStyle = THEME.muted; g.textAlign = 'center'; g.textBaseline = 'top';
+      for (const f of [-1, 0, 1]) g.fillText(`${(f * F.Th * r2d).toFixed(0)}°`.replace('-', '−'), this.secXY(f * F.Th, 0, F).x, q.y0 + q.S + 7 * px);
+      g.textAlign = 'right'; g.textBaseline = 'middle';
+      for (const f of [-1, 0, 1]) g.fillText(`${(f * F.W).toFixed(1)}`.replace('-', '−'), q.x0 - 8 * px, this.secXY(0, f * F.W, F).y);
+      const display = getComputedStyle(document.documentElement).getPropertyValue('--font-display');
+      g.font = `600 ${13 * px}px ${display}`; g.textAlign = 'center'; g.textBaseline = 'top';
+      g.fillStyle = THEME.cyan; g.fillText('θ₂  lower arm', q.x0 + q.S / 2, q.y0 + q.S + 24 * px);
+      g.save(); g.translate(q.x0 - 46 * px, q.y0 + q.S / 2); g.rotate(-Math.PI / 2); g.fillStyle = THEME.cyan; g.fillText('ω₂  rad/s', 0, 0); g.restore();
+      g.font = `400 ${10.5 * px}px ${font}`; g.textBaseline = 'bottom';
+      const fan = this.tw ? ` · ${this.chaotic()} of ${N} chaotic` : '';
+      const say = [`Poincaré section: each pass of the gate at θ₁ = ${this.p.gate}°, ${this.secAll} dots${fan}`, `section at θ₁ = ${this.p.gate}°, ${this.secAll} dots${fan}`, `${this.secAll} dots`].find(t => g.measureText(t).width <= q.S + 30 * px);
+      if (say) { g.fillStyle = THEME.muted; g.fillText(say, q.x0 + q.S / 2, q.y0 - 6 * px); }
+    }
+    g.restore();
+  },
+  /* What the screen beside the pendulum shows: the map, or in the Section view the section. */
+  paintScreen(g, o) { if (this.p.view === 'section') this.drawSection(g, o); else this.drawPhase(g, o); },
   drawPendulum(g, phase) {
     const P = this.pivot, S = this.scale, L = this.p.len, N = this.N, px = 1 / camOf(this).z;
     g.strokeStyle = THEME.rule; g.lineWidth = px; g.setLineDash([2 * px, 6 * px]);
@@ -602,6 +1043,7 @@ export const pendulum = {
       }
       g.globalAlpha = 1;
     }
+    this.drawGate(g, px);
     const [r1, r2] = this.bobR(), sel = this.sel < N ? this.sel : -1;
     for (let i = N - 1; i >= 1; i--) {
       const b = this.bobs(i), c = this.colorOf(i);
@@ -737,7 +1179,8 @@ export const pendulum = {
     g.fillStyle = THEME.ink; g.fillRect(0, 0, w, h);
     const v = this.p.view;
     if (v !== 'phase') this.drawPendulum(g, v === 'both');
-    if (v !== 'pend') this.drawPhase(g);
+    if (v === 'section') this.drawSection(g);
+    else if (v !== 'pend') this.drawPhase(g);
     if (v === 'both') this.drawGhost(g);
     if (v === 'phase') this.drawTorus(g);
   },
@@ -778,14 +1221,17 @@ export const pendulum = {
     const E = this.N ? this.energy(0) : 0, drift = this.N ? this.driftPct(E) : 0, ad = Math.abs(drift);
     let spread = 0;
     for (let i = 1; i < this.N; i++) spread = Math.max(spread, Math.abs(wrapAngle(this.s[i * 4 + 1] - this.s[1])));
-    const damped = this.p.damp > 0;
+    const damped = this.p.damp > 0, fan = !!this.tw, G = this.gatePeriod();
     return [
       ['Energy E (front pendulum)', fmtQ(this, 'spec', E, { digits: 4 })],
       ['Energy drift', damped ? 'damped' : `${drift >= 0 ? '+' : ''}${drift.toExponential(1)} %`, damped ? 'idle' : ad < 1e-3 ? 'ok' : ad < 1e-1 ? 'warn' : 'crit'],
       ['Spread of θ₂ across copies', this.N > 1 ? `${(spread * 180 / Math.PI).toFixed(spread < 0.01 ? 4 : 1)}°` : '—'],
-      ['Lyapunov estimate λ', this.N < 2 ? 'needs 2+ copies' : Number.isFinite(this.lyap) ? `${this.lyap.toFixed(2)} s⁻¹` : 'measuring…', undefined, 'derived'],
-      ['Copies diverged (δ ≥ 0.1)', this.N < 2 ? '—' : Number.isFinite(this.divergeAt) ? `at t = ${this.divergeAt.toFixed(2)} s` : 'not yet'],
+      ['Lyapunov estimate λ', fan ? 'fanned: see twins' : this.N < 2 ? 'needs 2+ copies' : Number.isFinite(this.lyap) ? `${this.lyap.toFixed(2)} s⁻¹` : 'measuring…', undefined, 'derived'],
+      ['Copies diverged (δ ≥ 0.1)', fan ? `${this.chaotic()} of ${this.N} chaotic` : this.N < 2 ? '—' : Number.isFinite(this.divergeAt) ? `at t = ${this.divergeAt.toFixed(2)} s` : 'not yet'],
       ['Fastest spin so far', `${this.wmax.toFixed(1)} rad/s`],
+      ['Gate passes', `${this.gatePasses}`],
+      ['Time between gate passes', G ? `${G.last.toFixed(3)} s` : '—'],
+      ['Section dots', `${this.secAll}`],
     ];
   },
   diagnose() {
@@ -795,15 +1241,16 @@ export const pendulum = {
       if (drift > 0.01) out.push({ id: 'p-drift', level: drift > 0.5 ? 'crit' : 'warn', title: 'Integrator error is growing', body: `Energy has drifted <b>${drift.toFixed(3)}%</b>. Spins up to ${this.wmax.toFixed(0)} rad/s cover a large angle per 1/600 s step, which RK4 follows less exactly.`,
         fixes: this.p.g > 12 ? [{ label: `Gravity ${fmtQ(pendulum, 'acc', 9.81, { digits: 2 })}`, run() { setParam(pendulum, 'g', 9.81); rebuild(pendulum); } }] : [] });
     }
+    if (this.fanFail) out.push({ id: 'p-fan', level: 'warn', title: 'The fan has nowhere to go', body: `The start's energy never carries the upper arm to the gate at ${this.p.gate}°, so the copies start ${this.p.delta.toExponential(0)} rad apart instead.`, fixes: [{ label: 'Gate straight down', run() { setParam(pendulum, 'gate', 0); rebuild(pendulum); } }] });
     if (this.N >= 2 && Number.isFinite(this.lyap) && this.lyap > 0.2) {
       out.push({ id: 'p-horizon', level: 'info', title: 'Predictability horizon', body: `Each tenfold cut in the starting error buys only <b>${(Math.LN10 / this.lyap).toFixed(1)} s</b> more agreement between copies.`,
         math: [['λ', `≈ ${this.lyap.toFixed(2)} s⁻¹`, 'the growth rate of the gap'], ['ln 10 / λ', `≈ ${(Math.LN10 / this.lyap).toFixed(1)} s`, 'bought by a start ten times finer']] });
     }
-    if (this.N >= 2 && this.t > 15 && !Number.isFinite(this.divergeAt) && (!Number.isFinite(this.lyap) || this.lyap < 0.2)) {
+    if (this.N >= 2 && !this.tw && this.t > 15 && !Number.isFinite(this.divergeAt) && (!Number.isFinite(this.lyap) || this.lyap < 0.2)) {
       out.push({ id: 'p-regular', level: 'info', title: 'Regular motion', body: 'After 15 s the copies are still together and the separation is growing slowly, not exponentially. This start sits on a quasi-periodic island rather than in the chaotic sea.' });
     }
     if (damped) out.push({ id: 'p-damped', level: 'info', title: 'Transient chaos', body: `With damping ${this.p.damp}/s energy drains away, so the chaos cannot last: every copy ends hanging straight down.` });
-    if (this.N === 1 && this.presetId !== 'mode') out.push({ id: 'p-one', level: 'info', title: 'One copy', body: 'Divergence needs a second copy to compare against. Raise Copies to 2 or more.', fixes: [{ label: 'Use 12 copies', run() { setParam(pendulum, 'copies', 12); } }] });
+    if (this.N === 1 && this.presetId !== 'mode' && this.presetId !== 'flipmap') out.push({ id: 'p-one', level: 'info', title: 'One copy', body: 'Divergence needs a second copy to compare against. Raise Copies to 2 or more.', fixes: [{ label: 'Use 12 copies', run() { setParam(pendulum, 'copies', 12); } }] });
     return out;
   },
   sane() { for (let i = 0; i < this.s.length; i++) if (!Number.isFinite(this.s[i])) return false; return true; },
@@ -813,6 +1260,7 @@ export const pendulum = {
     draw(c) {
       const P = pendulum, s = P.sep;
       if (P.N < 2) { chartMessage(c.g, c.w, c.h, 'Set Copies to 2 or more'); return; }
+      if (P.tw) { chartMessage(c.g, c.w, c.h, `Fanned across the section: ${P.chaotic()} of ${P.N} copies have parted from their twins`); return; }
       if (s.n < 2) { chartMessage(c.g, c.w, c.h, 'Collecting samples…'); return; }
       const hi = 1;
       let lo = Math.floor(Math.log10(P.p.delta)) - 1;
@@ -836,6 +1284,7 @@ export const pendulum = {
       // The forecast is made halfway and kept; the copies then part when they will, so the two can disagree.
       check: L => {
         if (L.N < 2) return { text: 'Needs two or more copies.' };
+        if (L.tw) return { text: 'The copies are fanned across the section, not started a hair apart, so there is no gap between them to time. Each has a twin instead: see the section below.' };
         if (!Number.isFinite(L.predAt)) {
           if (Number.isFinite(L.divergeAt)) return { text: `The copies parted at t = ${L.divergeAt.toFixed(1)} s, before the growth could be measured: lower δ₀ to watch it.` };
           return { text: L.t > 3 && !(L.lyap > 0.2) ? `λ ≈ ${Number.isFinite(L.lyap) ? L.lyap.toFixed(2) : '0'} s⁻¹ is too small to forecast a horizon: the copies drift apart slowly, as in regular motion.` : `Measuring how fast the copies separate; the forecast is made halfway, at δ = ${Math.sqrt(L.p.delta * 0.1).toExponential(0)}…` };
@@ -850,11 +1299,52 @@ export const pendulum = {
     potential: {
       params: ['g'],
       vars: L => { if (!L.N) return []; const V = L.potential(L.s[0], L.s[1]), E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return [['V', fmtQ(L, 'spec', V, { digits: 3 }), 'Potential energy of the front pendulum, per kilogram of the upper bob.'], ['E', fmtQ(L, 'spec', E, { digits: 3 }), 'Its total energy, per kilogram of the upper bob.'], ['V max', fmtQ(L, 'spec', top, { digits: 3 }), 'Both arms straight up: the top of the landscape.']]; },
-      check: L => { if (!L.N) return null; const E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return { text: E >= top ? 'E is above the top of the landscape: both arms can flip, and the whole map is open.' : `E is ${((1 - E / top) * 100).toFixed(0)} % short of the top: the curve V = E fences the motion in.`, state: 'ok' }; },
+      check: L => { if (!L.N) return null; const E = L.energy(0), M = L.p.mass, top = (1 + M) * L.p.g + M * L.p.g * L.p.len; return { text: E >= top ? 'E is above the top of the landscape: both arms can flip, and the whole map is open.' : `E stands ${((E + top) / (2 * top) * 100).toFixed(0)} % of the way from hanging still to the top: the curve V = E fences the motion in.`, state: 'ok' }; },
     },
     modes: {
-      vars: L => { const w = s => Math.sqrt((2 + s * Math.SQRT2) * L.p.g / 1); return [['ω₋', `${w(-1).toFixed(3)} rad/s`, 'The slow, in-phase mode (equal masses and lengths, L = 1 m).'], ['ω₊', `${w(1).toFixed(3)} rad/s`, 'The fast, opposed mode.'], ['T₋', `${(TAU / w(-1)).toFixed(2)} s`, 'Period of the slow mode.']]; },
-      check: L => ({ text: L.p.mass === 1 && L.p.len === 1 ? 'Load the Normal mode scene: the copies swing together at ω₋ with θ₂ / θ₁ = √2.' : 'These frequencies hold for equal masses and lengths; set both ratios to 1.', state: L.p.mass === 1 && L.p.len === 1 ? 'ok' : 'warn' }),
+      params: [['mass', 'M'], ['len', 'L'], 'g'],
+      vars: L => { const [wm, wp] = L.modes(); return [['ω₋', `${wm.toFixed(3)} rad/s`, 'The slow mode, arms swinging together.'], ['ω₊', `${wp.toFixed(3)} rad/s`, 'The fast mode, arms opposed.'], ['T₋', `${(TAU / wm).toFixed(3)} s`, 'Period of the slow mode.'], ['T₊', `${(TAU / wp).toFixed(3)} s`, 'Period of the fast mode.']]; },
+      check: L => ({ text: L.p.mass === 1 && L.p.len === 1 ? 'Equal masses and lengths: ω² = (2 ∓ √2) g / L, and the slow mode swings with θ₂ / θ₁ = √2, as the Normal mode scene starts.' : `M = ${L.p.mass.toFixed(2)} and L = ${L.p.len.toFixed(2)}: the general formula above.`, state: 'ok' }),
+    },
+    // The gate times the swing; for a small swing in one mode the passes come once a period.
+    gate: {
+      vars: L => { const G = L.gatePeriod(), [wm, wp] = L.modes(); return [['T₋', `${(TAU / wm).toFixed(3)} s`, 'The slow mode\'s period.'], ['T₊', `${(TAU / wp).toFixed(3)} s`, 'The fast mode\'s period.'], ['T', G ? `${G.mean.toFixed(3)} s` : '—', 'The mean time between the front pendulum\'s last few passes of the gate.'], ['passes', `${L.gatePasses}`, 'Passes of the gate so far.']]; },
+      check: L => {
+        if (!L.N) return null;
+        const G = L.gatePeriod(), [wm, wp] = L.modes(), amp = L.swing();
+        if (L.p.damp > 0) return { text: 'Damping slows nothing here but shrinks the swing: switch it off to time a mode.' };
+        if (amp > 0.45) return { text: `A swing of ${(amp * 180 / Math.PI).toFixed(0)}° is too large for the modes, which hold for small angles: the passes come irregularly.` };
+        if (!G || G.n < 2) return { text: L.gatePasses ? 'Timing the swing: one more pass…' : `Waiting for the upper arm to pass the gate at ${L.p.gate}°…` };
+        // A swing that mixes both modes beats: its passes come unevenly and no single period fits.
+        if (G.spread > 0.02 * G.mean) return { text: `The passes come every ${G.mean.toFixed(2)} s but unevenly (${(G.spread * 1000).toFixed(0)} ms apart): this swing mixes both modes, so it beats.`, state: 'idle' };
+        const near = Math.abs(G.mean * wm / TAU - 1) < Math.abs(G.mean * wp / TAU - 1) ? wm : wp, off = G.mean * near / TAU - 1;
+        // Steady passes off the period: the modes hold only for small swings and lengthen as the swing grows,
+        // the opposed mode about twenty times as fast as the one in step.
+        if (off > 0.01) return { text: `The passes come steadily every ${G.mean.toFixed(3)} s, ${(off * 100).toFixed(1)} % longer than the ${near === wm ? 'slow' : 'fast'} mode's ${(TAU / near).toFixed(3)} s. The modes' periods hold only as the swing shrinks and lengthen as it grows, the fast mode, its arms bent against each other, about twenty times as fast as the slow one. Start smaller to close the gap.`, state: 'idle' };
+        return { what: `Period at the gate, against the ${near === wm ? 'slow' : 'fast'} mode`, theory: TAU / near, sim: G.mean, fmt: v => `${v.toFixed(3)} s`, tol: 0.01 };
+      },
+    },
+    section: {
+      vars: L => { const F = L.secFrame(); return [['φ', `${L.p.gate}°`, 'The gate: dots are laid as the upper arm passes θ₁ = φ the positive way.'], ['E₀', fmtQ(L, 'spec', F.E, { digits: 4 }), 'The run\'s energy, which fixes the band the dots can fall in.'], ['dots', `${L.secAll}`, 'Passes recorded, over every copy.'], L.tw ? ['chaotic', `${L.chaotic()} of ${L.N}`, 'Copies whose twins have parted.'] : ['θ₂ reach', F.reach ? `±${(F.Th * 180 / Math.PI).toFixed(0)}°` : 'none', 'How far the lower arm can lean as the upper passes the gate.']]; },
+      // Every dot is found on its copy's own path, so the section is only as exact as the energy it keeps.
+      check: L => {
+        if (!L.N) return null;
+        if (L.p.damp > 0) return { text: 'With damping the energy drains, so each pass falls further inside the band: the section of a damped run spirals in.' };
+        if (!L.secFrame().reach) return { text: `The swing never reaches the gate at ${L.p.gate}°: move the gate lower, or start higher.`, state: 'warn' };
+        if (L.secAll < 3) return { text: 'Waiting for passes of the gate…' };
+        return { what: `Energy of the worst of ${L.secAll} dots, as a share above hanging still`, theory: 0, sim: L.secWorst, scale: 1, fmt: v => v.toExponential(1), tol: 1e-5 };
+      },
+    },
+    flip: {
+      vars: L => { const F = L.flip && L.flip.last, st = F && F.stats; return [['grid', st ? `${st.n} × ${st.n}` : '—', 'Starts at rest across the whole map, run for ' + FLIP_T + ' s each.'], ['never', st ? `${st.never}` : '—', 'Starts that never flipped in the horizon.'], ['barred', st ? `${st.barred}` : '—', 'Starts whose energy is below the least a flip needs.'], ['flipped', st ? `${st.barredFlipped}` : '—', 'Barred starts that flipped anyway: none can.']]; },
+      check: L => {
+        if (L.p.mapBg !== 'flip') return { text: 'Shade the map by Time to flip, under Display, to compute it.' };
+        const F = L.flip && L.flip.last;
+        if (!F) return { text: 'Computing the first grid of starts…' };
+        const st = F.stats;
+        if (st.barredFlipped) return { what: `Barred starts that flipped, of ${st.barred}`, theory: 0, sim: st.barredFlipped, scale: 1, fmt: v => v.toFixed(0), tol: 0.5 };
+        return { text: `${st.n} × ${st.n}: none of the ${st.barred} starts the energy bars flipped, as none can. They are ${Math.round(st.barred / Math.max(1, st.never) * 100)} % of the ${st.never} that never flipped in ${FLIP_T} s; the rest are held by the motion itself, or flip later.`, state: 'ok' };
+      },
     },
   },
   math: `
@@ -867,7 +1357,15 @@ export const pendulum = {
     <p>Kinetic energy is never negative, so a pendulum with total energy E can only visit angles where V ≤ E. The bright curve V = E fences in every path the front pendulum can take; start it higher on the landscape and the fence opens, until with E above the inverted maximum both arms can flip and the whole torus is open.</p>
     <p>Small swings with equal masses and lengths have two normal modes, θ<sub>2</sub> / θ<sub>1</sub> = ±√2, with frequencies:</p>
     <div class="f" data-live="modes" data-tex="\\omega^2 = \\left(2 \\mp \\sqrt2\\right)\\frac{g}{L}"></div>
-    <p>The Normal mode scene starts on the slower, in-phase one.</p>
+    <p>For other mass and length ratios (m<sub>1</sub> = 1 kg, L<sub>1</sub> = 1 m, so M = m<sub>2</sub> and L = L<sub>2</sub>), the same two modes have</p>
+    <div class="f" data-tex="\\omega_\\mp^2 = \\frac{g}{2L}\\left[(1+M)(1+L) \\mp \\sqrt{(1+M)^2(1+L)^2 - 4(1+M)L}\\right]"></div>
+    <p>The Normal mode scene starts on the slower, in-phase one. The light gate times it: the upper arm passes the gate once a period, so the time between passes is the mode's period.</p>
+    <div class="f" data-live="gate" data-tex="T_\\mp = \\frac{2\\pi}{\\omega_\\mp}"></div>
+    <p>The gate also takes a <b>Poincaré section</b>. Each time the upper arm passes θ<sub>1</sub> = φ the positive way, it marks the lower arm's angle and spin, (θ<sub>2</sub>, ω<sub>2</sub>). The fourth coordinate, ω<sub>1</sub>, needs no mark, since the energy fixes it, so the section shows the whole state at that moment. A regular motion comes back to a closed curve, and chaos scatters over an area. Each pass is found on the copy's own path, so every dot keeps the start's energy, and the energy bounds where any dot can fall:</p>
+    <div class="f" data-live="section" data-tex="\\tfrac{1}{2}(1+M)\\,\\omega_1^2 + M L\\cos(\\varphi - \\theta_2)\\,\\omega_1\\omega_2 + \\tfrac{1}{2} M L^2\\omega_2^2 = E_0 - V(\\varphi, \\theta_2)"></div>
+    <p>With the copies fanned across the section at one energy, each runs beside a twin started 10<sup>−8</sup> rad off. A twin that drifts 10<sup>−3</sup> away marks its copy as chaotic, so the section shows the chaotic sea and the regular islands together.</p>
+    <p>An arm flips when it passes straight up. From rest, E = V(θ<sub>1</sub>, θ<sub>2</sub>), and either flip needs at least the lower of two energies: the lower arm over its elbow with the upper hanging, or the upper over the pivot with the lower hanging. No start with less can ever flip. For equal masses and lengths that region is 2 cos θ<sub>1</sub> + cos θ<sub>2</sub> &gt; 1. The flip map runs every start at rest and checks it:</p>
+    <div class="f" data-live="flip" data-tex="V(\\theta_1, \\theta_2) < \\min\\big(-(1+M)g + MgL,\\ (1+M)g - MgL\\big)"></div>
     <p>The bobs are drawn with volume proportional to mass (radius ∝ m<sup>1/3</sup>, equal density), but the equations still treat them as point masses on massless rods.</p>`,
 };
 
@@ -875,16 +1373,32 @@ export const pendulum = {
 /* ---------- capture hooks: rewind snapshots, datasets, saved states ---------- */
 Object.assign(pendulum, genericState, {
   histBudget: 8e6, histInterval: 0.1,
-  snapshot() { const { mass, len, g, damp } = this.p; return { N: this.N, s: this.s.slice(), lyap: this.lyap, divergeAt: this.divergeAt, fit: { ...this.fit }, predAt: this.predAt, predFrom: this.predFrom, wmax: this.wmax, E0: this.E0, p: { mass, len, g, damp } }; },
+  // The gate keeps its place and its counts. The dots stay on the page: they are only ever appended, so a rewind drops
+  // those made after the moment it goes back to, and a saved state loads with an empty section.
+  snapshot() {
+    const { mass, len, g, damp, gate } = this.p;
+    return { N: this.N, s: this.s.slice(), lyap: this.lyap, divergeAt: this.divergeAt, fit: { ...this.fit }, predAt: this.predAt, predFrom: this.predFrom, wmax: this.wmax, E0: this.E0, p: { mass, len, g, damp, gate },
+      secN: this.secN ? this.secN.slice() : null, secAll: this.secAll, secWorst: this.secWorst, gateT: this.gateT.slice(), gatePasses: this.gatePasses, flipAt: this.flipAt,
+      tw: this.tw ? this.tw.slice() : null, twAt: this.twAt ? this.twAt.slice() : null };
+  },
   restore(o) {
     if (o.N !== this.N) return false;
+    const moved = o.p.gate !== undefined && o.p.gate !== this.p.gate;
     Object.assign(this.p, o.p);
     this.s.set(o.s); this.lyap = o.lyap ?? NaN; this.divergeAt = o.divergeAt ?? NaN; this.wmax = o.wmax || 0; this.E0 = o.E0 ?? this.E0;
     this.fit = o.fit ? { ...o.fit } : { n: 0, t: 0, y: 0, tt: 0, ty: 0 }; this.predAt = o.predAt ?? NaN; this.predFrom = o.predFrom ?? NaN;
     this.sep.truncateAfter(this.t); this.sepClock = this.t; this.tn = 0; this.th = 0;
+    if (moved || !this.secN) this.resetGate();
+    let kept = 0;
+    if (o.secN && o.secN.length === this.N) for (let i = 0; i < this.N; i++) { this.secN[i] = Math.min(this.secN[i], o.secN[i]); kept += this.secN[i]; }
+    else this.secN.fill(0);
+    // Passes past a copy's cap were counted but not kept, so the count is the snapshot's less the dots now missing.
+    this.secAll = Math.max(kept, (o.secAll ?? 0) - ((o.secN ? o.secN.reduce((a, b) => a + b, 0) : 0) - kept));
+    this.secWorst = o.secWorst ?? 0; this.gateT = o.gateT ? Array.from(o.gateT) : []; this.gatePasses = o.gatePasses ?? 0; this.gateFlash = -1; this.flipAt = o.flipAt ?? NaN;
+    if (this.tw && o.tw && o.tw.length === this.tw.length) { this.tw.set(o.tw); if (o.twAt) this.twAt.set(o.twAt); }
     return true;
   },
-  dataColumns: ['t_s', 'copies', 'energy', 'energy_drift_pct', 'log10_separation', 'lyapunov_estimate', 'theta1', 'theta2', 'omega1', 'omega2'],
+  dataColumns: ['t_s', 'copies', 'energy', 'energy_drift_pct', 'log10_separation', 'lyapunov_estimate', 'theta1', 'theta2', 'omega1', 'omega2', 'gate_passes', 'gate_interval_s', 'section_dots'],
   /* What each recorded column means, for a dataset's README and data package: [unit, meaning, SI unit, factor to it]. */
   dataInfo: {
     t_s: ['s', 'Simulated time on the lab clock.', 's', 1],
@@ -897,6 +1411,9 @@ Object.assign(pendulum, genericState, {
     theta2: ['rad', 'Lower arm angle from straight down.'],
     omega1: ['rad/s', 'Upper arm angular velocity.', 'rad/s', 1],
     omega2: ['rad/s', 'Lower arm angular velocity.', 'rad/s', 1],
+    gate_passes: ['count', 'How often the front pendulum\'s upper arm has passed the light gate the positive way.'],
+    gate_interval_s: ['s', 'Time between the front pendulum\'s last two passes of the gate: the period of a steady swing.', 's', 1],
+    section_dots: ['count', 'Dots on the Poincaré section so far: every copy\'s passes of the gate, each marking the lower arm\'s angle and spin.'],
     copy: ['index', 'Which pendulum: 0 is the front one, in the scene\'s order.'],
     bob2_x_m: ['m', 'Lower bob\'s position, to the right of the pivot.', 'm', 1],
     bob2_y_m: ['m', 'Lower bob\'s height relative to the pivot: negative below it.', 'm', 1],
@@ -908,13 +1425,15 @@ Object.assign(pendulum, genericState, {
     for (let i = 0; i < this.N; i++) { const o = i * 4; rows.push([i, this.s[o], this.s[o + 1], this.s[o + 2], this.s[o + 3]]); }
     return {
       facts: [['Copies', this.N], ['Upper arm and bob', '1 m, 1 kg'], ['Lower arm', `${this.p.len} m`], ['Lower bob', `${this.p.mass} kg`], ['Gravity g', `${this.p.g} m/s²`],
-        ['Spread at release', `each copy\'s lower angle starts δ₀ = ${this.p.delta} rad beyond the last\'s`], ['Damping', this.p.damp]],
+        this.tw ? ['Spread at release', 'fanned across the Poincaré section at one energy: each copy passes the gate with its own lower angle and the lower arm still'] : ['Spread at release', `each copy\'s lower angle starts δ₀ = ${this.p.delta} rad beyond the last\'s`], ['Damping', this.p.damp],
+        ['Light gate', `${this.p.gate}° from straight down; it times the front pendulum and marks every copy\'s passes on the Poincaré section`]],
       tables: [{ title: 'Copies at the start', note: 'Each pendulum\'s state when the recording started: angles from straight down in radians, angular velocities in rad/s.', head: ['copy', 'theta1', 'theta2', 'omega1', 'omega2'], rows }],
     };
   },
   dataRow() {
     const E = this.N ? this.energy(0) : NaN, d = this.separation();
-    return [this.t, this.N, E, this.N ? this.driftPct(E) : 0, Number.isFinite(d) ? Math.log10(Math.max(d, 1e-14)) : NaN, this.lyap, this.s[0], this.s[1], this.s[2], this.s[3]];
+    const G = this.gatePeriod();
+    return [this.t, this.N, E, this.N ? this.driftPct(E) : 0, Number.isFinite(d) && !this.tw ? Math.log10(Math.max(d, 1e-14)) : NaN, this.lyap, this.s[0], this.s[1], this.s[2], this.s[3], this.gatePasses, G ? G.last : NaN, this.secAll];
   },
   trackLabel: 'Per-copy tracks',
   trackColumns: ['t_s', 'copy', 'theta1', 'theta2', 'omega1', 'omega2', 'bob2_x_m', 'bob2_y_m'],
