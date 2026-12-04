@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.26)
+    - Title: Changelog (digiSpace Edition - v2.27)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — Release
+      2.27.0: the math of a moment and of a Now card in a block of its own,
+      and the Collisions table set straight: level side views, satin corner
+      caps, the stand's tubes, rivets and grain, and the trunnion blocks.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] —
       Release 2.26.0: drilled air holes, wrapped edges, the pan inside the
       corner caps and the haze's closed cone. On Dennis's call, the
@@ -123,6 +127,134 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.27.0 (12/04/2026)
+
+Two requests:
+
+- make the math in a moment easier to read and scan, by taking it out of the
+  sentence and giving it an element of its own, for every moment and card
+  that carries a formula;
+- set six things straight on the Collisions 3D table: the side views, the
+  glare off the corner caps, the stand's tubes, the rivets and the grain,
+  and how the axles meet the table.
+
+### Math in a block of its own
+
+A moment's text used to carry its formulas and numbers inside the prose:
+"⟨v⁴⟩/⟨v²⟩² = 1.94 against 2 for Maxwell–Boltzmann, after 14 collisions a
+ball". Now the text says what happened and why, and the math stands under it
+in a block: one row for each formula, with the expression on the left, its
+value in bold beside it and a few words on what it is. A measurement sits
+directly under the prediction it is checked against, and a law with no number
+of its own takes the width of both columns.
+
+- **The data.** A moment and an insight may carry `math`, rows of
+  `[expression, value, note]`. A row with an empty expression continues the
+  row above; a row with no value is a law; a falsy row is skipped.
+- **The Story** draws the rows under a moment's body with `mathHTML()`, and
+  `story.list()` returns them as plain lines with `mathText()`, so the tests
+  and a script read the same numbers the page shows.
+- **The Now view** draws an insight's rows in the same block, and redraws
+  them only when they change.
+- **The look.** `.moment-math` is a three-column grid in the monospace face,
+  with an edge in the card's own colour. In a tile narrower than 560 px the
+  rows stack, the note under its formula.
+- **Every lab.** All seven narrators moved their formulas into rows:
+  Collisions (the kurtosis, kT, Haff's fit, the gas law against Henderson,
+  the walk and Landauer's bill), Gravity (escape speeds and an orbit's
+  elements), Fluid (Ritter's front, the run-up, the free fall and the
+  densities), Waves (wavelengths, fringe and beam angles, the Doppler
+  wavelengths and pitches), Chaos (the Lyapunov rate and its times, the
+  modes' periods, the damping), Cloth (the lean's tan θ law and its two
+  angles) and Fields (the gyration, the drifts and the energy). So did the
+  Now cards that carried one: Collisions' cooling and gas law, Chaos's
+  prediction horizon, Fields' E × B drift, Waves' Mach cone, Doppler shift
+  and beam steering, and Gravity's virial card.
+
+### The Collisions table, set straight
+
+Six things found on the 3D table:
+
+- **Dead-on side views.** The right and left views from the axis ball now
+  look level down the trunnions. They used to look from a little above, at
+  a point 0.7 below the trunnions and 0.3 to one side, so the lever's hub
+  sat off its bearing and the far leg showed past the near one. The view
+  pivots on the table's near end with the camera where it was, so the
+  picture keeps its size and a zoom closes in on the trunnion. A lab names
+  the line with `rig3.xLine`; Collisions is the only one so far.
+- **No glare off the corners.** The key light's highlight, not the room's
+  reflections, blew the brass corner caps out to white from most angles.
+  The caps, and the blocks below, are satin brass now.
+- **The stand's tubes.** They run higher and closer in, at 1.25 and 0.435
+  either side, where each casting's band is widest. Their collars are
+  smaller and sit wholly on the casting's face; before, they hung past its
+  outer edge.
+- **Rivets and grain.** The corner rivets sit on the caps' visible brass,
+  at the caps' own height, and every screw head is round. The walnut's
+  grain bends round each rounded corner without a seam, as one board
+  would, where it used to run straight off each side to a mitre.
+- **The trunnion blocks.** Each axle runs out of a brass block let into the
+  table's end, flush with the rail's top and centred on the axle. Before,
+  a plate stood on the skirt alone, with a gap behind it, under an axle
+  that rose above the skirt's top.
+- **The left bearing** faces outward, as the right one does. Its flanges
+  and bolts had been turned into the casting.
+
+After a right or left view the zoom readout shows about 168 %, because the
+pivot moved to the table's near end while the camera stayed where it was.
+
+Screenshots of the page's parts are now kept under `tests/screenshots/`, by
+release and lab, and Git ignores that folder.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `workspace.py` | **The Story's numbers.** `story_numbers_and_causes` reads a moment's math rows along with its body, since a moment's figures may now stand in its block rather than in the prose. |
+
+`npm run verify` passes: lint, all 153 file headers and changelog bounds,
+the icon subset at 89 glyphs, and the staged site with its twelve stamps at
+`?v=2.27.0`.
+
+**These pass in full:**
+
+- check 118
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70, run alone
+- nav 45
+- planets 38
+- hud 22
+- interact 22
+- notebook 30
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 136 of 137, run alone: `video_saves_from_3d`, as in 2.25.0.
+- **shell**, 175 of 180, here and on a clean 302cf3d alike. The headless
+  page drew under 10 frames a second in both (`fps_recovers` reads 9.6 to
+  9.7), and an alert in the head-up display ("1 to check") took the focus
+  that `tab_reaches_scene_button_with_ring`, `space_opens_the_scene_menu`
+  and `keyboard_pick_returns_to_the_button` expect on the scene button;
+  `space_on_focused_chip_reloads_scene` missed with them.
+  `settings_phone_fills_the_screen` passed this time.
+- **placement**, 43 of 45, here and on a clean 302cf3d alike:
+  `dial_ridges_part_round_value`, the ridges parted 39 px round a value
+  half 40 px wide, where the check allows 0.6 px; and
+  `fluid_post_radius_and_random`, as in 2.23.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- The first full run shared the machine with a long scripted computation.
+  **capture** timed out waiting for a saved run's button in the Library,
+  and **world** failed `well_planet_picked_where_drawn`, picking body 36
+  where 37 is drawn. Run again alone, capture passes 70 of 70 and world
+  fails only `video_saves_from_3d`.
+- labs3's `chase_on_rides_with_the_body`, which failed in the table fixes'
+  runs and on main, passed.
 
 ## 2.26.0 (12/04/2026)
 

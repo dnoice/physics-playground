@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Chaos Narrator (digiSpace Edition - v2.19)
+    - Title: Chaos Narrator (digiSpace Edition - v2.27)
     - File Name: chaos.js
     - Relative Path: js/labs/story/chaos.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the Lyapunov rate and its
+      times, the modes' periods and the damping leave the prose for math rows.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a copy through the
       lab's select().
@@ -88,7 +91,8 @@ export const chaosStory = {
     if (n >= 2 && Number.isFinite(L.predAt) && L.lyap > 0.2 && !N.said('lyapunov')) {
       const lam = L.lyap;
       N.add({ kind: 'lyapunov', key: 'lyapunov', tone: 'key', t: Number.isFinite(L.predFrom) ? L.predFrom : t, title: 'The copies drift apart exponentially',
-        body: `The gap between the copies grows as e^(λt) with λ = <b>${lam.toFixed(2)} s⁻¹</b>: it multiplies by e every 1/λ = <b>${secs(1 / lam)}</b>, the Lyapunov time, and by ten every ${secs(Math.LN10 / lam)}. They started ${L.p.delta.toExponential(0)} rad apart and are halfway, on a log scale, to disagreeing completely (a gap of 0.1); at this rate they get there at about <b>t = ${secs(L.predAt)}</b>. Cutting the starting error a thousandfold would buy only ${secs(Math.log(1000) / lam)} more.` });
+        body: `The gap between the copies grows exponentially: it multiplies by e every <b>${secs(1 / lam)}</b>, the Lyapunov time, and by ten every ${secs(Math.LN10 / lam)}. They started ${L.p.delta.toExponential(0)} rad apart and are halfway, on a log scale, to disagreeing completely (a gap of 0.1); at this rate they get there at about <b>t = ${secs(L.predAt)}</b>. Cutting the starting error a thousandfold would buy only ${secs(Math.log(1000) / lam)} more.`,
+        math: [['gap ∝ e^(λt)', null, 'how the copies part'], ['λ', `${lam.toFixed(2)} s⁻¹`, 'the growth rate measured'], ['1/λ', secs(1 / lam), 'the Lyapunov time: the gap times e'], ['ln 10 / λ', secs(Math.LN10 / lam), 'the gap times ten'], ['ln 1000 / λ', secs(Math.log(1000) / lam), 'bought by a start a thousand times finer']] });
     }
     if (n >= 2 && Number.isFinite(L.divergeAt) && !N.said('parted')) {
       const f = L.predAt;
@@ -104,7 +108,7 @@ export const chaosStory = {
       if ((lower || upper) && i === 0) {
         const need = upper ? (1 + M) * g - M * g * l : -(1 + M) * g + M * g * l, rest = -(1 + M) * g - M * g * l;
         N.add({ kind: 'flip', group: 'flips', show: select(L, 0, 'Select the front pendulum'), title: upper ? 'The whole pendulum went over the top' : 'The lower arm flipped over the top',
-          body: `${upper ? 'The upper arm swung right over the pivot' : 'The lower arm swung over its elbow'}. That takes at least ${spec(L, need - rest)} above hanging still, ${upper ? 'enough to carry the upper bob over the pivot' : `enough to lift the lower bob 2L₂ = ${(2 * l).toFixed(2)} m`}; the front pendulum has ${spec(L, E - rest)}. ${n > 1 ? `So far <b>${S.flips} of ${n}</b> copies have flipped at least once: which ones, and when, turns on the tiniest difference in how they started.` : ''}` });
+          body: `${upper ? 'The upper arm swung right over the pivot' : 'The lower arm swung over its elbow'}. That takes at least ${spec(L, need - rest)} above hanging still, ${upper ? 'enough to carry the upper bob over the pivot' : `enough to lift the lower bob ${(2 * l).toFixed(2)} m, twice its arm`}; the front pendulum has ${spec(L, E - rest)}. ${n > 1 ? `So far <b>${S.flips} of ${n}</b> copies have flipped at least once: which ones, and when, turns on the tiniest difference in how they started.` : ''}` });
       }
       S.up[i] = u; S.lo[i] = w;
     }
@@ -119,7 +123,8 @@ export const chaosStory = {
     // 4. Regular motion: some starts lie on islands where nothing grows.
     if (n >= 2 && t - S.t0 > 15 && !Number.isFinite(L.divergeAt) && (!Number.isFinite(L.lyap) || L.lyap < 0.2) && !N.said('regular')) {
       N.add({ kind: 'regular', key: 'regular', title: 'Still together: regular motion',
-        body: `After ${secs(t - S.t0)} the copies have barely separated, growing slowly rather than exponentially${Number.isFinite(L.lyap) ? ` (λ ≈ ${L.lyap.toFixed(2)} s⁻¹)` : ''}. This start lies on a quasi-periodic island in the phase map, where nearby motions stay nearby; a larger swing would carry it into the chaotic sea around it.` });
+        body: `After ${secs(t - S.t0)} the copies have barely separated, growing slowly rather than exponentially. This start lies on a quasi-periodic island in the phase map, where nearby motions stay nearby; a larger swing would carry it into the chaotic sea around it.`,
+        math: [Number.isFinite(L.lyap) && ['λ', `≈ ${L.lyap.toFixed(2)} s⁻¹`, 'the growth rate measured, against well above 1 in the chaotic sea']] });
     }
 
     // 5. Small swings: the two normal modes, and the front pendulum's period timed against them.
@@ -129,7 +134,8 @@ export const chaosStory = {
       if (Number.isFinite(T)) N.add({ kind: 'mode', key: 'mode', title: off < 0.03 ? `Swinging in a normal mode: ${secs(T)} a swing` : 'Two normal modes beat together',
         body: off < 0.03
           ? `The front pendulum's swing repeats every <b>${secs(T)}</b>. For small angles a double pendulum has exactly two ways to swing at one frequency, its normal modes, here ${secs(slow)} (arms together) and ${secs(fast)} (arms opposed); this one is the ${near === slow ? 'slow, in-step' : 'fast, opposed'} mode, within ${sig(off * 100, 2)} %.`
-          : `For small angles a double pendulum has two normal modes: the arms swinging together every ${secs(slow)}, or against each other every ${secs(fast)}. This start mixes both, so the motion beats: the timing from one swing to the next (${secs(T)} just now) wanders as the two modes drift in and out of step.` });
+          : `For small angles a double pendulum has two normal modes: the arms swinging together every ${secs(slow)}, or against each other every ${secs(fast)}. This start mixes both, so the motion beats: the timing from one swing to the next (${secs(T)} just now) wanders as the two modes drift in and out of step.`,
+        math: [['T', secs(T), 'the front pendulum\'s swing, timed'], ['T₁', secs(slow), 'the slow mode, arms together'], ['T₂', secs(fast), 'the fast mode, arms opposed']] });
     }
 
     // 6. Damping: the energy above hanging still halves.
@@ -138,7 +144,8 @@ export const chaosStory = {
       if (above0 > 0 && above < 0.5 * above0) {
         S.Ehalf = true;
         N.add({ kind: 'damped', key: 'damped', title: 'Damping has taken half the energy',
-          body: `In ${secs(t - S.t0)} the swing lost half its energy above hanging still. Damping of ${L.p.damp}/s brakes each arm in proportion to its spin, so for small swings the energy falls as e^(−bt), halving every ln 2 / b = ${secs(Math.LN2 / L.p.damp)}. The chaos is transient: every copy ends hanging straight down, together again.` });
+          body: `In ${secs(t - S.t0)} the swing lost half its energy above hanging still. Damping of ${L.p.damp}/s brakes each arm in proportion to its spin, so for small swings the energy falls exponentially, halving every ${secs(Math.LN2 / L.p.damp)}. The chaos is transient: every copy ends hanging straight down, together again.`,
+          math: [['E ∝ e^(−bt)', null, 'the energy of small swings'], ['b', `${L.p.damp}/s`, 'the damping'], ['ln 2 / b', secs(Math.LN2 / L.p.damp), 'the time to halve'], ['', secs(t - S.t0), 'what this swing took']] });
       }
     }
   },

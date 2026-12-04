@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Gravity Narrator (digiSpace Edition - v2.19)
+    - Title: Gravity Narrator (digiSpace Edition - v2.27)
     - File Name: gravity.js
     - Relative Path: js/labs/story/gravity.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: an orbit's elements and
+      the other formulas leave the prose for math rows.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me follows a body through the
       lab's select(), now that Controls has no Follow switch to keep in step.
@@ -100,6 +103,8 @@ function subj(L, b) {
 /* The same without the mass: "Body 9, a brown dwarf,". */
 const subjOf = b => { const r = ref(b); return r.startsWith('Body ') ? `${r}, ${an(cls(b))},` : cap(r); };
 const len = (L, px) => fmtQ(L, 'len', px), spd = (L, v) => fmtQ(L, 'speed', v), dur = (L, s) => L.timeText(s);
+/* An orbit's elements as a moment's math rows: its size, its shape and its period. */
+const elems = (L, O) => [['a', len(L, O.a), 'semi-major axis'], ['e', O.e.toFixed(2), 'eccentricity'], ['T', dur(L, O.T), 'period']];
 const massOf = (L, m) => (m > 0 ? L.massText(m) : 'massless');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
@@ -357,9 +362,10 @@ function arrival(L, N, b, r, P) {
     : P.kind === 'star' && rel >= 0.04 ? ` At ${pc(rel)} of the star's mass it counts as a binary companion by the IAU's rule, and the star will wobble.` : '';
   N.add(O.E < 0
     ? { kind: 'added', group: 'bodies added', show: follow(L, b), title: `${cap(ref(b))} entered orbit about ${ref(P)}`,
-      body: `${subj(L, b)} is on ${shape(O.e)} about ${ref(P)}: a = <b>${len(L, O.a)}</b>, e = ${O.e.toFixed(2)}, swinging between ${len(L, O.q)} and ${len(L, O.Q)} and round once every <b>${dur(L, O.T)}</b>.${pair}` }
+      body: `${subj(L, b)} is on ${shape(O.e)} about ${ref(P)}, swinging between ${len(L, O.q)} and ${len(L, O.Q)} and round once every <b>${dur(L, O.T)}</b>.${pair}`, math: elems(L, O) }
     : { kind: 'added', group: 'bodies added', show: follow(L, b), title: `${cap(ref(b))} is on an escape path`,
-      body: `${subj(L, b)} moves at <b>${spd(L, O.v)}</b> relative to ${ref(P)}, ${len(L, O.r)} away, where escape speed √(2GM/r) is ${spd(L, vesc)}. Its path is a hyperbola (e = ${O.e.toFixed(2)}), so unless something takes speed from it, it will not come back.` });
+      body: `${subj(L, b)} moves at <b>${spd(L, O.v)}</b> relative to ${ref(P)}, ${len(L, O.r)} away, where escape speed is ${spd(L, vesc)}. Its path is a hyperbola, so unless something takes speed from it, it will not come back.`,
+      math: [['√(2GM/r)', spd(L, vesc), `escape speed, ${len(L, O.r)} out`], ['v', spd(L, O.v), 'its speed there'], ['e', O.e.toFixed(2), 'eccentricity: above 1, a hyperbola']] });
 }
 
 /* ---------- each followed body, every look ---------- */
@@ -401,11 +407,11 @@ function handover(L, N, b, r, P, t) {
   const was = r.prim > 0 && S.C && r.prim !== S.C.id && !(pr && r.prim === pr.b.id) ? L.bodies.find(q => q.id === r.prim) : null;
   if (!core && O.E < 0) {
     N.add({ kind: 'capture', group: 'captures', tone: 'key', show: follow(L, b), title: `${cap(ref(P))} captured ${ref(b)}`,
-      body: `${subjOf(b)} fell inside ${ref(P)}'s Hill sphere (${len(L, hillOf(P))}), where ${ref(P)}'s pull beats ${ref(hillHost(P))}'s tide, slowly enough to be held: it now circles ${ref(P)} every <b>${dur(L, O.T)}</b> (a = ${len(L, O.a)}, e = ${O.e.toFixed(2)}). With nothing to carry off the extra energy, a capture like this is usually temporary: the path that brought it in can take it out.` });
+      body: `${subjOf(b)} fell inside ${ref(P)}'s Hill sphere (${len(L, hillOf(P))}), where ${ref(P)}'s pull beats ${ref(hillHost(P))}'s tide, slowly enough to be held: it now circles ${ref(P)} every <b>${dur(L, O.T)}</b>. With nothing to carry off the extra energy, a capture like this is usually temporary: the path that brought it in can take it out.`, math: elems(L, O) });
   } else if (was && core) {
     const by = S.lastBy.get(was.id), after = by && t - by.t < 10 ? `, after ${by.who} swept close by` : '';
     N.add({ kind: 'loss', group: 'moons lost', tone: 'key', show: follow(L, b), title: `${cap(ref(was))} lost ${ref(b)}`,
-      body: `${subjOf(b)} is no longer held inside ${ref(was)}'s Hill sphere${after}. ${O.E < 0 ? `It now orbits ${ref(P)} directly: a = ${len(L, O.a)}, e = ${O.e.toFixed(2)}, once every ${dur(L, O.T)}.` : `It is on an open path past ${ref(P)}.`}` });
+      body: `${subjOf(b)} is no longer held inside ${ref(was)}'s Hill sphere${after}. ${O.E < 0 ? `It now orbits ${ref(P)} directly, once every ${dur(L, O.T)}.` : `It is on an open path past ${ref(P)}.`}`, math: O.E < 0 ? elems(L, O) : null });
   }
 }
 /* Bound to its primary, or not: a binary forms, a capture, or an ejection measured against the escape speed. */
@@ -416,16 +422,20 @@ function flipped(L, N, b, r, P, t) {
     if (S.crowd) return;
     N.add(pairs
       ? { kind: 'binary', group: 'pairs bound', tone: 'key', show: follow(L, b), title: `${cap(ref(b))} and ${ref(P)} are now a bound pair`,
-        body: `Their relative speed fell below escape speed (${spd(L, O.v)} against √(2G(M + m)/r) = ${spd(L, vesc)}), so they now circle their common centre every <b>${dur(L, O.T)}</b>: a binary with a = ${len(L, O.a)} and e = ${O.e.toFixed(2)}.${by ? ` Its pass by ${by} took away the speed.` : ''}` }
+        body: `Their relative speed fell below escape speed (${spd(L, O.v)} against ${spd(L, vesc)}), so they now circle their common centre every <b>${dur(L, O.T)}</b>: a binary.${by ? ` Its pass by ${by} took away the speed.` : ''}`,
+        math: [['√(2G(M + m)/r)', spd(L, vesc), 'escape speed'], ['v', spd(L, O.v), 'their relative speed'], ...elems(L, O)] }
       : { kind: 'capture', group: 'captures', tone: 'key', show: follow(L, b), title: `${cap(ref(P))} captured ${ref(b)}`,
-        body: `${subjOf(b)} slowed below escape speed (${spd(L, O.v)} against ${spd(L, vesc)}) and is now bound to ${ref(P)}: a = ${len(L, O.a)}, e = ${O.e.toFixed(2)}, round once every ${dur(L, O.T)}.${by ? ` Its pass by ${by} took away the speed.` : ''}` });
+        body: `${subjOf(b)} slowed below escape speed (${spd(L, O.v)} against ${spd(L, vesc)}) and is now bound to ${ref(P)}, round once every ${dur(L, O.T)}.${by ? ` Its pass by ${by} took away the speed.` : ''}`,
+        math: [['√(2GM/r)', spd(L, vesc), 'escape speed'], ['v', spd(L, O.v), 'its speed'], ...elems(L, O)] });
     return;
   }
   N.add(pairs
     ? { kind: 'escape', group: 'escapes', tone: 'key', key: `fling|${b.id}`, show: follow(L, b), title: `${cap(ref(b))} and ${ref(P)} have come apart`,
-      body: `Their relative speed, ${spd(L, O.v)} at ${len(L, O.r)}, is now above escape speed √(2G(M + m)/r) = ${spd(L, vesc)}, so the pair is no longer bound.${by ? ` The pass by ${by} gave it the energy.` : ''}` }
+      body: `Their relative speed, ${spd(L, O.v)} at ${len(L, O.r)}, is now above escape speed, ${spd(L, vesc)}, so the pair is no longer bound.${by ? ` The pass by ${by} gave it the energy.` : ''}`,
+      math: [['√(2G(M + m)/r)', spd(L, vesc), 'escape speed'], ['v', spd(L, O.v), 'their relative speed']] }
     : { kind: 'escape', group: 'escapes', tone: 'key', key: `fling|${b.id}`, show: follow(L, b), title: `${cap(ref(b))} has been flung out`,
-      body: `It now moves at <b>${spd(L, O.v)}</b> relative to ${ref(P)}, ${len(L, O.r)} out, where escape speed √(2GM/r) is ${spd(L, vesc)}, so ${ref(P)} can no longer hold it.${by ? ` Its pass by ${by} gave it the extra speed: a gravity assist.` : ''}` });
+      body: `It now moves at <b>${spd(L, O.v)}</b> relative to ${ref(P)}, ${len(L, O.r)} out, where escape speed is ${spd(L, vesc)}, so ${ref(P)} can no longer hold it.${by ? ` Its pass by ${by} gave it the extra speed: a gravity assist.` : ''}`,
+      math: [['√(2GM/r)', spd(L, vesc), `escape speed, ${len(L, O.r)} out`], ['v', spd(L, O.v), 'its speed there']] });
 }
 /* An orbit that has changed size or shape since its baseline, and the likely cause: the heavy body whose tide on it
    was strongest relative to the primary's pull. */
@@ -447,7 +457,8 @@ function drift(L, N, b, r, P, t) {
     S.perturbed++;
     const dT = O.T / r.T0 - 1;
     N.add({ kind: 'perturb', group: 'orbit changes', show: follow(L, b), title: `${cap(ref(b))}'s orbit is changing`,
-      body: `Its orbit about ${ref(P)} has gone from a = ${len(L, r.a0)} to <b>${len(L, O.a)}</b>${de > 0.02 ? ` and e = ${r.e0.toFixed(2)} to ${O.e.toFixed(2)}` : ''}, so a turn that took ${dur(L, r.T0)} now takes <b>${dur(L, O.T)}</b>${Math.abs(dT) > 0.02 ? ` and it falls out of step with its neighbours` : ''}. The likely cause is ${r.pertWho}: at its strongest it pulled on ${ref(b)} with <b>${pc(r.pertK)}</b> of ${ref(P)}'s pull, counting only the difference between its tugs on the two, the tide that reshapes an orbit.` });
+      body: `Its orbit about ${ref(P)} has changed its size${de > 0.02 ? ' and its shape' : ''}, so a turn that took ${dur(L, r.T0)} now takes <b>${dur(L, O.T)}</b>${Math.abs(dT) > 0.02 ? ` and it falls out of step with its neighbours` : ''}. The likely cause is ${r.pertWho}: at its strongest it pulled on ${ref(b)} with <b>${pc(r.pertK)}</b> of ${ref(P)}'s pull, counting only the difference between its tugs on the two, the tide that reshapes an orbit.`,
+      math: [['a', `${len(L, r.a0)} → ${len(L, O.a)}`, 'semi-major axis'], de > 0.02 && ['e', `${r.e0.toFixed(2)} → ${O.e.toFixed(2)}`, 'eccentricity'], ['T', `${dur(L, r.T0)} → ${dur(L, O.T)}`, 'period']] });
   }
   rebase(r, P, t); r.quiet = t + Math.max(3 * O.T, 4);
 }
@@ -463,7 +474,8 @@ function clock(L, N, b, r, P, t) {
   const Tm = t - (r.turn - TAU) / d * S.dt - r.turnT0, off = Math.abs(Tm / O.T - 1);
   r.timed = true;
   N.add({ kind: 'orbit', group: 'first orbits', show: follow(L, b), title: `${cap(ref(b))} completed its first orbit`,
-    body: `One full turn about ${ref(P)} took <b>${dur(L, Tm)}</b>. Kepler's third law, T = 2π√(a³/G(M + m)), gives ${dur(L, O.T)} for its orbit now (a = ${len(L, O.a)}): ${off < 0.03 ? `within ${pc(off)}` : `${pc(off)} apart, the work of the other bodies' pull on it during the turn`}.` });
+    body: `One full turn about ${ref(P)} took <b>${dur(L, Tm)}</b>. Kepler's third law gives ${dur(L, O.T)} for its orbit now: ${off < 0.03 ? `within ${pc(off)}` : `${pc(off)} apart, the work of the other bodies' pull on it during the turn`}.`,
+    math: [['T = 2π√(a³/G(M + m))', dur(L, O.T), `Kepler's third law, for a = ${len(L, O.a)}`], ['', dur(L, Tm), 'the turn, timed']] });
 }
 /* The ellipse turning in its own plane: periapsis advances when the pull is not exactly 1/r² (softening near the
    primary) or when other bodies tug. Measured from the eccentricity vector, told once a body's has turned 15°. */
@@ -499,7 +511,8 @@ function climb(L, N, b, r, P) {
   if (!(O.v < 1.05 * vinf) || !(r.v0 > 1.25 * vinf)) return;
   r.free = true;
   N.add({ kind: 'escape', group: 'escapes', key: `free|${b.id}`, show: follow(L, b), title: `${cap(ref(b))} has climbed out of ${ref(P)}'s pull`,
-    body: `Climbing away, it slowed from ${spd(L, r.v0)} to <b>${spd(L, O.v)}</b>: kinetic energy paid for the climb, as a ball thrown upward slows. Now ${len(L, O.r)} out, it is close to its speed at infinity, v∞ = √(v² − 2GM/r) = ${spd(L, vinf)}, which it will keep, since ${ref(P)}'s pull falls off as 1/r².` });
+    body: `Climbing away, it slowed from ${spd(L, r.v0)} to <b>${spd(L, O.v)}</b>: kinetic energy paid for the climb, as a ball thrown upward slows. Now ${len(L, O.r)} out, it is close to its speed at infinity, ${spd(L, vinf)}, which it will keep, since ${ref(P)}'s pull falls off as 1/r².`,
+    math: [['v∞ = √(v² − 2GM/r)', spd(L, vinf), 'its speed far away'], ['v', spd(L, O.v), `now, ${len(L, O.r)} out`]] });
 }
 /* A path that dips inside the contact distance: the body will hit what it orbits. */
 function plunge(L, N, b, r, P) {
@@ -508,7 +521,7 @@ function plunge(L, N, b, r, P) {
   if (!(O.q < rc && O.r > 1.5 * rc)) return;
   r.plunged = true;
   N.add({ kind: 'plunge', key: `plunge|${b.id}`, tone: 'key', show: follow(L, b), title: `${cap(ref(b))} is falling into ${ref(P)}`,
-    body: `Its path now dips to <b>${len(L, O.q)}</b> from ${ref(P)}'s centre, inside the contact distance of ${len(L, rc)} that their drawn sizes set, so unless another body pulls it aside first, it will touch ${ref(P)} on the way in and merge. ${O.E < 0 ? `It is bound (a = ${len(L, O.a)}, e = ${O.e.toFixed(2)}) with too little sideways speed to swing clear.` : 'It is heading too directly at it to swing clear.'}` });
+    body: `Its path now dips to <b>${len(L, O.q)}</b> from ${ref(P)}'s centre, inside the contact distance of ${len(L, rc)} that their drawn sizes set, so unless another body pulls it aside first, it will touch ${ref(P)} on the way in and merge. ${O.E < 0 ? 'It is bound, with too little sideways speed to swing clear.' : 'It is heading too directly at it to swing clear.'}`, math: O.E < 0 ? elems(L, O) : null });
 }
 
 /* ---------- passes through a heavy body's Hill sphere ---------- */
@@ -558,7 +571,8 @@ function passed(L, N, b, r, t) {
   }
   N.add({ kind: 'pass', group: 'close passes', show: follow(L, b),
     title: b.m >= 0.1 * P.m ? `${cap(ref(b))} strayed into ${ref(P)}'s Hill sphere` : `${cap(ref(b))} swung past ${ref(P)}`,
-    body: `${subjOf(b)} came within <b>${len(L, p.dmin)}</b> of ${who(P)}: ${sig(p.dmin / p.rH, 2)} of its Hill radius (${len(L, p.rH)}, the reach inside which ${ref(P)}'s pull beats ${ref(c)}'s tide). Relative to ${ref(P)} it was turned <b>${deg(turned)}</b>, a change of <b>${spd(L, dv)}</b> in its velocity: the slingshot. A two-body hyperbola with its v∞ of ${spd(L, p.vinf)} and e = ${p.e.toFixed(2)} predicts ${deg(bend)} and 2v∞/e = ${spd(L, dvT)}; the gap is ${ref(c)}'s pull during the pass.${after}` });
+    body: `${subjOf(b)} came within <b>${len(L, p.dmin)}</b> of ${who(P)}: ${sig(p.dmin / p.rH, 2)} of its Hill radius (${len(L, p.rH)}, the reach inside which ${ref(P)}'s pull beats ${ref(c)}'s tide). Relative to ${ref(P)} it was turned <b>${deg(turned)}</b>, a change of <b>${spd(L, dv)}</b> in its velocity: the slingshot. A two-body hyperbola with the same speed far away and the same shape predicts ${deg(bend)} and ${spd(L, dvT)}; the gap is ${ref(c)}'s pull during the pass.${after}`,
+    math: [['v∞', spd(L, p.vinf), `its speed far from ${ref(P)}`], ['e', p.e.toFixed(2), 'the hyperbola\'s eccentricity'], ['2v∞/e', spd(L, dvT), 'the change in velocity, predicted'], ['', spd(L, dv), 'measured']] });
   scale(L, N, null, b, P, p.dmin);
 }
 

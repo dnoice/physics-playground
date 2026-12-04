@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Fluid Narrator (digiSpace Edition - v2.23)
+    - Title: Fluid Narrator (digiSpace Edition - v2.27)
     - File Name: fluid.js
     - Relative Path: js/labs/story/fluid.js
     - Artifact Type: javascript
-    - Version: 2.23.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: Ritter's front, the
+      run-up, the free fall and the densities leave the prose for math rows.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Fluid more involved: each float at rest beside
       Archimedes, a sinker reaching the floor, and a surge's energy spreading
@@ -19,11 +22,6 @@
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a post by its
       number, through the lab's select().
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's call for Insights that narrate the run: the dam-break
-      front against Ritter's 2√(gh₀), the run-up against v²/2g, the squash
-      at the bottom, a drop's impact and splash, surges meeting, blobs
-      merging and rounding, the wake behind a post and the settling.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -103,7 +101,8 @@ export const fluidStory = {
         S.surged = true; S.vFront = (f - S.fX) * U / (t - S.fT);
         const ritter = 2 * Math.sqrt(g * S.h0);
         N.add({ kind: 'surge', key: 'surge', tone: 'key', title: 'The surge runs across the floor',
-          body: `The front of the collapsing column is moving at <b>${spd(L, S.vFront)}</b>. Ritter's solution for a dam break gives 2√(g h₀) = <b>${spd(L, ritter)}</b> for a column h₀ = ${len(L, S.h0)} tall under ${acc(L, g)}: the whole height falling to the floor's speed. The real tip runs slower (${pc(S.vFront / ritter)} of it here), held back by the floor, by how thin it is and by the liquid's viscosity.` });
+          body: `The front of the collapsing column is moving at <b>${spd(L, S.vFront)}</b>. Ritter's solution for a dam break gives <b>${spd(L, ritter)}</b> for a column ${len(L, S.h0)} tall under ${acc(L, g)}: the whole height falling to the floor's speed. The real tip runs slower (${pc(S.vFront / ritter)} of it here), held back by the floor, by how thin it is and by the liquid's viscosity.`,
+          math: [['2√(g h₀)', spd(L, ritter), `Ritter's front, for h₀ = ${len(L, S.h0)}`], ['', spd(L, S.vFront), 'the front, measured']] });
       }
       if (S.surged && !Number.isFinite(S.hit) && f > W - 1.6) { S.hit = t; S.vHit = S.vFront; }
       if (Number.isFinite(S.hit) && !S.ran) {
@@ -112,7 +111,8 @@ export const fluidStory = {
         if (t - S.hit > 1.2) {
           S.ran = true;
           N.add({ kind: 'runup', key: 'runup', title: 'The surge hits the far wall and climbs it',
-            body: `It reached the wall ${secs(S.hit - S.t0)} after the column let go and ran up it to <b>${len(L, S.runup)}</b>. Kinetic energy turning into height would lift water arriving at ${spd(L, S.vHit)} to v²/2g = ${len(L, S.vHit * S.vHit / (2 * g))}; the climb is ${S.runup > S.vHit * S.vHit / (2 * g) ? 'higher, because the water behind keeps pushing' : 'lower, as viscosity and the jostle of particles take their share'}.` });
+            body: `It reached the wall ${secs(S.hit - S.t0)} after the column let go and ran up it to <b>${len(L, S.runup)}</b>. Kinetic energy turning into height would lift water arriving at ${spd(L, S.vHit)} to ${len(L, S.vHit * S.vHit / (2 * g))}; the climb is ${S.runup > S.vHit * S.vHit / (2 * g) ? 'higher, because the water behind keeps pushing' : 'lower, as viscosity and the jostle of particles take their share'}.`,
+            math: [['v²/2g', len(L, S.vHit * S.vHit / (2 * g)), 'the height its speed could buy'], ['', len(L, S.runup), 'the run-up, measured']] });
         }
       }
     }
@@ -121,7 +121,8 @@ export const fluidStory = {
     if (!S.squash && L.peak > 1.5 && g > 0) {
       S.squash = true;
       N.add({ kind: 'squash', key: 'squash', tone: 'warn', title: 'The bottom layers are squashing',
-        body: `The densest particles are at <b>${L.peak.toFixed(2)}×</b> rest density. Pressure here is k(ρ − ρ₀), so the liquid must compress to push back, and the deepest layers carry the weight of all the water above them (hydrostatic pressure, p = ρgh). Real water barely compresses; raising the stiffness k brings this closer to it.` });
+        body: `The densest particles are at <b>${L.peak.toFixed(2)}×</b> rest density. Pressure here comes only from squeezing, so the liquid must compress to push back, and the deepest layers carry the weight of all the water above them, the hydrostatic pressure. Real water barely compresses; raising the stiffness k brings this closer to it.`,
+        math: [['p = k(ρ − ρ₀)', null, 'the pressure of this liquid'], ['p = ρgh', null, 'the hydrostatic pressure at depth h'], ['ρ/ρ₀', `${L.peak.toFixed(2)}×`, 'the densest particles']] });
     }
 
     // 3. A falling drop: its impact speed against free fall, then the spray it throws.
@@ -137,7 +138,8 @@ export const fluidStory = {
         if (S.hPre > 0) {
           const free = Math.sqrt(S.v0 * S.v0 + 2 * g * S.hPre), off = Math.abs(S.vPre / free - 1);
           N.add({ kind: 'splash', key: 'impact', tone: 'key', title: 'The drop hits the pool',
-            body: `Just before it touched, the drop had fallen ${len(L, S.hPre)} and was moving at <b>${spd(L, S.vPre)}</b>. Free fall gives v² = v₀² + 2gh, so <b>${spd(L, free)}</b>: ${off < 0.05 ? `within ${pc(off)}, as nothing but gravity acted on the way down` : `${pc(off)} apart, as the drop wobbles and its particles jostle while it falls`}. Then the pool stops it in a fraction of a second, and that sudden loss of momentum is the splash.` });
+            body: `Just before it touched, the drop had fallen ${len(L, S.hPre)} and was moving at <b>${spd(L, S.vPre)}</b>. Free fall gives <b>${spd(L, free)}</b>: ${off < 0.05 ? `within ${pc(off)}, as nothing but gravity acted on the way down` : `${pc(off)} apart, as the drop wobbles and its particles jostle while it falls`}. Then the pool stops it in a fraction of a second, and that sudden loss of momentum is the splash.`,
+            math: [['v² = v₀² + 2gh', spd(L, free), `free fall through h = ${len(L, S.hPre)}`], ['', spd(L, S.vPre), 'the drop, measured']] });
         }
       }
       if (S.impact && Number.isFinite(S.sprayT)) {
@@ -201,7 +203,8 @@ export const fluidStory = {
         const ru = up / un, rd = dd ? dn / dd : 0, su = us / un, sd = dd ? ds / dd : 0, dry = dd < 4, piled = ru > 1.02 && ru > rd + 0.03, wake = dry || sd < 0.8 * su;
         S.posts.add(key);
         N.add({ kind: 'wake', group: 'posts struck', show: { label: 'Select the post', can: () => L.obs.includes(o), run() { L.select(o.id); } }, title: 'The flow strikes a post',
-          body: `Water reaches the post at ${spd(L, pxs(L, su))}.${piled ? ` On its upstream face it piles up to <b>${ru.toFixed(2)}×</b> rest density${dd ? `, against ${rd.toFixed(2)}× behind` : ''}: there the flow is stopped and its momentum becomes pressure, about ½ρv² above the rest.` : ''}${dry ? ' The stream parts round it and leaves the space just behind it empty: a sheltered pocket in its lee.' : wake ? ` Behind it the water moves at only <b>${spd(L, pxs(L, sd))}</b>: a sheltered wake, where the stream parts round the post and leaves a slower pocket.` : ` The stream parts round it and closes again behind, still moving at ${spd(L, pxs(L, sd))}: a post this small in a flow this fast barely shelters its lee.`}` });
+          body: `Water reaches the post at ${spd(L, pxs(L, su))}.${piled ? ` On its upstream face it piles up to <b>${ru.toFixed(2)}×</b> rest density${dd ? `, against ${rd.toFixed(2)}× behind` : ''}: there the flow is stopped and its momentum becomes pressure.` : ''}${dry ? ' The stream parts round it and leaves the space just behind it empty: a sheltered pocket in its lee.' : wake ? ` Behind it the water moves at only <b>${spd(L, pxs(L, sd))}</b>: a sheltered wake, where the stream parts round the post and leaves a slower pocket.` : ` The stream parts round it and closes again behind, still moving at ${spd(L, pxs(L, sd))}: a post this small in a flow this fast barely shelters its lee.`}`,
+          math: [piled && ['½ρv²', null, 'the pressure a stopped flow gains'], piled && ['ρ/ρ₀', `${ru.toFixed(2)}×`, 'on the upstream face'], piled && dd && ['', `${rd.toFixed(2)}×`, 'behind the post']] });
       }
     }
 

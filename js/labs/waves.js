@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Waves Lab (digiSpace Edition - v2.24)
+    - Title: Waves Lab (digiSpace Edition - v2.27)
     - File Name: waves.js
     - Relative Path: js/labs/waves.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the Mach cone, Doppler
+      and beam-steering cards carry math rows.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: the Probe tool, up to four
       probes that record the surface, with a trace beside each and Inspect
@@ -20,9 +23,6 @@
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Random dice's tip and the
       Random switch's full name are shorter.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for one way to select: the selection contract for the
-      sources, which Inspect lists with their frequency, wavelength and phase.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -859,13 +859,15 @@ export const waves = {
     if (pts && this.p.srcSpeed > 0) {
       const M = this.p.srcSpeed;
       out.push(M > 1
-        ? { id: 'w-mach', level: 'info', title: `Supersonic: Mach ${M.toFixed(2)}`, body: `The source outruns its own waves, which pile up into a cone of half-angle asin(1/M) = <b>${(Math.asin(1 / M) * 180 / Math.PI).toFixed(1)}°</b>.` }
-        : { id: 'w-doppler', level: 'info', title: `Doppler shift at ${M.toFixed(2)}× c`, body: `Ahead of the source the frequency rises to f/(1−M) = <b>${(this.p.f / (1 - M)).toFixed(2)} Hz</b>; behind it falls to f/(1+M) = <b>${(this.p.f / (1 + M)).toFixed(2)} Hz</b>.` });
+        ? { id: 'w-mach', level: 'info', title: `Supersonic: Mach ${M.toFixed(2)}`, body: `The source outruns its own waves, which pile up into a cone of half-angle <b>${(Math.asin(1 / M) * 180 / Math.PI).toFixed(1)}°</b>.`, math: [['θ = asin(1/M)', `${(Math.asin(1 / M) * 180 / Math.PI).toFixed(1)}°`, 'the cone\'s half-angle']] }
+        : { id: 'w-doppler', level: 'info', title: `Doppler shift at ${M.toFixed(2)}× c`, body: 'Ahead of the source the crests crowd and the frequency rises; behind it they stretch and it falls.',
+          math: [['f/(1 − M)', `${(this.p.f / (1 - M)).toFixed(2)} Hz`, 'ahead of the source'], ['f/(1 + M)', `${(this.p.f / (1 + M)).toFixed(2)} Hz`, 'behind it']] });
     }
     const st = this.steering();
     if (st && st.row && pts > 2 && this.p.phaseStep !== 0) {
       out.push(Math.abs(st.s) <= 1
-        ? { id: 'w-steer', level: 'info', title: 'Beam steering', body: `Sources ${fmtQ(this, 'len', st.d)} apart with Δφ = ${this.p.phaseStep}° tilt the main beam by asin(Δφ λ / 2πd) = <b>${(Math.asin(st.s) * 180 / Math.PI).toFixed(1)}°</b>.${st.d > lam / 2 + 0.5 ? ' Spacing above λ/2 also lets grating lobes appear.' : ''}` }
+        ? { id: 'w-steer', level: 'info', title: 'Beam steering', body: `Sources ${fmtQ(this, 'len', st.d)} apart, each lagging the last by ${this.p.phaseStep}°, tilt the main beam by <b>${(Math.asin(st.s) * 180 / Math.PI).toFixed(1)}°</b>.${st.d > lam / 2 + 0.5 ? ' Spacing above half a wavelength also lets grating lobes appear.' : ''}`,
+          math: [['θ = asin(Δφ λ / 2πd)', `${(Math.asin(st.s) * 180 / Math.PI).toFixed(1)}°`, `for Δφ = ${this.p.phaseStep}° and d = ${fmtQ(this, 'len', st.d)}`]] }
         : { id: 'w-steer', level: 'info', title: 'No main beam', body: `With Δφ = ${this.p.phaseStep}° the required steering sine is ${st.s.toFixed(2)}, beyond 1, so the array cannot form a forward beam; energy leaks into side lobes.` });
     }
     if (!this.p.absorb) out.push({ id: 'w-reflect', level: 'info', title: 'Edges reflect', body: 'With absorbing edges off, every wave bounces back from the walls and the tank fills with standing patterns.' });

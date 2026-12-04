@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Tile Content Styles (digiSpace Edition - v2.21)
+    - Title: Tile Content Styles (digiSpace Edition - v2.27)
     - File Name: tiles.css
     - Relative Path: css/tiles.css
     - Artifact Type: stylesheet
-    - Version: 2.21.1
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: .moment-math, the block
+      a moment's or a Now card's math stands in, with expression, value and
+      note in three columns beside an edge in the card's colour, stacked
+      below 560 px.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the chart's caption takes two lines
       before it is cut. On his call for a deck that shows a part whole or not
@@ -25,21 +30,6 @@
       object row, and the selected deck and Inspect view tabs stand on the
       neutral lift instead of an amber wash; the selected row keeps its amber
       edge.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for every object in a table under Inspect: the Inspect
-      pane sets the card beside the objects list (sortable column heads, rows
-      drawn only where they show, the selection marked) and stacks them below
-      720 px. Each figure is one button that focuses it, and the focus chart's
-      caption carries Pin to Telemetry in place of a second chart button per
-      figure. On Dennis's call for drag handles: the grips' look, shared by
-      the deck's and the inspector's: a light pill in the gap at rest, wider
-      and amber when hovered, a line along the edge while dragging and the
-      cyan ring for the keyboard. The size button's and the top alert's styles
-      are gone. On Dennis's call for an honest Insights tab: a tab's dot shows
-      only while a warning (amber) or critical problem (red) stands, unseen
-      counts are neutral with no amber fill, and Inspect's selection dot is
-      gone. The Guide's tool, view, Random and scene cards give way to a flat
-      legend with no hover or press.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -347,6 +337,23 @@ body.resizing-side { cursor: col-resize; }
 .moment-title { margin: 0; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--text); }
 .moment-body { margin: 0; max-width: 120ch; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
 .moment-body b { color: var(--text); font-weight: 500; }
+/* A card's figures, set apart from its prose: each row an expression, its value and what that value is, in columns,
+   so the values can be read down the card. A row with no value is a law on its own, across the first two columns.
+   The Now view's cards carry the same block. */
+.moment-math { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); align-items: baseline; gap: 2px 16px; width: fit-content; max-width: min(100%, 120ch); margin: 5px 0 2px; padding: 6px 14px 7px 11px; border-radius: 0 7px 7px 0; border-left: 2px solid color-mix(in oklab, var(--c) 62%, transparent); background: color-mix(in oklab, var(--c) 7%, transparent); font: 400 12px/1.55 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+.moment-math:empty { display: none; }
+.mm-row { display: contents; }
+.mm-x { color: color-mix(in oklab, var(--text) 86%, var(--c)); white-space: nowrap; }
+.mm-law { grid-column: 1 / 3; }
+.mm-v { color: var(--text); font-weight: 700; white-space: nowrap; }
+.mm-n { font: 400 11.5px/1.55 var(--font-body); color: var(--muted); }
+.mm-n b { color: var(--text); font-weight: 500; }
+/* In a narrow tile the note drops under its row, and an expression too long for the tile scrolls with the block. */
+@container tile (max-width: 560px) {
+  .moment-math { grid-template-columns: max-content minmax(0, 1fr); overflow-x: auto; scrollbar-width: thin; }
+  .mm-law, .mm-n { grid-column: 1 / -1; }
+  .mm-n:not(:empty) { margin-bottom: 3px; }
+}
 .moment-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
 .moment-acts:empty { display: none; }
 .moment-acts .btn { color: var(--c); border-color: color-mix(in oklab, var(--c) 40%, var(--rule)); }

@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Narrator (digiSpace Edition - v2.26)
+    - Title: Collisions Narrator (digiSpace Edition - v2.27)
     - File Name: collisions.js
     - Relative Path: js/labs/story/collisions.js
     - Artifact Type: javascript
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the kurtosis, kT,
+      Haff's fit, the gas law against Henderson, the walk's ⟨r²⟩ and
+      Landauer's bill leave the prose for math rows.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — For
       wrapped edges: the tracer's walk measured on its unwrapped path, the
       gas law with no walls under Wrap all, and Falling at terminal speed
@@ -20,9 +24,6 @@
       Dennis's call to beef up Collisions: four new moments, One in, one out
       for Newton's cradle, the two sides sharing one temperature, the two
       gases mixed and the demon's sorting against Landauer's bill.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for one way to select: Show me selects a ball by its own
-      number, through the lab's select().
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -112,25 +113,30 @@ export const collisionsStory = {
     if (S.relaxN >= 2 && !N.said('relax')) {
       const per = 2 * S.hits / L.n;
       N.add({ kind: 'relax', key: 'relax', tone: 'key', title: 'Speeds have relaxed to Maxwell–Boltzmann',
-        body: `In ${secs(t - S.t0)}, about <b>${Math.round(per)} collisions per ball</b>, the gas has gone from one shared speed to the 2-D Maxwell–Boltzmann spread: ⟨v⁴⟩/⟨v²⟩² is now <b>${R.toFixed(2)}</b>, against 2 for that law and ${S.R0.toFixed(2)} at the start. Collisions only trade energy between balls, so the total holds while the shares spread: this is the sharing with by far the most ways to happen. The speed chart in Telemetry sets the bars beside the curve.` });
+        body: `In ${secs(t - S.t0)}, about <b>${Math.round(per)} collisions per ball</b>, the gas has gone from one shared speed to the 2-D Maxwell–Boltzmann spread. Collisions only trade energy between balls, so the total holds while the shares spread: this is the sharing with by far the most ways to happen. The speed chart in Telemetry sets the bars beside the curve.`,
+        math: [['⟨v⁴⟩/⟨v²⟩²', R.toFixed(2), 'the spread of speeds now'], ['', '2', 'for the Maxwell–Boltzmann law'], ['', S.R0.toFixed(2), 'at the start']] });
     }
 
     // 2. Energy bleeding away: the half, fitted to Haff's law in a free gas, and the tenth, tested against it.
     if (S.ref > 0 && t > S.refT) {
       const k = s.etot / S.ref, free = g === 0 && L.p.drag === 0 && L.p.mu === 0 && e < 1;
-      const why = [e < 1 ? `each impact keeps only e² = ${(e * e).toFixed(2)} of the energy along the line of centres` : '', L.p.drag > 0 ? `rolling drag of ${L.p.drag}/s takes a share 2·drag of the energy every second` : '', L.p.mu > 0 ? 'friction at contacts heats as surfaces slide' : ''].filter(Boolean);
+      const why = [e < 1 ? 'each impact gives up part of the energy along the line of centres' : '', L.p.drag > 0 ? 'rolling drag takes a steady share of the energy every second' : '', L.p.mu > 0 ? 'friction at contacts heats as surfaces slide' : ''].filter(Boolean);
+      const lost = [e < 1 && ['e²', (e * e).toFixed(2), 'of the energy along the line of centres, kept at each impact'], L.p.drag > 0 && ['2·drag', `${sig(2 * L.p.drag, 2)}/s`, 'the share of the energy rolling drag takes']];
       if (!Number.isFinite(S.half) && k <= 0.5 && why.length) {
         S.half = t - S.refT;
         // Haff's law, T = T₀ / (1 + t/τ)², fixed by the half: τ = t½ / (√2 − 1).
         if (free) S.tau = S.half / (Math.SQRT2 - 1);
         N.add({ kind: 'cooling', group: 'energy losses', title: 'Half the kinetic energy is gone',
-          body: `It took <b>${secs(S.half)}</b>: ${listed(why)}.${free ? ` A freely cooling granular gas follows Haff's law, T = T₀/(1 + t/τ)², which this halving fixes at τ = ${secs(S.tau)}, and so predicts the energy reaches a tenth at ${secs(S.tau * (Math.sqrt(10) - 1))}.` : ''}${L.p.drag > 0 && e > 0.95 ? ` Drag alone halves it in ln 2 / (2·drag) = ${secs(Math.LN2 / (2 * L.p.drag))}.` : ''}` });
+          body: `It took <b>${secs(S.half)}</b>: ${listed(why)}.${free ? ` A freely cooling granular gas follows Haff's law, which this halving fixes, and so predicts when the energy reaches a tenth: at ${secs(S.tau * (Math.sqrt(10) - 1))}.` : ''}${L.p.drag > 0 && e > 0.95 ? ` Drag alone halves it in ${secs(Math.LN2 / (2 * L.p.drag))}.` : ''}`,
+          math: [...lost, free && ['T = T₀/(1 + t/τ)²', null, 'Haff\'s law'], free && ['τ = t½/(√2 − 1)', secs(S.tau), 'fixed by this halving'], free && ['τ(√10 − 1)', secs(S.tau * (Math.sqrt(10) - 1)), 'when the law says a tenth is left'],
+            L.p.drag > 0 && e > 0.95 && ['ln 2 / (2·drag)', secs(Math.LN2 / (2 * L.p.drag)), 'the halving by drag alone']] });
       }
       if (Number.isFinite(S.half) && !S.tenth && k <= 0.1) {
         S.tenth = true;
         const tt = t - S.refT, pred = S.tau * (Math.sqrt(10) - 1);
         N.add({ kind: 'cooling', group: 'energy losses', title: 'Nine-tenths of the energy is gone',
-          body: `After <b>${secs(tt)}</b> the balls keep a tenth of their kinetic energy.${L.p.drag > 0 ? ` Drag alone would take ln 10 / (2·drag) = ${secs(Math.log(10) / (2 * L.p.drag))}; the impacts took the rest.` : ''}${Number.isFinite(pred) ? ` Haff's law, fitted at the half, predicted ${secs(pred)}: ${Math.abs(tt / pred - 1) < 0.15 ? `within ${pc(Math.abs(tt / pred - 1))}` : `${pc(Math.abs(tt / pred - 1))} off, as slow balls start to clump and collide less often than the law assumes (inelastic clustering)`}.` : ''}` });
+          body: `After <b>${secs(tt)}</b> the balls keep a tenth of their kinetic energy.${L.p.drag > 0 ? ` Drag alone would take ${secs(Math.log(10) / (2 * L.p.drag))}; the impacts took the rest.` : ''}${Number.isFinite(pred) ? ` Haff's law, fitted at the half, predicted ${secs(pred)}: ${Math.abs(tt / pred - 1) < 0.15 ? `within ${pc(Math.abs(tt / pred - 1))}` : `${pc(Math.abs(tt / pred - 1))} off, as slow balls start to clump and collide less often than the law assumes (inelastic clustering)`}.` : ''}`,
+          math: [L.p.drag > 0 && ['ln 10 / (2·drag)', secs(Math.log(10) / (2 * L.p.drag)), 'drag alone, down to a tenth'], Number.isFinite(pred) && ['τ(√10 − 1)', secs(pred), 'Haff\'s law, with τ fitted at the half'], Number.isFinite(pred) && ['', secs(tt), 'what the gas took']] });
       }
     }
 
@@ -143,7 +149,8 @@ export const collisionsStory = {
         for (let i = 0; i < L.n; i++) { top = Math.min(top, L.y[i] - L.r[i]); area += Math.PI * L.r[i] * L.r[i]; }
         const H = Math.max(1, L.h - top), phi = area / (L.w * H);
         N.add({ kind: 'pile', key: 'pile', tone: 'key', title: 'A pile has formed',
-          body: `${pc(k)} of the balls have come to rest in a heap <b>${len(L, H)}</b> deep, ${secs(t - S.t0)} in. Every bounce kept e² = ${(e * e).toFixed(2)} of its energy along the impact, so gravity's pull wins and the gas collapses. Discs fill about <b>${pc(Math.min(phi, 0.95))}</b> of the box up to the heap's top, near random close packing for discs (about 82 to 84 %, more with mixed sizes); the top is ragged, so the figure deep inside is higher.` });
+          body: `${pc(k)} of the balls have come to rest in a heap <b>${len(L, H)}</b> deep, ${secs(t - S.t0)} in. Every bounce gave up part of its energy along the impact, so gravity's pull wins and the gas collapses. Discs fill about <b>${pc(Math.min(phi, 0.95))}</b> of the box up to the heap's top, near random close packing for discs; the top is ragged, so the figure deep inside is higher.`,
+          math: [['e²', (e * e).toFixed(2), 'of its energy along the impact, kept at every bounce'], ['φ', pc(Math.min(phi, 0.95)), 'of the box filled, up to the heap\'s top'], ['', '82 to 84 %', 'random close packing for discs, more with mixed sizes']] });
       }
     }
 
@@ -153,7 +160,8 @@ export const collisionsStory = {
       S.zN = off < 0.06 ? S.zN + 1 : 0;
       const open = L.p.edges === 'all';
       if (S.zN >= 4 && !N.said('pressure')) N.add({ kind: 'pressure', key: 'pressure', title: open ? 'The gas law with no walls' : 'The walls feel the gas law',
-        body: `${open ? 'With every edge wrapped there is no wall to push on, so the pressure comes from the collisions themselves, the virial: it' : 'Momentum handed to the walls'} gives PA/NkT = <b>${L.Z.toFixed(2)}</b>, and Henderson's equation of state for hard discs at this packing (φ = ${pc(s.phi)}) gives (1 + φ²/8)/(1 − φ)² = <b>${th.toFixed(2)}</b>: within ${pc(off)}. An ideal gas of points would give 1; discs push harder because each one blocks space the others cannot use.` });
+        body: `${open ? 'With every edge wrapped there is no wall to push on, so the pressure comes from the collisions themselves, the virial' : 'The pressure is read from the momentum the balls hand to the walls'}, and it lands within <b>${pc(off)}</b> of Henderson's equation of state for hard discs. Discs push harder than an ideal gas of points because each one blocks space the others cannot use.`,
+        math: [['PA/NkT', L.Z.toFixed(3), open ? 'measured from the collisions' : 'measured at the walls'], ['(1 + φ²/8)/(1 − φ)²', th.toFixed(3), `Henderson, at packing φ = ${pc(s.phi)}`], ['', '1', 'an ideal gas of points']] });
     }
 
     // 5. The break: the cue ball's momentum shared across the rack, and the table falling still.
@@ -167,7 +175,8 @@ export const collisionsStory = {
       if (S.broke && !S.still && s.etot < 0.01 * S.ref) {
         S.still = true;
         N.add({ kind: 'still', key: 'still', title: 'The table is still',
-          body: `After ${secs(t - S.t0)} the balls keep under 1 % of the break's energy. Rolling drag of ${L.p.drag}/s alone would take ln 100 / (2·drag) = ${secs(Math.log(100) / (2 * L.p.drag))} to do that; each impact (e = ${e}) took its share too.` });
+          body: `After ${secs(t - S.t0)} the balls keep under 1 % of the break's energy. Rolling drag of ${L.p.drag}/s alone would take ${secs(Math.log(100) / (2 * L.p.drag))} to do that; each impact (e = ${e}) took its share too.`,
+          math: [['ln 100 / (2·drag)', secs(Math.log(100) / (2 * L.p.drag)), 'drag alone, down to 1 %']] });
       }
     }
 
@@ -194,7 +203,8 @@ export const collisionsStory = {
       const v = p / m, vt = g / L.p.drag;
       S.fallN = Math.abs(v / vt - 1) < 0.03 ? S.fallN + 1 : 0;
       if (S.fallN >= 3) N.add({ kind: 'terminal', key: 'terminal', title: 'Falling at terminal speed',
-        body: `With every edge wrapped there is no floor: each ball falls out through the bottom and back in at the top. The gas as a whole now falls at <b>${fmtQ(L, 'speed', v)}</b>, and g / drag = ${fmtQ(L, 'speed', vt)}: drag takes speed away as fast as gravity adds it. Collisions cannot change that, since every one keeps the total momentum; they only trade it between balls.` });
+        body: `With every edge wrapped there is no floor: each ball falls out through the bottom and back in at the top. The gas as a whole now falls at its terminal speed, <b>${fmtQ(L, 'speed', v)}</b>: drag takes speed away as fast as gravity adds it. Collisions cannot change that, since every one keeps the total momentum; they only trade it between balls.`,
+        math: [['v', fmtQ(L, 'speed', v), 'the fall of the gas as a whole'], ['g / drag', fmtQ(L, 'speed', vt), 'the terminal speed']] });
     }
 
     // 7. Newton's cradle: the striker stops and the far end of the row leaves at its speed.
@@ -211,7 +221,8 @@ export const collisionsStory = {
       if (!Number.isFinite(S.heat0) && Number.isFinite(d)) S.heat0 = d;
       S.eqN = Math.abs(d) < 0.12 ? S.eqN + 1 : 0;
       if (Math.abs(S.heat0) > Math.log(1.5) && S.eqN >= 4 && !N.said('equal')) N.add({ kind: 'equal', key: 'equal', tone: 'key', title: 'The two sides share one temperature',
-        body: `In ${secs(t - S.t0)} heat has crossed the ${len(L, L.p.gap)} opening until kT is <b>${fmtSI(sd.kTL)}</b> on the left and <b>${fmtSI(sd.kTR)}</b> on the right, from ${Math.exp(Math.abs(S.heat0)).toFixed(1)} times apart. The total energy has not changed: fast balls carried it across and collisions shared it out. Every collision runs as well backwards, yet the two sides never part again: of all the ways to share the energy, nearly all look even.` });
+        body: `In ${secs(t - S.t0)} heat has crossed the ${len(L, L.p.gap)} opening until the two sides are as hot as each other, from ${Math.exp(Math.abs(S.heat0)).toFixed(1)} times apart. The total energy has not changed: fast balls carried it across and collisions shared it out. Every collision runs as well backwards, yet the two sides never part again: of all the ways to share the energy, nearly all look even.`,
+        math: [['kT', fmtSI(sd.kTL), 'on the left'], ['', fmtSI(sd.kTR), 'on the right']] });
     }
 
     // 9. Two gases mixing: the balls from each side spread through both halves.
@@ -220,14 +231,16 @@ export const collisionsStory = {
       if (!Number.isFinite(S.mix0) && Number.isFinite(m)) S.mix0 = m;
       S.mixN = m >= 0.9 ? S.mixN + 1 : 0;
       if (S.mix0 < 0.3 && S.mixN >= 3 && !N.said('mixed')) N.add({ kind: 'mixed', key: 'mixed', tone: 'key', title: 'The two gases have mixed',
-        body: `${secs(t - S.t0)} in, the balls that started on each side are spread through both halves: the entropy of mixing is <b>${pc(m)}</b> of its most, which for ${L.n} balls in two equal halves is N k ln 2 = ${(L.n * Math.LN2).toFixed(0)} k. Nothing pushes the balls to mix; mixed arrangements simply outnumber sorted ones so hugely that the gas never finds its way back.` });
+        body: `${secs(t - S.t0)} in, the balls that started on each side are spread through both halves: the entropy of mixing is <b>${pc(m)}</b> of the most it can be. Nothing pushes the balls to mix; mixed arrangements simply outnumber sorted ones so hugely that the gas never finds its way back.`,
+        math: [['N k ln 2', `${(L.n * Math.LN2).toFixed(0)} k`, `the most the entropy of mixing can be, for ${L.n} balls in two equal halves`]] });
     }
 
     // 10. Maxwell's demon: one side warmed and the other cooled, with no work done, and the bill for it.
     if (L.p.divider === 'demon' && L.n >= 30 && !N.said('sorted')) {
       const sd = L.sides(), r = sd.kTR / sd.kTL, bill = L.dec * Math.LN2;
       if (r >= 1.5) N.add({ kind: 'sorted', key: 'sorted', tone: 'key', title: 'The demon has sorted the gas',
-        body: `After <b>${L.dec}</b> decisions at its door, the demon has made the right side ${r.toFixed(2)} times as hot as the left without doing any work: every ball still has the speed it had. The gas's entropy has fallen by ${(-sd.dS).toFixed(1)} k. The catch is the demon's memory: to keep sorting it must forget its decisions, and erasing a bit makes at least k ln 2 of entropy (Landauer), <b>${bill.toFixed(0)} k</b> for these, ${(bill / Math.max(1e-9, -sd.dS)).toFixed(0)} times what the sorting saved.` });
+        body: `After <b>${L.dec}</b> decisions at its door, the demon has made the right side ${r.toFixed(2)} times as hot as the left without doing any work: every ball still has the speed it had. The catch is the demon's memory: to keep sorting it must forget its decisions, and erasing each one makes entropy (Landauer), in all <b>${(bill / Math.max(1e-9, -sd.dS)).toFixed(0)} times</b> what the sorting saved.`,
+        math: [['ΔS', `−${(-sd.dS).toFixed(1)} k`, 'the gas\'s entropy, sorted'], ['k ln 2', null, 'the least entropy that erasing one bit makes'], [`${L.dec} × k ln 2`, `${bill.toFixed(0)} k`, 'the bill for these decisions']] });
     }
   },
 };

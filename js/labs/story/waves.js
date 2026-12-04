@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Waves Narrator (digiSpace Edition - v2.24)
+    - Title: Waves Narrator (digiSpace Edition - v2.27)
     - File Name: waves.js
     - Relative Path: js/labs/story/waves.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the wavelengths, angles
+      and frequencies leave the prose for math rows.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: moments for the cavity's
       nodes, its resonances and its quiet between them, the elliptical
@@ -19,11 +22,6 @@
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a source through
       the lab's select().
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's call for Insights that narrate the run: the wavelength
-      measured crest to crest against c/f, fringe spacing against the slit
-      law, the steered beam, standing waves off reflecting edges, what the
-      absorbing edges take, the Doppler squeeze and the lens's focus.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -108,7 +106,8 @@ export const wavesStory = {
         if (hold('lambda', Number.isFinite(m) && off < 0.08, 2)) {
           const cells = lam, slow = m < lam;
           N.add({ kind: 'arrive', group: 'wavelengths', key: `lambda|${f}|${c}`, title: `Crest to crest: ${len(L, m)}`,
-            body: `The waves measure <b>${len(L, m)}</b> from one crest to the next, and c/f = ${spd(L, c)} ÷ ${(f * (src.fm || 1)).toFixed(2)} Hz gives <b>${len(L, lam)}</b>: ${pc(off)} apart. Each wavelength spans ${cells.toFixed(1)} grid cells${cells < 12 ? ', few enough that the grid slows short waves a little (numerical dispersion), so they come out short' : `, so the grid follows them closely${slow && off > 0.01 ? '; the small shortfall is its slight numerical dispersion' : ''}`}. Raise f and the crests crowd closer, λ = c/f.` });
+            body: `The waves measure <b>${len(L, m)}</b> from one crest to the next, and theory gives <b>${len(L, lam)}</b>: ${pc(off)} apart. Each wavelength spans ${cells.toFixed(1)} grid cells${cells < 12 ? ', few enough that the grid slows short waves a little (numerical dispersion), so they come out short' : `, so the grid follows them closely${slow && off > 0.01 ? '; the small shortfall is its slight numerical dispersion' : ''}`}. Raise f and the crests crowd closer.`,
+            math: [['λ = c/f', len(L, lam), `${spd(L, c)} ÷ ${(f * (src.fm || 1)).toFixed(2)} Hz`], ['', len(L, m), 'measured, crest to crest']] });
         }
       }
     }
@@ -119,7 +118,8 @@ export const wavesStory = {
       if (settle && hold('fringes', Number.isFinite(m) && Math.abs(m / th - 1) < 0.12, 3)) {
         const s = lam / (2 * L.slits.d);
         N.add({ kind: 'fringes', group: 'fringe patterns', key: `fringes|${f}|${c}`, tone: 'key', show: intensity(L), title: 'Interference fringes have formed',
-          body: `On the detector line the dark bands either side of the centre lie <b>${len(L, m)}</b> apart. Waves from the two slits, d = ${len(L, L.slits.d)} apart, arrive in step where their paths differ by whole wavelengths and cancel where they differ by half of one: sin θ = λ/2d = ${s.toFixed(3)} puts the first dark bands ${len(L, th)} apart at ${len(L, L.detectorX() - L.slits.x)} from the slits. Measured against theory: ${pc(Math.abs(m / th - 1))}.` });
+          body: `On the detector line the dark bands either side of the centre lie <b>${len(L, m)}</b> apart. Waves from the two slits, ${len(L, L.slits.d)} apart, arrive in step where their paths differ by whole wavelengths and cancel where they differ by half of one, which puts the first dark bands ${len(L, th)} apart at ${len(L, L.detectorX() - L.slits.x)} from the slits. Measured against theory: ${pc(Math.abs(m / th - 1))}.`,
+          math: [['sin θ = λ/2d', s.toFixed(3), `the first dark band, for slits d = ${len(L, L.slits.d)} apart`], ['', len(L, th), 'the dark bands apart, predicted'], ['', len(L, m), 'measured']] });
       }
     }
 
@@ -128,7 +128,8 @@ export const wavesStory = {
     if (st && st.row && Math.abs(st.s) <= 1 && ran > Nx / c + 3) {
       const a = L.beamAngle(), th = Math.asin(st.s) * 180 / Math.PI;
       if (hold('beam', Number.isFinite(a) && Math.abs(a - th) < 3, 3)) N.add({ kind: 'beam', group: 'beams', key: `beam|${L.p.phaseStep}|${f}|${c}`, show: intensity(L), title: `The beam is steered ${a.toFixed(1)}°`,
-        body: `The array's main beam leaves at <b>${a.toFixed(1)}°</b> off its axis. Each source lags the one before by Δφ = ${L.p.phaseStep}°, so the wavefronts add up in step only along the angle where the path difference makes up that lag: sin θ = Δφ λ / 2πd with d = ${len(L, st.d)}, which gives <b>${th.toFixed(1)}°</b>. Radar and 5G antennas steer this way, with no moving parts.` });
+        body: `The array's main beam leaves at <b>${a.toFixed(1)}°</b> off its axis. Each source lags the one before by ${L.p.phaseStep}°, so the wavefronts add up in step only along the angle where the path difference makes up that lag, which theory puts at <b>${th.toFixed(1)}°</b>. Radar and 5G antennas steer this way, with no moving parts.`,
+        math: [['sin θ = Δφ λ / 2πd', `${th.toFixed(1)}°`, `for Δφ = ${L.p.phaseStep}° and d = ${len(L, st.d)}`], ['', `${a.toFixed(1)}°`, 'the beam, measured']] });
     }
 
     // 4. The edges: reflecting ones build standing waves; absorbing ones swallow nearly everything.
@@ -150,10 +151,12 @@ export const wavesStory = {
         const ahead = crestSpacing(L, s.y, Math.round(s.x) + 3 * s.dir, s.dir > 0 ? Nx - L.Ls - 3 : L.Ls + 3, s.dir), behind = crestSpacing(L, s.y, Math.round(s.x) - 3 * s.dir, s.dir > 0 ? L.Ls + 3 : Nx - L.Ls - 3, -s.dir);
         const ta = lam * (1 - M), tb = lam * (1 + M);
         if (hold('doppler', Math.abs(ahead / ta - 1) < 0.2 && Math.abs(behind / tb - 1) < 0.2, 2)) N.add({ kind: 'doppler', group: 'Doppler shifts', key: `doppler|${M}|${f}`, show: { label: 'Select the source', can: () => L.sources.includes(s), run() { L.select(s.id); } }, title: 'Waves bunch ahead, stretch behind',
-          body: `Moving at ${M.toFixed(2)} c, the source chases the waves it sends forward and runs from those it sends back. Ahead they measure <b>${len(L, ahead)}</b> crest to crest, against λ(1 − M) = ${len(L, ta)}; behind, <b>${len(L, behind)}</b> against λ(1 + M) = ${len(L, tb)}. A listener ahead hears f/(1 − M) = ${(f / (1 - M)).toFixed(2)} Hz: the rising pitch of an approaching siren.` });
+          body: `Moving at ${M.toFixed(2)} c, the source chases the waves it sends forward and runs from those it sends back. Ahead the crests crowd to <b>${len(L, ahead)}</b> apart; behind they stretch to <b>${len(L, behind)}</b>. A listener ahead hears ${(f / (1 - M)).toFixed(2)} Hz: the rising pitch of an approaching siren.`,
+          math: [['λ(1 − M)', len(L, ta), 'ahead, predicted'], ['', len(L, ahead), 'measured'], ['λ(1 + M)', len(L, tb), 'behind, predicted'], ['', len(L, behind), 'measured'], ['f/(1 − M)', `${(f / (1 - M)).toFixed(2)} Hz`, 'the pitch heard ahead']] });
       } else if (!N.said(`mach|${M}`)) {
         N.add({ kind: 'doppler', group: 'Doppler shifts', key: `mach|${M}`, tone: 'key', title: `A Mach cone at ${M.toFixed(2)} c`,
-          body: `The source now outruns its own waves, so none can travel ahead of it: they pile up along a cone whose half-angle is asin(1/M) = <b>${degs(Math.asin(1 / M))}</b>. That pile-up is a shock front, the sonic boom of an aircraft or the bow wave of a fast boat.` });
+          body: `The source now outruns its own waves, so none can travel ahead of it: they pile up along a cone whose half-angle is <b>${degs(Math.asin(1 / M))}</b>. That pile-up is a shock front, the sonic boom of an aircraft or the bow wave of a fast boat.`,
+          math: [['θ = asin(1/M)', degs(Math.asin(1 / M)), `the cone's half-angle at M = ${M.toFixed(2)}`]] });
       }
     }
 
@@ -165,7 +168,8 @@ export const wavesStory = {
         let best = 0, at = -1; for (let x = xr + 3; x < Nx - L.Ls - 2; x++) { const v = L.inten[row + x]; if (v > best) { best = v; at = x; } }
         const R = Ny * 0.75, fl = R / (2 * (L.p.glassN - 1)), mid = (xl + xr) / 2;
         if (hold('focus', at > 0, 3)) N.add({ kind: 'focus', group: 'foci', key: `focus|${L.p.glassN}|${f}|${c}`, show: intensity(L), title: 'The lens brings the waves to a focus',
-          body: `The brightest point on the axis lies <b>${len(L, at - mid)}</b> beyond the middle of the lens. Waves cross the glass at c/n = ${spd(L, c / L.p.glassN)}, slowest where it is thickest, so the middle of each front falls behind its edges and the front curves toward a point. A thin lens of these surfaces (radius ${len(L, R)}, n = ${L.p.glassN}) focuses at R/2(n − 1) = ${len(L, fl)}${at - mid < fl * 0.8 ? '. The peak sits nearer: this lens is wide for its curvature, so waves through its outer parts cross the axis sooner (spherical aberration), and at a focus only a few wavelengths across, diffraction pulls the peak toward the lens as well' : ''}.` });
+          body: `The brightest point on the axis lies <b>${len(L, at - mid)}</b> beyond the middle of the lens. Waves cross the glass at ${spd(L, c / L.p.glassN)}, slowest where it is thickest, so the middle of each front falls behind its edges and the front curves toward a point. A thin lens of these surfaces (radius ${len(L, R)}, n = ${L.p.glassN}) focuses at ${len(L, fl)}${at - mid < fl * 0.8 ? '. The peak sits nearer: this lens is wide for its curvature, so waves through its outer parts cross the axis sooner (spherical aberration), and at a focus only a few wavelengths across, diffraction pulls the peak toward the lens as well' : ''}.`,
+          math: [['c/n', spd(L, c / L.p.glassN), 'the speed in the glass'], ['f = R/2(n − 1)', len(L, fl), 'a thin lens\'s focus'], ['', len(L, at - mid), 'the brightest point, measured']] });
       }
     }
 
@@ -173,9 +177,11 @@ export const wavesStory = {
     if (L.cavity && line && steady > 8 && ran > 8) {
       const R = L.resonances(), g = L.cavityGain(), near = Math.abs(R.m - Math.round(R.m)) < 0.06, nodes = L.nodeSpacing(), D = R.D;
       if (g >= 2 && hold('nodes', Number.isFinite(nodes) && Math.abs(nodes / (lam / 2) - 1) < 0.02, 2)) N.add({ kind: 'standing', group: 'standing waves', key: `nodes|${f}|${c}`, show: intensity(L), title: `Nodes ${len(L, nodes)} apart`,
-        body: `In the cavity the water stands still at points <b>${len(L, nodes)}</b> apart, and swings hardest halfway between them. The wave from the source and its reflection from the wall run through each other in opposite directions: where they always cancel is a node, and nodes fall every half wavelength, λ/2 = ${len(L, lam / 2)}. Measured against that: ${pc(Math.abs(nodes / (lam / 2) - 1))}.` });
+        body: `In the cavity the water stands still at points <b>${len(L, nodes)}</b> apart, and swings hardest halfway between them. The wave from the source and its reflection from the wall run through each other in opposite directions: where they always cancel is a node, and nodes fall every half wavelength. Measured against that: ${pc(Math.abs(nodes / (lam / 2) - 1))}.`,
+        math: [['λ/2', len(L, lam / 2), 'node to node, predicted'], ['', len(L, nodes), 'measured']] });
       if (near && hold('ring', g >= 3, 2)) N.add({ kind: 'resonance', group: 'resonances', key: `ring|${f}|${c}`, tone: 'key', show: intensity(L), title: `The cavity rings at ${f} Hz`,
-        body: `At ${f} Hz exactly ${Math.round(R.m)} half-wavelengths fit between the source and the wall, ${len(L, D)} apart, so each reflection comes back in step with the source and adds to what is already there. The swing has built to <b>${g.toFixed(1)}×</b> the source's own, and the damping γ = ${L.p.damp}/s is all that stops it growing. The resonances lie every c/2D = ${R.step.toFixed(2)} Hz: f<sub>m</sub> = m c/2D. A guitar string, an organ pipe and a laser cavity choose their notes this way.` });
+        body: `At ${f} Hz exactly ${Math.round(R.m)} half-wavelengths fit between the source and the wall, ${len(L, D)} apart, so each reflection comes back in step with the source and adds to what is already there. The swing has built to <b>${g.toFixed(1)}×</b> the source's own, and the damping is all that stops it growing. The resonances lie every ${R.step.toFixed(2)} Hz. A guitar string, an organ pipe and a laser cavity choose their notes this way.`,
+        math: [['f<sub>m</sub> = m c/2D', null, 'the resonances'], ['c/2D', `${R.step.toFixed(2)} Hz`, 'from one to the next'], ['γ', `${L.p.damp}/s`, 'the damping that caps the swing']] });
       if (!near && steady > 14 && hold('quiet', g < 1.8, 3)) N.add({ kind: 'standing', group: 'standing waves', key: `quiet|${f}|${c}`, title: `Off resonance, the cavity stays quiet`,
         body: `At ${f} Hz, ${R.m.toFixed(2)} half-wavelengths fit in the cavity, not a whole number, so each reflection returns out of step and cancels part of what the source adds: the swing stays at <b>${g.toFixed(1)}×</b> the source's own. The nearest resonances are ${R.below.toFixed(2)} and ${R.above.toFixed(2)} Hz.` });
     }
@@ -185,7 +191,8 @@ export const wavesStory = {
     if (E && pts.length === 1 && !moving && Math.hypot(pts[0].x - E.x1, pts[0].y - E.y) < 1.5 && ran > 2 * E.a / c + 4) {
       const x = L.ellipseFocus();
       if (hold('ellipse', Number.isFinite(x) && Math.abs(x - E.x2) < lam / 3, 3)) N.add({ kind: 'focus', group: 'foci', key: `ellipse|${f}|${c}`, show: intensity(L), title: 'The mirror gathers the waves at its far focus',
-        body: `The brightest point on the far half of the axis lies <b>${len(L, Math.abs(x - E.x2))}</b> from the ellipse's far focus, ${len(L, E.x2 - E.cx)} from the centre at √(a² − b²). From one focus, every path off the wall to the other focus has the same length, 2a = ${len(L, 2 * E.a)}, so the reflections from all round the wall arrive there in step. Diffraction spreads the focus into a spot about half a wavelength across (λ/2 = ${len(L, lam / 2)}), and the wave straight from the source, crossing it, shifts the brightest point within it. Whispering galleries work this way, and so does the lithotripter, which breaks kidney stones with shock waves gathered by an elliptical reflector.` });
+        body: `The brightest point on the far half of the axis lies <b>${len(L, Math.abs(x - E.x2))}</b> from the ellipse's far focus. From one focus, every path off the wall to the other focus has the same length, so the reflections from all round the wall arrive there in step. Diffraction spreads the focus into a spot about half a wavelength across, and the wave straight from the source, crossing it, shifts the brightest point within it. Whispering galleries work this way, and so does the lithotripter, which breaks kidney stones with shock waves gathered by an elliptical reflector.`,
+        math: [['√(a² − b²)', len(L, E.x2 - E.cx), 'each focus, from the centre'], ['2a', len(L, 2 * E.a), 'every path from focus to wall to focus'], ['λ/2', len(L, lam / 2), 'the width of the spot']] });
     }
 
     // 9. Beats at a probe: two close frequencies fall into and out of step every 1/|f₁ − f₂|.
@@ -193,7 +200,8 @@ export const wavesStory = {
     if (q && fs.length === 2 && !moving) {
       const T = 1 / (fs[1] - fs[0]), bp = L.beatPeriod(q);
       if (hold('beats', Number.isFinite(bp) && Math.abs(bp / T - 1) < 0.05, 2)) N.add({ kind: 'beats', group: 'beats', key: `beats|${fs.join('|')}`, tone: 'key', show: pick, title: `Beats every ${bp.toFixed(2)} s`,
-        body: `The probe's trace swells and falls quiet every <b>${bp.toFixed(2)} s</b>. Sources at ${fs[0].toFixed(2)} and ${fs[1].toFixed(2)} Hz slip one whole cycle against each other every 1/|f₁ − f₂| = ${T.toFixed(2)} s: in step they add, half a cycle apart they cancel. Measured against that: ${pc(Math.abs(bp / T - 1))}. Musicians tune by ear this way, turning a string until the beats against a reference slow and stop.` });
+        body: `The probe's trace swells and falls quiet every <b>${bp.toFixed(2)} s</b>. Sources at ${fs[0].toFixed(2)} and ${fs[1].toFixed(2)} Hz slip one whole cycle against each other every ${T.toFixed(2)} s: in step they add, half a cycle apart they cancel. Measured against that: ${pc(Math.abs(bp / T - 1))}. Musicians tune by ear this way, turning a string until the beats against a reference slow and stop.`,
+        math: [['1/|f₁ − f₂|', `${T.toFixed(2)} s`, 'the beat, predicted'], ['', `${bp.toFixed(2)} s`, 'measured at the probe']] });
     }
 
     // 10. A probe counts the crests that pass it: the source's own frequency wherever it floats, unless the source moves.
@@ -201,14 +209,16 @@ export const wavesStory = {
       const st = L.probeStats(q), f0 = fs[0], cell = clampCell(L, q), inGlass = L.glass[cell] === 1;
       if (!moving && hold('probe', Number.isFinite(st.f) && Math.abs(st.f / f0 - 1) < 0.02, 3)) N.add({ kind: 'probe', group: 'probe readings', key: `probe|${f0}|${inGlass ? 'glass' : 'water'}`, show: pick, title: `The probe counts ${st.f.toFixed(2)} Hz`,
         body: inGlass
-          ? `Inside the glass the probe counts <b>${st.f.toFixed(2)} Hz</b>, the source's ${f0.toFixed(2)} Hz, though the waves there are ${L.p.glassN}× shorter. Each crest that enters the glass leaves it, so crests can neither pile up nor go missing at the boundary: the frequency carries through unchanged, and the slower speed shortens the wavelength instead, λ = c/nf.`
-          : `The probe counts <b>${st.f.toFixed(2)} Hz</b> from the crests passing under it, the source's ${f0.toFixed(2)} Hz: ${pc(Math.abs(st.f / f0 - 1))} apart. Its swing there is ${st.amp.toFixed(2)}, against the source's 1: the wave spreads its energy over a growing circle, so its amplitude falls with distance while the frequency stays the same everywhere.` });
+          ? `Inside the glass the probe counts <b>${st.f.toFixed(2)} Hz</b>, the source's ${f0.toFixed(2)} Hz, though the waves there are ${L.p.glassN}× shorter. Each crest that enters the glass leaves it, so crests can neither pile up nor go missing at the boundary: the frequency carries through unchanged, and the slower speed shortens the wavelength instead.`
+          : `The probe counts <b>${st.f.toFixed(2)} Hz</b> from the crests passing under it, the source's ${f0.toFixed(2)} Hz: ${pc(Math.abs(st.f / f0 - 1))} apart. Its swing there is ${st.amp.toFixed(2)}, against the source's 1: the wave spreads its energy over a growing circle, so its amplitude falls with distance while the frequency stays the same everywhere.`,
+        math: [inGlass && ['λ = c/nf', null, `the wavelength in glass of n = ${L.p.glassN}`], ['f', `${st.f.toFixed(2)} Hz`, 'counted at the probe'], ['', `${f0.toFixed(2)} Hz`, 'the source']] });
       if (moving && pts.length === 1 && L.p.srcSpeed < 1 && Number.isFinite(st.f)) {
         const M = L.p.srcSpeed, up = f0 / (1 - M), down = f0 / (1 + M), near = Math.abs(st.f / up - 1) < 0.04 ? 'ahead' : Math.abs(st.f / down - 1) < 0.04 ? 'behind' : '';
         if (hold('probe-doppler', !!near, 2)) N.add({ kind: 'doppler', group: 'Doppler shifts', key: `probe-doppler|${M}|${f0}|${near}`, show: pick, title: `The probe hears ${st.f.toFixed(2)} Hz`,
           body: near === 'ahead'
-            ? `The probe counts <b>${st.f.toFixed(2)} Hz</b> while the source, at ${M.toFixed(2)} c, comes toward it: f/(1 − M) = ${up.toFixed(2)} Hz from the source's ${f0.toFixed(2)} Hz. Each crest starts closer than the last, so they reach the probe more often than they leave the source.`
-            : `The probe counts <b>${st.f.toFixed(2)} Hz</b> while the source, at ${M.toFixed(2)} c, moves away from it: f/(1 + M) = ${down.toFixed(2)} Hz from the source's ${f0.toFixed(2)} Hz. Each crest starts farther off than the last, so they arrive more slowly than they were made.` });
+            ? `The probe counts <b>${st.f.toFixed(2)} Hz</b> while the source, at ${M.toFixed(2)} c, comes toward it, raising the source's ${f0.toFixed(2)} Hz. Each crest starts closer than the last, so they reach the probe more often than they leave the source.`
+            : `The probe counts <b>${st.f.toFixed(2)} Hz</b> while the source, at ${M.toFixed(2)} c, moves away from it, lowering the source's ${f0.toFixed(2)} Hz. Each crest starts farther off than the last, so they arrive more slowly than they were made.`,
+          math: [near === 'ahead' ? ['f/(1 − M)', `${up.toFixed(2)} Hz`, 'predicted, ahead of the source'] : ['f/(1 + M)', `${down.toFixed(2)} Hz`, 'predicted, behind the source'], ['', `${st.f.toFixed(2)} Hz`, 'counted at the probe']] });
       }
     }
   },

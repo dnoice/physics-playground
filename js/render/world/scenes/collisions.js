@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Scene (digiSpace Edition - v2.26)
+    - Title: Collisions Scene (digiSpace Edition - v2.27)
     - File Name: collisions.js
     - Relative Path: js/render/world/scenes/collisions.js
     - Artifact Type: javascript
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls about the table: the corner caps and trunnion blocks
+      are satin, so the key no longer glares off them; each trunnion runs
+      out of a block let into the table's end, flush with the rail; the
+      rivets sit on the caps' visible brass and are round; the rails' grain
+      bends round the corners; the stand's tubes run where the castings'
+      band holds their collars; the left bearing faces outward.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls: the bed's air holes drilled in its shader, a bore
       under a countersink with depth at any zoom; the steel pan's corners
@@ -25,17 +32,12 @@
       the bed is its own slate, a quiet cloud under a fine grain, where a
       stretched stone map left pale splotches; the balls roll, with twelve
       spots to show it; the floor's mirror leaves out the bed's contents.
-    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to beef up Collisions: the divider stands on the table as
-      blackened steel rails between brass posts, and the demon's door is a
-      brass gate under a lintel that lifts and glows amber as it lets a ball
-      through; balls glint off the rail and a shut door, and take the Side
-      colours.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
     The collisions lab in the 3D mode: a slate air table in a walnut frame
-    with brass corners, carried on trunnions by a blackened steel stand. The
+    with satin brass corners, carried on trunnions that run out of brass
+    blocks at its ends, on a blackened steel stand. The
     table tilts as the lab's gravity rises, like a bagatelle board, and a
     brass lever on the right trunnion reads the angle off a quadrant on the
     stand; dragging the lever tilts the table and sets the gravity. Balls are
@@ -43,6 +45,8 @@
     and they roll as they cross the bed.
 
 ✒ Key Features:
+    - Walnut rails whose grain runs along each side and bends round each
+      rounded corner without a seam, as one board would.
     - Slate bed painted once for each world size: a quiet cloud of its own,
       drawn square so nothing in it stretches, under a grain of one value per
       texel, with a graticule ruled in the lab's pixels. Its air holes are
@@ -97,6 +101,8 @@ const LINER_TOP = TOP - 0.03;
 /* The divider stands as tall as the liner; the demon's posts rise above it to carry the lintel its door hangs from. */
 const FENCE_H = LINER_TOP, POST_H = 2.3 * FENCE_H, DOOR_HOLD = 0.12;
 const LOD = [6, 8, 10, 12, 16, 20, 24, 32];
+/* Where the stand's two tubes run between the castings: their height and how far either side of the trunnions. */
+const BAR = { y: 1.25, z: 0.435 };
 
 const place = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 /* Parts that share a material become one mesh, so the stand costs a draw call and not thirty. */
@@ -113,22 +119,52 @@ function bake(parts) {
 }
 const rail = (w, h, band, y0, y1, corner, bevel) => ringFrame(w, h, band, y1 - y0, corner, bevel);
 const flag = (a, len) => { a.clearUpdateRanges(); a.addUpdateRange(0, len); a.needsUpdate = true; };
-/* ExtrudeGeometry runs its UVs one way across the whole frame; joined rails run with the grain along each side, mitred at the corners. */
+/* ExtrudeGeometry cuts a frame's faces into long triangles, some running from a corner's arc to the far end of a side.
+   The grain bends round each corner (mitreGrain), which a long triangle cannot follow, so every triangle that reaches
+   into a corner (|x| > ax and |y| > ay) is split at its edges' midpoints until its edges are short. Only the flat
+   faces need it: the walls and bevels are cut segment by segment round each arc already. Non-indexed in and out, the
+   input disposed. */
+function fineCorners(g, ax, ay, edge) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, pos = [], nrm = [];
+  const reaches = t => [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([sx, sy]) => Math.max(sx * t[0][0], sx * t[1][0], sx * t[2][0]) > ax && Math.max(sy * t[0][1], sy * t[1][1], sy * t[2][1]) > ay);
+  const mid = (a, b) => a.map((v, k) => (v + b[k]) / 2), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const split = (t, depth) => {
+    const [a, b, c] = t;
+    if (depth > 10 || Math.abs(a[5]) < 0.99 || Math.max(len(a, b), len(b, c), len(c, a)) <= edge || !reaches(t)) { for (const v of t) { pos.push(v[0], v[1], v[2]); nrm.push(v[3], v[4], v[5]); } return; }
+    const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+    for (const s of [[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]]) split(s, depth + 1);
+  };
+  for (let i = 0; i < P.length; i += 9) split([0, 1, 2].map(k => [...P.subarray(i + 3 * k, i + 3 * k + 3), ...N.subarray(i + 3 * k, i + 3 * k + 3)]), 0);
+  g.dispose();
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  return out;
+}
+/* The rails run with the grain along each side and bend it round each rounded corner, as one board would. Across the
+   grain (v) every part counts out from the opening, so the figure meets itself where a side runs into a corner: a
+   side counts its distance out, and a corner its radius about the arc's centre, offset to agree. Along the grain (u)
+   each side is a board with a seed of its own, and a corner blends from one side's value to the other's by angle.
+   Both agree at every edge of every part, so each vertex takes its own part's mapping. The corners' arcs are centred
+   CORNER in from the opening's corners, as ringFrame draws them. Mitred instead, the grain ran straight off each side
+   and met itself on the diagonal. */
 function mitreGrain(g, w, h) {
-  const p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i += 3) {
-    let cx = 0, cy = 0;
-    for (let k = 0; k < 3; k++) { cx += p.getX(i + k) / 3; cy += p.getY(i + k) / 3; }
-    const long = Math.abs(cy) / h > Math.abs(cx) / w, seed = (long ? 0.13 : 0.57) + (cx + cy > 0 ? 0.31 : 0);
-    for (let k = 0; k < 3; k++) {
-      const x = p.getX(i + k), y = p.getY(i + k), z = p.getZ(i + k);
-      uv.setXY(i + k, (long ? x : y) * 0.11 + seed, (long ? y : x) * 2.1 + z * 2.1 + seed);
+  const ax = w / 2 - CORNER, ay = h / 2 - CORNER, f = fineCorners(g, ax, ay, 0.04), p = f.attributes.position, uv = f.attributes.uv;
+  const along = (x, y, long) => (long ? x : y) * 0.11 + (long ? 0.13 : 0.57) + ((long ? y : x) > 0 ? 0.31 : 0);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), dx = Math.abs(x) - ax, dy = Math.abs(y) - ay;
+    if (dx > 0 && dy > 0) {
+      const u0 = along(Math.sign(x) * ax, Math.sign(y) * ay, false), u1 = along(Math.sign(x) * ax, Math.sign(y) * ay, true);
+      uv.setXY(i, u0 + (u1 - u0) * Math.atan2(dy, dx) / (Math.PI / 2), (Math.hypot(dx, dy) + ay + z) * 2.1);
+    } else {
+      const long = dy > dx;
+      uv.setXY(i, along(x, y, long), ((long ? Math.abs(y) : dx + ay) + z) * 2.1);
     }
   }
-  return g;
+  return f;
 }
-/* A domed screw head, a few pixels across at most, so it stays light. */
-const screw = r => turned([[0, r * 0.5], [r * 0.82, r * 0.46], [r, r * 0.22], [r * 1.02, 0]], 10, 3);
+/* A domed screw head, round enough to stay round when the camera comes close. */
+const screw = r => turned([[0, r * 0.5], [r * 0.82, r * 0.46], [r, r * 0.22], [r * 1.02, 0]], 24, 3);
 const frameAt = (y0, y1) => place(0, (y0 + y1) / 2, 0, -Math.PI / 2);
 
 /* One brass corner: an L of plate following the frame's outer radius, around its arc centre. */
@@ -343,12 +379,16 @@ export function createScene(E, lab) {
   const walnut = M.walnut().clone(); walnut.clearcoat = 0.42; walnut.clearcoatRoughness = 0.44; walnut.roughness = 0.54;
   // Flat brass mirrors a dark room as black, so the trim keeps a little of its own colour at every angle.
   const trimBrass = M.brass().clone(); trimBrass.roughnessMap = null; trimBrass.roughness = 0.34; trimBrass.envMapIntensity = 1.3; trimBrass.emissive.set(0x4a3212); trimBrass.emissiveIntensity = 0.32;
-  const woodMesh = solid(new THREE.Mesh(none, walnut)), trimMesh = solid(new THREE.Mesh(none, trimBrass)), steelMesh = solid(new THREE.Mesh(none, blacked));
+  // The corner caps and the trunnion blocks are satin. Polished, a cap's curved face and flat top caught the key's
+  // highlight at almost any angle, a white glare that the bloom spread; turning the key off cleared it, and the room's
+  // reflections did not. Roughness 0.6 without a clear coat spreads that highlight out and keeps the brass looking metal.
+  const capBrass = trimBrass.clone(); capBrass.roughness = 0.6; capBrass.clearcoat = 0;
+  const woodMesh = solid(new THREE.Mesh(none, walnut)), trimMesh = solid(new THREE.Mesh(none, trimBrass)), capMesh = solid(new THREE.Mesh(none, capBrass)), steelMesh = solid(new THREE.Mesh(none, blacked));
   const bedMat = new THREE.MeshPhysicalMaterial({ emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.68, metalness: 0.05, specularIntensity: 0.16, envMapIntensity: 0.7 });
   const bedU = { uLabK: { value: 1 }, uLabC: { value: new THREE.Vector2() }, uKeyL: { value: new THREE.Vector3(0, 10, 0) } };
   drillBed(bedMat, bedU);
   const bed = new THREE.Mesh(none, bedMat); bed.receiveShadow = true;
-  table.add(woodMesh, trimMesh, steelMesh, bed);
+  table.add(woodMesh, trimMesh, capMesh, steelMesh, bed);
   const standSteel = solid(new THREE.Mesh(none, blacked)), standBrass = solid(new THREE.Mesh(none, trimBrass));
   stand.add(standSteel, standBrass);
   // The tilt lever turns with the table, so it carries its own brass, which warms while it is under the pointer or held.
@@ -375,7 +415,7 @@ export function createScene(E, lab) {
     if (key === layoutKey) return;
     layoutKey = key;
     const P = lab.plane3(), hw = P.hw, hh = P.hh, w = 2 * hw, h = 2 * hh, wi = w + 2 * LINER, hi = h + 2 * LINER;
-    for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
+    for (const m of [woodMesh, trimMesh, capMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
     if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
     Object.assign(bedTex, paintBed(E.renderer, W));
     bedMat.map = bedTex.map; bedMat.emissiveMap = bedTex.lines; bedMat.needsUpdate = true;
@@ -389,15 +429,22 @@ export function createScene(E, lab) {
     const cap = new THREE.ExtrudeGeometry(capShape(Rc, 0.3, 0.42), { depth: TOP + SKIRT + 0.012 - 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 3, curveSegments: 20 });
     cap.translate(0, 0, -SKIRT);
     const inlay = rail(wi + 2 * RAIL * 0.46, hi + 2 * RAIL * 0.46, 0.04, TOP - 0.012, TOP + 0.002, CORNER + RAIL * 0.46, 0.002), head = screw(0.03);
-    const plate = roundedBox(0.03, 0.36, 1.02, 0.012, 3), trim = [[inlay, frameAt(TOP - 0.012, TOP + 0.002)]];
+    // Each trunnion runs out of a block let into the table's end: from behind the top rail's face out past the
+    // skirt's, flush with the rail's top and centred on the axle. A plate on the skirt alone stood above the skirt in
+    // front of the set-back rail, with a gap behind it, and the axle rose above the skirt's top.
+    const BK = { back: Xp - 0.16, front: Xp + 0.04, half: TOP + 0.006 }, block = roundedBox(BK.front - BK.back, 2 * BK.half, 1, 0.02, 3);
+    const trim = [[inlay, frameAt(TOP - 0.012, TOP + 0.002)]], caps = [];
     // The cap's shape lies in +x, +y, which lands on the table's +x, -z corner; each corner turns it about the normal.
+    // The top rail covers the cap inside its own outer radius, CORNER + RAIL about the arc centre, so the cap's top
+    // shows between there and its eased outer edge: the rivets run round the middle of that band, on the cap's top.
+    const capTop = TOP - 0.006, band = (CORNER + RAIL + Rc - 0.012) / 2;
     for (const [sx, sz, a] of [[1, -1, 0], [1, 1, -Math.PI / 2], [-1, 1, Math.PI], [-1, -1, Math.PI / 2]]) {
-      trim.push([cap, place(cx * sx, 0, cz * sz, 0, a, 0).multiply(place(0, 0, 0, -Math.PI / 2))]);
-      for (const [dx, dz] of [[0.34, 0.34], [0.46, 0.07], [0.07, 0.46]]) trim.push([head, place(sx * (cx + dx), TOP + 0.003, sz * (cz + dz))]);
+      caps.push([cap, place(cx * sx, 0, cz * sz, 0, a, 0).multiply(place(0, 0, 0, -Math.PI / 2))]);
+      for (const d of [15, 45, 75]) { const t = d * Math.PI / 180; trim.push([head, place(sx * (cx + band * Math.cos(t)), capTop - 0.001, sz * (cz + band * Math.sin(t)))]); }
     }
     for (const s of [-1, 1]) {
-      trim.push([plate, place(s * (Xp + 0.012), 0, 0)]);
-      for (const [y, z] of [[-0.12, -0.42], [0.12, -0.42], [-0.12, 0.42], [0.12, 0.42]]) trim.push([head, place(s * (Xp + 0.028), y, z, 0, 0, -s * Math.PI / 2)]);
+      caps.push([block, place(s * (BK.back + BK.front) / 2, 0, 0)]);
+      for (const [y, z] of [[-0.11, -0.38], [0.11, -0.38], [-0.11, 0.38], [0.11, 0.38]]) trim.push([head, place(s * (BK.front - 0.001), y, z, 0, 0, -s * Math.PI / 2)]);
     }
 
     const liner = rail(w, h, LINER, -0.03, LINER_TOP, 0.014, 0.008), pan = slab(w + 2 * (OUT - 0.08), h + 2 * (OUT - 0.08), OUT - 0.08 - LINER + CORNER, 0.1, 0.02);
@@ -410,8 +457,8 @@ export function createScene(E, lab) {
     for (const x of [-0.5, -0.25, 0.25, 0.5]) steel.push([ribZ, place(x * w * 0.96, -SKIRT - 0.13, 0)]);
     trim.push([boss, place(0, -SKIRT - 0.08, 0, Math.PI)]);
     for (const s of [-1, 1]) { steel.push([axle, place(s * (Xp + 0.4), 0, 0, 0, 0, Math.PI / 2)]); trim.push([dome, place(s * (Xt + 0.42), 0, 0, 0, 0, -s * Math.PI / 2)]); }
-    steelMesh.geometry = bake(steel); trimMesh.geometry = bake(trim);
-    for (const g of [cap, inlay, head, plate, liner, pan, ribX, ribZ, boss, axle, dome]) g.dispose();
+    steelMesh.geometry = bake(steel); trimMesh.geometry = bake(trim); capMesh.geometry = bake(caps);
+    for (const g of [cap, inlay, head, block, liner, pan, ribX, ribZ, boss, axle, dome]) g.dispose();
     // The tilt lever on the right trunnion: a hub on the axle, an arm that reads the quadrant, and a knob to hold.
     const XL = Xt + 0.3, hub = turned([[0.1, 0], [0.13, 0.006], [0.14, 0.02], [0.14, 0.04], [0.13, 0.054], [0.1, 0.06]], 32, 4);
     const arm = roundedBox(0.026, 0.05, 1.02, 0.01, 2), knob = turned([[0.026, 0], [0.026, 0.05], [0.042, 0.075], [0.064, 0.115], [0.07, 0.16], [0.062, 0.205], [0.036, 0.232], [0, 0.24]], 28, 5);
@@ -422,19 +469,24 @@ export function createScene(E, lab) {
     // The stand: two end castings on foot beams, tied by two tubes, with a quadrant on the right bearing.
     const cast = trestle(H), beam = roundedBox(0.52, 0.2, 3.5, 0.05, 4), tube = new THREE.CylinderGeometry(0.085, 0.085, 2 * Xt, 24);
     const stud = new THREE.CylinderGeometry(0.042, 0.042, 0.16, 16), pad = turned([[0, 0], [0.17, 0], [0.18, 0.022], [0.15, 0.05], [0.06, 0.075], [0.046, 0.09]], 32, 5);
-    const nut = new THREE.CylinderGeometry(0.085, 0.085, 0.036, 6), collar = turned([[0.09, 0], [0.135, 0.008], [0.14, 0.03], [0.14, 0.09], [0.135, 0.112], [0.09, 0.12]], 28, 4);
+    const nut = new THREE.CylinderGeometry(0.085, 0.085, 0.036, 6), collar = turned([[0.09, 0], [0.11, 0.008], [0.115, 0.03], [0.115, 0.09], [0.11, 0.112], [0.09, 0.12]], 28, 4);
     const bush = turned([[0.11, 0], [0.2, 0.004], [0.22, 0.02], [0.22, 0.05], [0.2, 0.066], [0.11, 0.07]], 32, 4), flange = turned([[0.16, 0], [0.33, 0.004], [0.345, 0.02], [0.345, 0.05], [0.33, 0.066], [0.16, 0.07]], 40, 4);
     const standBolt = screw(0.03), sector = new THREE.Shape(), tick = roundedBox(0.01, 0.012, 0.09, 0.003, 1), ticks = [];
     sector.absarc(0, 0, 0.84, -0.86, 0.1, false); sector.absarc(0, 0, 0.42, 0.1, -0.86, true);
     const plateQ = new THREE.ExtrudeGeometry(sector, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelOffset: -0.008, bevelSegments: 2, curveSegments: 24 }).rotateY(-Math.PI / 2);
     const standS = [], standB = [];
+    // Each bearing's flanges and bushes face away from its casting, the left one's mirrored: turned the same way on
+    // both sides, the left bearing's sank into its casting with its bolt heads.
     for (const s of [-1, 1]) {
-      standS.push([cast, place(s * Xt, 0, 0)], [beam, place(s * Xt, 0.22, 0)], [flange, place(s * (Xt + 0.14), H, 0, 0, 0, -Math.PI / 2)], [flange, place(s * (Xt - 0.14), H, 0, 0, 0, Math.PI / 2)]);
-      standB.push([bush, place(s * (Xt + 0.19), H, 0, 0, 0, -Math.PI / 2)], [bush, place(s * (Xt - 0.19), H, 0, 0, 0, Math.PI / 2)]);
+      standS.push([cast, place(s * Xt, 0, 0)], [beam, place(s * Xt, 0.22, 0)], [flange, place(s * (Xt + 0.14), H, 0, 0, 0, -s * Math.PI / 2)], [flange, place(s * (Xt - 0.14), H, 0, 0, 0, s * Math.PI / 2)]);
+      standB.push([bush, place(s * (Xt + 0.19), H, 0, 0, 0, -s * Math.PI / 2)], [bush, place(s * (Xt - 0.19), H, 0, 0, 0, s * Math.PI / 2)]);
       for (const z of [-1.5, 1.5]) { standS.push([pad, place(s * Xt, 0, z)], [stud, place(s * Xt, 0.09, z)]); standB.push([nut, place(s * Xt, 0.092, z)]); }
-      for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3; standB.push([standBolt, place(s * (Xt + 0.21), H + 0.265 * Math.sin(a), 0.265 * Math.cos(a), 0, 0, -Math.PI / 2)]); }
+      for (let k = 0; k < 6; k++) { const a = (k + 0.5) * Math.PI / 3; standB.push([standBolt, place(s * (Xt + 0.21), H + 0.265 * Math.sin(a), 0.265 * Math.cos(a), 0, 0, -s * Math.PI / 2)]); }
     }
-    for (const z of [-0.56, 0.56]) { standS.push([tube, place(0, 0.98, z, 0, 0, Math.PI / 2)]); for (const s of [-1, 1]) standB.push([collar, place(s * (Xt - 0.11), 0.98, z, 0, 0, s * Math.PI / 2)]); }
+    // The two tubes tie the castings where each casting's solid band is widest for its height, measured off trestle():
+    // at 1.25 the band holds a circle of 0.135 about |z| 0.435, so a collar of 0.115 sits wholly on the casting's face.
+    // Lower down the band narrows, and at 0.98 a collar of 0.14 hung past its outer edge and over the window.
+    for (const z of [-BAR.z, BAR.z]) { standS.push([tube, place(0, BAR.y, z, 0, 0, Math.PI / 2)]); for (const s of [-1, 1]) standB.push([collar, place(s * (Xt - 0.11), BAR.y, z, 0, 0, s * Math.PI / 2)]); }
     standB.push([plateQ, place(Xt + 0.27, H, 0)]);
     // Degrees of tilt, from level down to 45, read by the needle on the axle.
     for (let d = 0; d <= 45; d += 5) { const a = d * Math.PI / 180, r = d % 15 === 0 ? 0.74 : 0.77; ticks.push([tick, place(Xt + 0.274, H - Math.sin(a) * r, Math.cos(a) * r, a, 0, 0, 1, 1, d % 15 === 0 ? 1.5 : 0.8)]); }
@@ -774,7 +826,7 @@ export function createScene(E, lab) {
   // tilt that would bring its knob nearest a stage point, and where the knob is on the stage now. They read the camera
   // of the last frame drawn, which is the one the pointer sees.
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), kp = new THREE.Vector3(), kq = new THREE.Vector3(), grip = new THREE.Sphere();
-  const blockers = [woodMesh, trimMesh, steelMesh, standSteel, standBrass];
+  const blockers = [woodMesh, trimMesh, capMesh, steelMesh, standSteel, standBrass];
   let cam = null, vw = 1, vh = 1;
   const onStage = v => { kq.copy(v).project(cam); return kq.z < 1 ? { x: (kq.x + 1) / 2 * vw, y: (1 - kq.y) / 2 * vh } : null; };
   // The knob's middle in the scene, with the table turned to angle a about the trunnions.
@@ -847,9 +899,9 @@ export function createScene(E, lab) {
     onTier(tier) { reflective = tier.reflect > 0; decalMat.uniforms.uBleed.value = reflective ? 0.22 : 0.14; },
     dispose() {
       if (lab.lever3 === lever3) { lab.lever3 = null; lab.leverHot = false; }
-      studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); leverBrass.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
+      studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); leverBrass.dispose(); capBrass.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
       for (const g of spheres.values()) g.dispose();
-      for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
+      for (const m of [woodMesh, trimMesh, capMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
       heroGeo.dispose(); decalGeo.dispose(); seamGeo.dispose(); seamMat.dispose(); ballDepth.dispose(); poolGeo.dispose(); none.dispose(); unitBox.dispose(); unitPost.dispose(); doorBrass.dispose();
       if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
       heroGhost.dispose(); hero.dispose(); balls.dispose(); decals.dispose(); glints.dispose();

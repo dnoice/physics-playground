@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.26)
+    - Title: Architecture Guide (digiSpace Edition - v2.27)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the math rows of a
+      moment and of an insight, mathHTML() and mathText(), and the block's
+      styles. On his call that the table looked off-centre from the side:
+      rig3.xLine under The plane camera.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls: Collisions' wrapped edges in the solver (folding,
       the minimum image, the divider's side), the pressure (the virial)
@@ -347,8 +352,8 @@ A lab is an object registered in `js/labs/index.js`. The registry adds
 | `units`, `unitTable(sys)`, `scaleNote`, `timeNote(t)` | Real-world units: `units = { len, m }` names the lab's length unit and its size in metres; `unitTable` replaces the conversions outright (Gravity's AU and km/s); `scaleNote` explains the scale in the Units section of Settings; `timeNote` adds to the run's clock on the stage (`#hud-time`) and to the Story's time stamps |
 | `selfCam`, `camLocked()`, `onUserPan()`, `onCamZoom()`, `frameView()`, `navExtras[]` | Labs with their own camera (gravity) and extra gizmo buttons |
 | `zoomPace()`, `zoomLimits3()` | How strongly the user's zoom controls act (the wheel, the rail's buttons and drag, the keys raise their factor to this power; Gravity's Solar System, eight decades of scale, returns 2), and Gravity's 3D zoom limits as multiples of the framing distance. Pinch and scripted zooms keep their exact factor |
-| `diagnose()`, `perfFixes()`, `drawFixes()`, `sane()`, `watchDraw(perf)` | Insights with fixes, frame-budget and drawing fixes, a NaN guard, and a twice-a-second look at drawing cost |
-| `narrate(N)`, `storyHint` | The lab's narrator, mixed in by the registry from `js/labs/story/<id>.js`: called four times a second while the run moves, it adds moments to the Story with `N.add({ kind, title, body, tone, group, key, show, fixes })`; `N.fresh` says the story just began (rebuild the watch), `N.said(key)` whether a once-only moment was told. `storyHint` is the empty Story's text |
+| `diagnose()`, `perfFixes()`, `drawFixes()`, `sane()`, `watchDraw(perf)` | Insights with fixes (`{ id, level, title, body, math, fixes }`; `math` as in a moment, see The Story), frame-budget and drawing fixes, a NaN guard, and a twice-a-second look at drawing cost |
+| `narrate(N)`, `storyHint` | The lab's narrator, mixed in by the registry from `js/labs/story/<id>.js`: called four times a second while the run moves, it adds moments to the Story with `N.add({ kind, title, body, math, tone, group, key, show, fixes })`; `N.fresh` says the story just began (rebuild the watch), `N.said(key)` whether a once-only moment was told. `storyHint` is the empty Story's text |
 | `snapshot()`, `restore(s)`, `histBudget`, `histInterval` | Rewind history |
 | `serialize()`, `deserialize(o)` | Saved states (`genericState` from `core/codec.js` derives them from snapshot and restore) |
 | `dataColumns[]`, `dataRow()`, `trackColumns[]`, `trackRows(out)`, `trackLabel` | Datasets and per-object tracks; the first column is always simulated time |
@@ -395,6 +400,13 @@ hooks the shell calls: `c3()`, `basis3()`, `pick3(screenPoint)`,
 the director it adds `aim3(x, y)`, which turns a world point into an orbit
 target in the scene with the scene units per world unit there, and it
 offers `home3()`, the framing that `frame3()` goes to.
+
+A lab whose apparatus turns on a line along x can name it with
+`rig3.xLine: [y, z]`, its offset from the plane's origin. The right and
+left axis views then look level down that line. They pivot on the plane's
+near edge, with the camera kept where it was, so parts on the line meet
+and a zoom closes in on that end. Collisions names its trunnions this way
+and sets `pitchMin: 0`, so the camera can come down to level.
 
 The long side of every world is 10 scene units, so lights and materials read
 the same in every lab at every window size. `plane3()` maps world (x, y) into
@@ -834,8 +846,18 @@ allocates nothing per frame. Gravity's narrator caps its work at any body count:
 follows at most 40 bodies (named ones and those placed by hand first) and tests
 the 12 heaviest as hosts and perturbers.
 
-A moment is `{ kind, title, body, tone, group, key, show, fixes, t }`:
+A moment is `{ kind, title, body, math, tone, group, key, show, fixes, t }`:
 
+- `body` says what happened, in prose; `math` holds its formulas and numbers
+  as rows of `[expression, value, note]`, each an HTML string. A row with an
+  empty expression continues the row above (a measurement under its
+  prediction), a row with no value is a law that spans both columns, and a
+  falsy row is skipped, so a narrator can write `cond && [...]`.
+  `mathHTML(rows)` in `js/shell/story.js` draws them as `.moment-math`, a
+  three-column grid styled in `css/tiles.css` that stacks in a tile under
+  560 px; `mathText(rows)` gives the same rows as plain lines, which
+  `story.list()` returns as each moment's `math`. A lab's `diagnose()` may
+  give an insight the same `math`, and the Now view draws it the same way.
 - `kind` picks its glyph from `STORY_ICON` in `js/core/icons.js`; `tone` is
   `event`, `key` (announced) or `warn` (announced, amber edge).
 - `group`, a plural noun, folds a repeat into the newest entry of its kind

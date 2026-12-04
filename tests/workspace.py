@@ -1,17 +1,19 @@
 """
 ✒ Metadata
-    - Title: Workspace Tests (digiSpace Edition - v2.24)
+    - Title: Workspace Tests (digiSpace Edition - v2.27)
     - File Name: workspace.py
     - Relative Path: tests/workspace.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — The
+      Story's number check reads a moment's math lines along with its body.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — End on
       the tool rail is held to the rail's own last tool, which Waves' new
       Probe tool made Probe, not Glass, and it must take the focus too.
@@ -20,36 +22,7 @@
       heights from the floor up, no part of Telemetry, Inspect or Insights
       crosses its pane's bottom edge outside a scrolling list; the shortest
       deck drops the readings, and a tall one hides nothing.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — One
-      control per figure, with the focus caption's Pin to Telemetry; the
-      objects list lists, sorts, selects by click and Enter and keeps focus;
-      every lab keeps the selection contract; 1200 balls draw only the rows in
-      view; the pane stays read-only. On Dennis's call for drag handles: the
-      grip replaces the size button in the deck checks (a double-click steps
-      the presets; Home, End and Enter pick them). The grips' own checks:
-      separators that give their size, bands over the gaps that spare every
-      tab and player button, drags that resize and are remembered, the keys,
-      the stage kept usable at the limits and from stored extremes, and the
-      inspector's grip hidden in focus mode and in one column. On Dennis's
-      call for an honest Insights tab: the tab is bare when nothing stands and
-      nothing is unseen, a warning shows in its colour, and the unseen count
-      is neutral; units are read from the Units section.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for Insights that narrate the run: the Story's checks. A
-      brown dwarf dropped at the Star system's edge moves the barycentre and
-      reshapes orbits, and a star dropped there leaves the inner planets
-      watched; three fast throws into Empty sky each get explained, then
-      what follows, and two mergers in one look are both told; Collisions
-      and Chaos tell their own moments; the unread count, the keyboard and
-      focus through a fold, Show me, pause, rewind and a new scene. Insights
-      now opens on its Story, or on Now while a warning stands, so the pane
-      checks read both views. On Dennis's call for one settings dialog: U
-      opens its Units section with focus on the current system, and Escape
-      closes it.
-    - 2.4.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the unified interaction architecture of release 2.4.0: the stage
-      rail, view modes, Chaos's three views, the deck workspace, object
-      inspection and unit systems.
+    Earlier entries: see CHANGELOG.md
 
 ✒ Description:
     Drives the 2.4.0 workspace in the flat view: the rail that keeps its
@@ -497,7 +470,9 @@ with sync_playwright() as p:
     ok("story_giant_reshapes_orbits", bool(kinds() & {"perturb", "pass", "cross", "packed", "resonance", "capture", "loss", "merge"}), kinds())
     lst = story()
     ok("story_newest_first", all(lst[i]["t"] >= lst[i + 1]["t"] for i in range(len(lst) - 1)) and len(lst) <= 60, [round(m["t"], 2) for m in lst])
-    ok("story_numbers_and_causes", all(any(c.isdigit() for c in m["body"]) for m in lst), [m["title"] for m in lst if not any(c.isdigit() for c in m["body"])])
+    # A moment's figures may stand in its math block, set apart under the prose, so both count.
+    told = lambda m: m["body"] + " " + " ".join(m["math"])
+    ok("story_numbers_and_causes", all(any(c.isdigit() for c in told(m)) for m in lst), [m["title"] for m in lst if not any(c.isdigit() for c in told(m))])
     # The unread count rides on the Insights tab and clears when the Story is read.
     pg.wait_for_timeout(400)
     ok("story_unread_on_tab", pg.is_visible("#dt-story-n") and int(pg.inner_text("#dt-story-n").split()[0]) > 0, pg.inner_text("#dt-story-n"))
