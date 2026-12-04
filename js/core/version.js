@@ -1,23 +1,23 @@
 /*
 ✒ Metadata
-    - Title: App Version (digiSpace Edition - v2.24)
+    - Title: App Version (digiSpace Edition - v2.25)
     - File Name: version.js
     - Relative Path: js/core/version.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.25.0.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.24.0.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.23.0.
-    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
-      2.22.0.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -37,4 +37,4 @@
       16.4+)
 ---------
 */
-export const APP = { name: 'Physics Playground', version: '2.24.0', home: 'https://dnoice.github.io/physics-playground/', source: 'https://github.com/dnoice/physics-playground' };
+export const APP = { name: 'Physics Playground', version: '2.25.0', home: 'https://dnoice.github.io/physics-playground/', source: 'https://github.com/dnoice/physics-playground' };

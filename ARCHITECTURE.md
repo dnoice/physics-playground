@@ -1,17 +1,23 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.24)
+    - Title: Architecture Guide (digiSpace Edition - v2.25)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls for the Collisions table: the grip3 hooks a 3D lab may
+      give the stage, the scene's lever3 and how the lever sets Gravity, the
+      rolling balls, the floor's mirror leaving out what it cannot see, a
+      smaller box keeping the path on the table, and the haze running on past
+      the floor.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: probes (their clock, stats,
       beat envelope, trace and buoys), the cavity's measurements and why the
@@ -323,6 +329,7 @@ A lab is an object registered in `js/labs/index.js`. The registry adds
 | `dock`, `pointerDown`, `pointerMove`, `pointerUp`, `pointerCancel`, `cursorAt` | Tools on the stage; points arrive in world units unless `screenInput` is set, in 3D through a ray onto the simulation plane. `pointerCancel` drops the gesture without committing it |
 | `views` | View modes as `{ key, label, options: [{ id, label, icon, tip, hint }] }`, shown as the rail's View group; a view changes only what is drawn (Chaos, Waves) |
 | `rig3`, `tilt3()`, `overlay3(g, w, h)` | Where the plane stands in 3D, its angle if it moves, and screen overlays drawn after the frame |
+| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
 | `zoomRange` | `[lo, hi]` zoom limits for the 2D camera |
 | `groups[]` | The Controls page's sections in order, as `{ id, label, icon }`; a lab without them gets one section |
 | `actions[]` | Quick actions, shown first on the Controls page |
@@ -435,7 +442,18 @@ so it edges the apparatus without a streak across the floor. Around that:
   from the lamp and a fade into the floor. A line that grazes the rim
   crosses little of the beam, so the edges are soft from every angle; drawn
   as a shell, the cone showed a hard rim where it met the floor when seen
-  from above.
+  from above. The beam is wide and leans, so where its axis meets the floor
+  its upper side is still well above it; it runs on to 1.45 times that
+  distance and fades out over the extra, so it is never cut off by a plane:
+  ending at the axis's floor point, it drew a straight edge of light across
+  the backdrop from a table's end. The mesh is set out so its facets hold
+  the whole cone, and with the eye inside the beam its inner faces carry the
+  walk.
+- **The floor's mirror pass leaves out what the floor cannot see**
+  (`studio.floor.hide`): the studio's own haze and contact pools, and
+  whatever a scene adds, as Collisions adds everything on its bed, which
+  the table hides from below. With 1200 balls that pass had been drawing
+  every ball, decal and reflection a second time.
 
 Every apparatus can be walked all the way round, so backs are finished:
 - **Enamel for backs** (`M.enamel()`). It is a dielectric, because bare
@@ -453,6 +471,32 @@ three.js. The Chaos phase view paints `drawPhase` onto a screen whose face
 lies exactly over the map's world rectangle on the simulation plane, so
 `pick3` lands clicks and the hover preview on the same angles as in 2D, and
 the scene needs no picking code of its own.
+
+A scene can also hand its lab what only the scene knows, and take it back
+on `dispose`: Cloth's `relief3`, and Collisions' `lever3`. The tilt lever
+turns with the table on the right trunnion, so only the scene knows where
+it is. `lever3.hit(s, reach)` casts a ray through the stage point at the
+knob and the arm, or takes a point within `reach` pixels of the knob, and
+refuses a hit the table or the stand stands in front of. `lever3.angle(s)`
+is the tilt that brings the knob nearest the stage point on the screen, so
+the drag follows the pointer from any side, and `lever3.knob()` is where
+the knob is on the stage, for the reading beside it. The lab turns the
+angle into Gravity with `gravityFor`, the inverse of `tiltFor`, on the
+control's own steps of 10, through `setParam`, so the control, the
+readouts and the run follow the lever. While the lever is held the table
+follows it exactly; let go, it eases to the tilt of the gravity it set. A
+press that moves it less than a third of a degree leaves Gravity alone, so
+a gravity past the table's room is not dropped to it by a click.
+
+Collisions' balls roll as they cross the bed. Each keeps an orientation,
+turned every frame by the ground it covered, as a ball rolling without
+slipping turns about the axis across its path by the distance over its
+radius, and about the vertical by the lab's own spin; twelve faint spots,
+at an icosahedron's corners, show the turning, and the one where the 2D
+view's spin dot sits grows while spin is shown. It is cosmetic: the
+simulation's discs slide on air, as on an air table. The orientation is
+kept by slot and checked against each ball's `uid`, so a ball moved into
+a removed ball's slot keeps its own; a new ball starts at a random turn.
 
 ### Graphics tiers
 
@@ -914,6 +958,10 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   collision counts once; the mean free path is the mean speed over the
   collisions per ball per second, blended in at a fifth a second like the
   pressure, and checked against `freePath()`, λ = 1/(2√2 n σ g(σ)).
+- A smaller Collisions box (`onResize`) sets the balls it left outside back
+  inside it, which a paused gas would otherwise leave off the table until
+  its next step, and keeps only the newest run of the tracer's path that
+  lies inside, so none of it is drawn over the void past the rail.
 - Fluid's floats live in `obs` beside its posts, told apart by a density
   (`rho`, against water's). A float's mass in particles (`floatMass()`) is
   its density times the liquid its disc, r + ¼ spacing, would displace at a

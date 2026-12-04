@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: World Studio (digiSpace Edition - v2.24)
+    - Title: World Studio (digiSpace Edition - v2.25)
     - File Name: studio.js
     - Relative Path: js/render/world/studio.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's report of a hard light edge across the Collisions backdrop: the
+      haze ended at the floor under its axis, where its wide, leaning cone was
+      still well above the floor. It now runs on and fades out, its mesh holds
+      the whole cone, and an eye inside the beam sees it from within.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to soften the sharp, sudden light beam: the haze is traced
       as a volume through the key's cone, with the key's own penumbra and a
@@ -21,14 +26,6 @@
       free their map, the floor's mirror pass gives the contact pools and the
       haze back as it found them, and a pool fitted later follows the budget,
       so contact shadows switched off stay off.
-    - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to polish every world: the backdrop's glow follows the
-      camera; a shadowless fill follows it too, light-linked away from the
-      floor, with a warm bounce; contact shadows on every tier; a polished
-      concrete floor whose key glint is kept faint; a haze beam on High and
-      Ultra; and the environment resolution and shadow penumbra from the tier.
-      A rebaked environment frees its render target with its texture, where
-      only the texture had been freed.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -53,7 +50,10 @@
     - Contact shadows under every apparatus on every tier, fitted to it or
       given by the scene; a haze beam from the key on High and Ultra, traced
       as a volume with the key's own penumbra, so its edges are soft from
-      every angle.
+      every angle, running on past the floor under its axis to fade out, so
+      no edge crosses the backdrop.
+    - A scene can leave out of the floor's mirror pass what the floor cannot
+      see (floor.hide), as Collisions does with everything on its bed.
     - Every expensive part reads the active graphics tier.
 
 ✒ Other Important Information:
@@ -155,53 +155,75 @@ function createContact() {
 }
 
 /* ---------- haze ---------- */
-/* The key's beam through the studio air, traced as a volume rather than drawn as a shell. The cone's surface only
-   decides where a line of sight enters the beam; from there the shader walks the line to where it leaves (through
-   the cone's side, the floor or the far end) and adds up the light along it. That light has the lamp's own soft
-   edge, the penumbra the spotlight itself is given, so the beam is brightest along its core and thins to nothing at
-   its rim; it rises gently from the lamp and fades into the floor over the lowest quarter of the lamp's height. A
-   line that crosses the beam near its rim crosses little of it, so the silhouette is soft by construction. Added
-   light, never drawn into depth; the walk starts at a different point in each pixel so its steps do not band. */
+/* The key's beam through the studio air, traced as a volume rather than drawn as a shell. The shader finds where a
+   line of sight runs inside the beam's cone, cut by the floor and the beam's far end, and adds up the light along
+   that stretch. The light has the lamp's own soft edge, the penumbra the spotlight itself is given, so the beam is
+   brightest along its core and thins to nothing at its rim; it rises gently from the lamp and fades into the floor
+   over the lowest quarter of the lamp's height. The beam is wide and leans, so where its axis meets the floor its
+   upper side is still well above it: the beam runs on past that point and fades out on the way, so no plane ever
+   cuts it off. The cone's surface only gives each pixel one fragment: its outside while the camera is outside, its
+   inside while the camera stands in the beam. Added light, never drawn into depth; the walk starts at a different
+   point in each pixel so its steps do not band. */
+const HAZE_RUN = 1.45;
 function createHaze(O) {
   const from = new THREE.Vector3(...O.keyPos), to = new THREE.Vector3(...O.keyTarget), dir = to.clone().sub(from).normalize();
-  // Down to the floor along the beam, a little past the target; as wide as the key's own cone.
-  const len = Math.min(60, from.y / Math.max(0.2, -dir.y)) * 1.02, tan = Math.tan(O.keyAngle), r1 = tan * len;
+  // How far the axis runs to the floor; the beam runs on to HAZE_RUN times that, fading to nothing over the extra.
+  const reach = Math.min(60, from.y / Math.max(0.2, -dir.y)), len = reach * HAZE_RUN, tan = Math.tan(O.keyAngle);
   const soft = Math.tan(O.keyAngle * (1 - (O.keyPenumbra ?? 0.85))) / tan;
-  const geo = new THREE.CylinderGeometry(0.18, r1, len, 48, 1, true);
+  // The facets are chords, so the rim is set out to the circle's tangents and the mesh holds the whole cone.
+  const r0 = 0.18, r1 = tan * len / Math.cos(Math.PI / 48);
+  const geo = new THREE.CylinderGeometry(r0, r1, len, 48, 1, true);
   geo.translate(0, -len / 2, 0);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
     uniforms: {
-      uColor: { value: new THREE.Color(O.keyColor) }, uStrength: { value: O.haze ?? 0.05 }, uLen: { value: len }, uTan: { value: tan },
+      uColor: { value: new THREE.Color(O.keyColor) }, uStrength: { value: O.haze ?? 0.05 }, uReach: { value: reach }, uLen: { value: len }, uTan: { value: tan },
       uSoft: { value: soft }, uFrom: { value: from }, uDir: { value: dir }, uFade: { value: Math.max(1.5, from.y * 0.25) },
     },
     vertexShader: `varying vec3 vW;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vW; uniform vec3 uColor, uFrom, uDir; uniform float uStrength, uLen, uTan, uSoft, uFade;
-      // The beam's light at p: the lamp's soft edge across it, rising from the lamp, thinning with distance and
-      // fading into the floor (at y = 0).
+    fragmentShader: `varying vec3 vW; uniform vec3 uColor, uFrom, uDir; uniform float uStrength, uReach, uLen, uTan, uSoft, uFade;
+      // The beam's light at p: the lamp's soft edge across it, rising from the lamp, thinning with distance, fading
+      // out past the point where the axis meets the floor, and fading into the floor (at y = 0).
       float beam(vec3 p){
         vec3 v = p - uFrom; float s = dot(v, uDir);
         if (s <= 0.0) return 0.0;
-        float q = length(v - s * uDir) / (s * uTan), t = s / uLen;
-        return (1.0 - smoothstep(uSoft, 1.0, q)) * smoothstep(0.0, 0.3, t) * (1.0 - 0.5 * t) * smoothstep(0.0, uFade, p.y);
+        float q = length(v - s * uDir) / (s * uTan), t = s / uReach;
+        return (1.0 - smoothstep(uSoft, 1.0, q)) * smoothstep(0.0, 0.3, t) * max(1.0 - 0.5 * t, 0.0)
+          * (1.0 - smoothstep(1.0, ${HAZE_RUN.toFixed(3)}, t)) * smoothstep(0.0, uFade, p.y);
       }
       void main(){
         vec3 ro = cameraPosition, rd = normalize(vW - ro), co = ro - uFrom;
-        float t0 = length(vW - ro), t1 = t0 + 2.0 * uLen, dd = dot(rd, uDir), cd = dot(co, uDir), k = 1.0 + uTan * uTan;
-        // Where the line leaves the cone's side: the root of |v|^2 = k (v.dir)^2 other than the one it entered by.
-        float a = 1.0 - k * dd * dd, b = 2.0 * (dot(co, rd) - k * cd * dd), c = dot(co, co) - k * cd * cd, D = b * b - 4.0 * a * c;
-        if (D > 0.0 && abs(a) > 1e-5) {
-          float r = sqrt(D), ra = (-b - r) / (2.0 * a), rb = (-b + r) / (2.0 * a), other = abs(ra - t0) > abs(rb - t0) ? ra : rb;
-          if (other > t0) t1 = min(t1, other);
+        float dd = dot(rd, uDir), cd = dot(co, uDir), k = 1.0 + uTan * uTan;
+        // Inside the cone where |v|^2 <= k (v.dir)^2: between the two roots when a > 0, beyond them when a < 0, where
+        // the line runs within the cone's angle and only one side of the roots lies ahead of the lamp.
+        float a = 1.0 - k * dd * dd, b = 2.0 * (dot(co, rd) - k * cd * dd), c = dot(co, co) - k * cd * cd, lo = 0.0, hi = 1e5;
+        if (abs(a) < 1e-6) {
+          if (abs(b) < 1e-9) discard;
+          if (b > 0.0) hi = -c / b; else lo = -c / b;
+        } else {
+          float D = b * b - 4.0 * a * c;
+          if (D <= 0.0) { if (a > 0.0) discard; }
+          else {
+            float r = sqrt(D), ra = (-b - r) / (2.0 * a), rb = (-b + r) / (2.0 * a), t0 = min(ra, rb), t1 = max(ra, rb);
+            if (a > 0.0) { lo = t0; hi = t1; } else if (dd > 0.0) lo = t1; else hi = t0;
+          }
         }
-        // Or through the floor, the far end, or back past the lamp.
-        if (rd.y < 0.0) t1 = min(t1, -ro.y / rd.y);
-        if (dd > 0.0) t1 = min(t1, (uLen - cd) / dd); else if (dd < 0.0) t1 = min(t1, -cd / dd);
-        float L = max(t1 - t0, 0.0), dt = L / 16.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), sum = 0.0;
-        for (int i = 0; i < 16; i++) sum += beam(ro + rd * (t0 + (float(i) + j) * dt));
+        // Ahead of the lamp and short of the beam's end, above the floor, and ahead of the eye.
+        if (dd > 1e-6) { lo = max(lo, -cd / dd); hi = min(hi, (uLen - cd) / dd); }
+        else if (dd < -1e-6) { hi = min(hi, -cd / dd); lo = max(lo, (uLen - cd) / dd); }
+        else if (cd <= 0.0 || cd >= uLen) discard;
+        if (rd.y < 0.0) hi = min(hi, -ro.y / rd.y);
+        lo = max(lo, 0.0);
+        if (hi <= lo) discard;
+        float L = hi - lo, dt = L / 16.0, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), sum = 0.0, ws = 0.0;
+        for (int i = 0; i < 16; i++) {
+          vec3 p = ro + rd * (lo + (float(i) + j) * dt); float w = beam(p);
+          sum += w; ws += w * dot(p - uFrom, uDir);
+        }
         // As a share of the beam's width where the line crosses it, so a wide beam is no brighter than a narrow one.
-        float sm = max(dot(ro + rd * (t0 + 0.5 * L) - uFrom, uDir), 0.5);
+        // The crossing is weighted by the light itself, so it moves smoothly as the line sweeps across the beam.
+        float sm = sum > 0.0 ? max(ws / sum, 0.5) : 1.0;
         float glow = 1.8 * sum * dt / (2.0 * uTan * sm);
         gl_FragColor = vec4(uColor * glow * uStrength, 1.0);
         #include <tonemapping_fragment>
@@ -212,6 +234,15 @@ function createHaze(O) {
   mesh.position.copy(from);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
   mesh.renderOrder = 6; mesh.frustumCulled = false;
+  /* An eye inside the cone sees only its inner faces: those carry the walk then, and over the apparatus, since a face
+     behind it would fail the depth test while the beam in front of it should still show. */
+  const v = new THREE.Vector3();
+  mesh.userData.look = eye => {
+    v.copy(eye).sub(from);
+    const s = v.dot(dir), inside = s > 0 && s < len && Math.sqrt(Math.max(0, v.lengthSq() - s * s)) < r0 + (r1 - r0) * s / len;
+    const side = inside ? THREE.BackSide : THREE.FrontSide;
+    if (mat.side !== side) { mat.side = side; mat.depthTest = !inside; mat.needsUpdate = true; }
+  };
   return mesh;
 }
 
@@ -387,6 +418,7 @@ export function createStudio(E, o = {}) {
         if (floor) floor.unlit.copy(fill.color).multiplyScalar(fill.intensity * Math.sin(up));
       } else if (floor) floor.unlit.setRGB(0, 0, 0);
       if (!fitted) fit();
+      if (haze && haze.visible) haze.userData.look(eye);
       if (floor) floor.pass(renderer, scene, camera);
     },
     dispose() {

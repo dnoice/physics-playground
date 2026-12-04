@@ -1,17 +1,23 @@
 /*
 ✒ Metadata
-    - Title: Collisions Scene (digiSpace Edition - v2.22)
+    - Title: Collisions Scene (digiSpace Edition - v2.25)
     - File Name: collisions.js
     - Relative Path: js/render/world/scenes/collisions.js
     - Artifact Type: javascript
-    - Version: 2.22.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls: the quadrant's pointer is a lever with a knob, which the
+      lab drags to tilt the table (lever3) and which warms under the pointer;
+      the bed is its own slate, a quiet cloud under a fine grain, where a
+      stretched stone map left pale splotches; the balls roll, with twelve
+      spots to show it; the floor's mirror leaves out the bed's contents.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: the divider stands on the table as
       blackened steel rails between brass posts, and the demon's door is a
@@ -26,18 +32,29 @@
     The collisions lab in the 3D mode: a slate air table in a walnut frame
     with brass corners, carried on trunnions by a blackened steel stand. The
     table tilts as the lab's gravity rises, like a bagatelle board, and a
-    brass pointer reads the angle off a quadrant on the stand. Balls are
-    resin spheres of the sim's own radii, so they touch when the discs touch.
+    brass lever on the right trunnion reads the angle off a quadrant on the
+    stand; dragging the lever tilts the table and sets the gravity. Balls are
+    resin spheres of the sim's own radii, so they touch when the discs touch,
+    and they roll as they cross the bed.
 
 ✒ Key Features:
-    - Slate bed painted once for each world size, with its air holes and a
-      graticule ruled in the lab's own pixels.
+    - Slate bed painted once for each world size: a quiet cloud of its own,
+      drawn square so nothing in it stretches, under a grain of one value per
+      texel, with its air holes and a graticule ruled in the lab's pixels.
     - One instanced draw for the balls and one for their contact decals,
       which ground every ball at every tier; sphere detail follows the tier.
-    - Balls take the lab's heat ramp in every colour mode, with the spin mark
-      of the 2D view and a faint glow from kinetic energy.
+    - Balls roll: each is turned by the ground it covers, as a ball rolling
+      without slipping, and about the vertical by the lab's spin, with twelve
+      spots to show it; the spot where the 2D view's spin dot sits grows
+      while spin is shown. They take the lab's heat ramp in every colour
+      mode, with a faint glow from kinetic energy.
+    - The tilt lever: a hub, an arm that reads the quadrant and a knob. The
+      lab drags it through lever3 (hit, angle, knob), which will not take it
+      through the table or the stand; it warms while under the pointer or held.
     - The Brownian tracer is a brass ball with its path in one ribbon batch.
     - Where the tier has reflections, the balls mirror in the bed at any tilt.
+      The floor's mirror pass leaves out everything on the bed, which nothing
+      under the table can see.
     - Wall hits glint on the steel liner, read from each ball's position and
       velocity, and the heat and cool brushes warm or chill the bed.
     - The divider from the lab's fence(): blackened steel rails from the
@@ -58,7 +75,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reduceMotion } from '../../../core/util.js';
 import { COLL_CAP, COLL_RGB, DIV_T, SIDE_RGB } from '../../../labs/collisions.js';
-import { canvasTexture } from '../materials.js';
+import { canvasTexture, fbmField, paint } from '../materials.js';
 import { createRibbons } from '../ribbons.js';
 import { ringFrame, roundedBox, turned } from '../shapes.js';
 import { createStudio } from '../studio.js';
@@ -133,14 +150,25 @@ function trestle(H) {
 }
 
 /* The bed: honed slate with its air holes, and a graticule ruled every 50 of the lab's pixels. */
-function paintBed(renderer, stone, W) {
+/* A cell-hashed grain, one value per texel, so it never forms a shape at any size. */
+const grainAt = (x, y) => { let s = ((x * 374761393 + y * 668265263) | 0) ^ 0x5bd1e995; s = Math.imul(s ^ (s >>> 13), 1274126177); return ((s ^ (s >>> 16)) >>> 0) / 4294967296; };
+let slateCloud = null, slateGrain = null;
+function paintBed(renderer, W) {
   const S = 2048 / Math.max(W.w, W.h), cw = Math.round(W.w * S), ch = Math.round(W.h * S);
   const sheet = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
   const c = sheet(), l = sheet(), g = c.getContext('2d'), e = l.getContext('2d');
-  // Stretched once for the broad cloud, then tiled faintly for grit, so the tile never repeats visibly.
-  g.drawImage(stone.image, 0, 0, cw, ch); g.globalAlpha = 0.35;
-  for (let y = 0; y < ch; y += 700) for (let x = 0; x < cw; x += 700) g.drawImage(stone.image, x, y, 700, 700);
-  g.globalAlpha = 1;
+  // The slate's own stone, painted once and kept: a broad, quiet cloud drawn square over the whole bed, so nothing in
+  // it stretches into a blotch, under a grain of one value per texel that only shows close up. A tiled stone map left
+  // pale flecks stretched into splotches across the bed.
+  if (!slateCloud) {
+    const f = fbmField(31, 3, 4);
+    slateCloud = paint(256, (u, v) => { const t = 34 + (f(u, v) - 0.5) * 14; return [t * 0.92, t * 0.97, t * 1.08]; });
+    slateGrain = paint(128, (u, v) => { const t = 128 + (grainAt(Math.round(u * 128), Math.round(v * 128)) - 0.5) * 70; return [t, t, t]; });
+  }
+  const side = Math.max(cw, ch);
+  g.drawImage(slateCloud, (cw - side) / 2, (ch - side) / 2, side, side);
+  g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.55; g.fillStyle = g.createPattern(slateGrain, 'repeat'); g.fillRect(0, 0, cw, ch);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   const wash = g.createRadialGradient(cw / 2, ch * 0.46, ch * 0.1, cw / 2, ch / 2, Math.hypot(cw, ch) * 0.56);
   wash.addColorStop(0, 'rgba(84,100,124,0.62)'); wash.addColorStop(0.7, 'rgba(50,62,78,0.6)'); wash.addColorStop(1, 'rgba(10,13,19,0.72)');
   g.fillStyle = wash; g.fillRect(0, 0, cw, ch);
@@ -164,7 +192,8 @@ function paintBed(renderer, stone, W) {
   return { map: tex(c, true), lines: tex(l, true) };
 }
 
-/* The balls' shared shading: the 2D view's spin dot, set on the sphere where that dot sits, and a glow fed per instance. */
+/* The balls' shared shading: twelve spots at an icosahedron's corners, carried round as a ball rolls so its turning
+   shows; the one where the 2D view's spin dot sits grows and darkens while spin is shown; and a glow fed per instance. */
 function shadeBall(mat, U) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uMark = U.uMark;
@@ -182,8 +211,10 @@ function shadeBall(mat, U) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vBall; varying float vGlow; uniform float uMark;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      float markD = distance(normalize(vBall), vec3(0.5199, 0.8542, 0.0)), markW = fwidth(markD) + 0.008;
-      float markOn = uMark * (1.0 - smoothstep(0.2 - markW, 0.2 + markW, markD));
+      vec3 nb = normalize(vBall), ab = abs(nb);
+      float spotC = sqrt(max(0.0, 2.0 - 2.0 * max(dot(ab, vec3(0.0, 0.5257, 0.8507)), max(dot(ab, vec3(0.5257, 0.8507, 0.0)), dot(ab, vec3(0.8507, 0.0, 0.5257)))))), spotW = fwidth(spotC) + 0.008;
+      float markD = distance(nb, vec3(0.5257, 0.8507, 0.0)), markW = fwidth(markD) + 0.008;
+      float markOn = max(0.42 * (1.0 - smoothstep(0.12 - spotW, 0.12 + spotW, spotC)), uMark * (1.0 - smoothstep(0.2 - markW, 0.2 + markW, markD)));
       // A billiard spot: cream on the dark end of the ramp, ink on the light end.
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.9, 0.82, 0.68), vec3(0.012, 0.016, 0.024), smoothstep(0.34, 0.52, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)))), markOn);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -216,6 +247,11 @@ export function createScene(E, lab) {
   table.add(woodMesh, trimMesh, steelMesh, bed);
   const standSteel = solid(new THREE.Mesh(none, blacked)), standBrass = solid(new THREE.Mesh(none, trimBrass));
   stand.add(standSteel, standBrass);
+  // The tilt lever turns with the table, so it carries its own brass, which warms while it is under the pointer or held.
+  const leverBrass = trimBrass.clone(), leverRest = trimBrass.emissive.clone(), leverHot = new THREE.Color(0xf2a541);
+  const lever = solid(new THREE.Mesh(none, leverBrass)); table.add(lever);
+  const LV = { x: 0, kx: 0, kr: 0.98 };   // the arm's plane, the knob's middle along x, and the knob's reach from the axle
+  let leverGlow = 0;
   // A soft pool under the stand, so it stands on the floor with or without a shadow map.
   const poolTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256;
@@ -235,9 +271,9 @@ export function createScene(E, lab) {
     if (key === layoutKey) return;
     layoutKey = key;
     const P = lab.plane3(), hw = P.hw, hh = P.hh, w = 2 * hw, h = 2 * hh, wi = w + 2 * LINER, hi = h + 2 * LINER;
-    for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass]) if (m.geometry !== none) m.geometry.dispose();
+    for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
     if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
-    Object.assign(bedTex, paintBed(E.renderer, M.map('stone', 1024, { srgb: true }), W));
+    Object.assign(bedTex, paintBed(E.renderer, W));
     bedMat.map = bedTex.map; bedMat.emissiveMap = bedTex.lines; bedMat.needsUpdate = true;
     bed.geometry = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
 
@@ -262,15 +298,20 @@ export function createScene(E, lab) {
 
     const liner = rail(w, h, LINER, -0.03, LINER_TOP, 0.014, 0.008), pan = roundedBox(w + 2 * (OUT - 0.08), 0.1, h + 2 * (OUT - 0.08), 0.04, 3);
     const ribX = roundedBox(w + 2 * OUT - 0.5, 0.12, 0.14, 0.03, 2), ribZ = roundedBox(0.14, 0.12, h + 2 * OUT - 0.5, 0.03, 2), boss = turned([[0.3, 0], [0.31, 0.02], [0.24, 0.05], [0.16, 0.08], [0.15, 0.2], [0.17, 0.22], [0.17, 0.27], [0.12, 0.29], [0, 0.29]], 28, 4);
-    const axle = new THREE.CylinderGeometry(0.1, 0.1, 0.82, 28), dome = turned([[0.13, 0], [0.135, 0.03], [0.11, 0.07], [0.06, 0.1], [0, 0.11]], 28, 5), needle = roundedBox(0.02, 0.036, 0.72, 0.008, 2);
+    const axle = new THREE.CylinderGeometry(0.1, 0.1, 0.82, 28), dome = turned([[0.13, 0], [0.135, 0.03], [0.11, 0.07], [0.06, 0.1], [0, 0.11]], 28, 5);
     const steel = [[liner, frameAt(-0.03, LINER_TOP)], [pan, place(0, -SKIRT - 0.03, 0)]];
     for (const z of [-0.5, 0, 0.5]) steel.push([ribX, place(0, -SKIRT - 0.13, z * h * 0.92)]);
     for (const x of [-0.5, -0.25, 0.25, 0.5]) steel.push([ribZ, place(x * w * 0.96, -SKIRT - 0.13, 0)]);
     trim.push([boss, place(0, -SKIRT - 0.08, 0, Math.PI)]);
     for (const s of [-1, 1]) { steel.push([axle, place(s * (Xp + 0.4), 0, 0, 0, 0, Math.PI / 2)]); trim.push([dome, place(s * (Xt + 0.42), 0, 0, 0, 0, -s * Math.PI / 2)]); }
-    trim.push([needle, place(Xt + 0.3, 0, 0.42)]);
     steelMesh.geometry = bake(steel); trimMesh.geometry = bake(trim);
-    for (const g of [cap, inlay, head, plate, liner, pan, ribX, ribZ, boss, axle, dome, needle]) g.dispose();
+    for (const g of [cap, inlay, head, plate, liner, pan, ribX, ribZ, boss, axle, dome]) g.dispose();
+    // The tilt lever on the right trunnion: a hub on the axle, an arm that reads the quadrant, and a knob to hold.
+    const XL = Xt + 0.3, hub = turned([[0.1, 0], [0.13, 0.006], [0.14, 0.02], [0.14, 0.04], [0.13, 0.054], [0.1, 0.06]], 32, 4);
+    const arm = roundedBox(0.026, 0.05, 1.02, 0.01, 2), knob = turned([[0.026, 0], [0.026, 0.05], [0.042, 0.075], [0.064, 0.115], [0.07, 0.16], [0.062, 0.205], [0.036, 0.232], [0, 0.24]], 28, 5);
+    lever.geometry = bake([[hub, place(XL - 0.03, 0, 0, 0, 0, -Math.PI / 2)], [arm, place(XL, 0, 0.51)], [knob, place(XL + 0.012, 0, LV.kr, 0, 0, -Math.PI / 2)]]);
+    for (const g of [hub, arm, knob]) g.dispose();
+    LV.x = XL; LV.kx = XL + 0.012 + 0.14;
 
     // The stand: two end castings on foot beams, tied by two tubes, with a quadrant on the right bearing.
     const cast = trestle(H), beam = roundedBox(0.52, 0.2, 3.5, 0.05, 4), tube = new THREE.CylinderGeometry(0.085, 0.085, 2 * Xt, 24);
@@ -346,7 +387,7 @@ export function createScene(E, lab) {
       void main(){
         vec4 p = instanceMatrix * vec4(position, 1.0);
         vec3 m = vec3(p.x, -p.y, p.z), q = uEye + (m - uEye) * (uEye.y - 0.002) / (uEye.y - m.y);
-        vC = instanceColor; vV = uEye - q; vH = p.y / instanceMatrix[1][1];
+        vC = instanceColor; vV = uEye - q; vH = p.y / length(instanceMatrix[0].xyz);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0);
       }`,
     fragmentShader: `uniform float uGain; varying vec3 vC, vV; varying float vH;
@@ -469,12 +510,45 @@ export function createScene(E, lab) {
   COLL_RGB.forEach((c, i) => { c0.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); rampL[i * 3] = c0.r; rampL[i * 3 + 1] = c0.g; rampL[i * 3 + 2] = c0.b; });
   const heroL = c0.setRGB(242 / 255, 165 / 255, 65 / 255, THREE.SRGBColorSpace).toArray([]);
   const sideL = SIDE_RGB.map(c => c0.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace).toArray([]));
+  /* Rolling: each ball's orientation, turned by the ground it has covered since the last frame as a ball rolls without
+     slipping, and about the vertical by the lab's own spin. Cosmetic: the sim's discs slide on air. Kept by slot, and
+     by uid, so a ball moved into a removed one's slot keeps its own turn. */
+  const quat = new Float32Array(COLL_CAP * 4), was = new Float64Array(COLL_CAP * 3), wasUid = new Int32Array(COLL_CAP).fill(-1);
+  let wasN = 0;
+  const turn = (o, x, y, z) => {
+    const th = Math.sqrt(x * x + y * y + z * z);
+    if (th < 1e-7) return;
+    const s = Math.sin(th / 2) / th, ax = x * s, ay = y * s, az = z * s, aw = Math.cos(th / 2), bx = quat[o], by = quat[o + 1], bz = quat[o + 2], bw = quat[o + 3];
+    const qx = aw * bx + ax * bw + ay * bz - az * by, qy = aw * by - ax * bz + ay * bw + az * bx, qz = aw * bz + ax * by - ay * bx + az * bw, qw = aw * bw - ax * bx - ay * by - az * bz;
+    const m = 1 / Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+    quat[o] = qx * m; quat[o + 1] = qy * m; quat[o + 2] = qz * m; quat[o + 3] = qw * m;
+  };
+  function roll(i, X, Y, A) {
+    const u = lab.uid[i], q = i * 4, w = i * 3;
+    if (wasUid[i] !== u) {
+      let j = -1;
+      for (let s = lab.n; s < wasN; s++) if (wasUid[s] === u) { j = s; break; }
+      if (j >= 0) { quat.copyWithin(q, j * 4, j * 4 + 4); was.copyWithin(w, j * 3, j * 3 + 3); }
+      else {
+        // Shoemake's uniform random turn, so the spots never line up ball to ball.
+        const a = Math.random(), b = Math.random() * 2 * Math.PI, c = Math.random() * 2 * Math.PI, p = Math.sqrt(1 - a), r = Math.sqrt(a);
+        quat[q] = p * Math.sin(b); quat[q + 1] = p * Math.cos(b); quat[q + 2] = r * Math.sin(c); quat[q + 3] = r * Math.cos(c);
+        was[w] = X[i]; was[w + 1] = Y[i]; was[w + 2] = A[i];
+      }
+      wasUid[i] = u;
+    }
+    const ir = 1 / lab.r[i], dx = X[i] - was[w], dz = Y[i] - was[w + 1], da = A[i] - was[w + 2];
+    was[w] = X[i]; was[w + 1] = Y[i]; was[w + 2] = A[i];
+    // Rolling on the bed (y up): ω × (r ŷ) = v, so the axis is (v_z, 0, -v_x) / r; the 2D spin turns about -y.
+    turn(q, dz * ir, -da, -dx * ir);
+  }
   let seg = 0, reflective = false;
   function pickDetail(n, rmax) {
     const want = (rmax * 0.6 + 7.5) * (0.4 + 0.75 * E.tier.detail), cap = Math.sqrt(300000 * E.tier.detail / Math.max(40, n) / 4);
     let s = LOD[0];
     for (const v of LOD) if (v <= Math.min(want, cap)) s = v;
-    if (s !== seg) { seg = s; balls.geometry = sphere(s); ghosts.geometry = sphere(Math.min(s, 12)); }
+    // The reflection is a faint tint under a rough bed, so a coarser sphere serves it: 8 rings at most, about half the vertices of 12.
+    if (s !== seg) { seg = s; balls.geometry = sphere(s); ghosts.geometry = sphere(Math.min(s, 8)); }
   }
   function syncBalls(P) {
     const n = lab.n, X = lab.x, Y = lab.y, R = lab.r, VX = lab.vx, VY = lab.vy, OM = lab.om, A = lab.ang, tr = lab.tracer, mode = lab.p.colorBy, k = P.k, cx = P.cx, cy = P.cy;
@@ -499,15 +573,18 @@ export function createScene(E, lab) {
       const q = i * 16, s = r * DECAL_REACH;
       md[q] = s; md[q + 5] = 1; md[q + 10] = s; md[q + 12] = x - 0.1 * r; md[q + 13] = 0.004; md[q + 14] = z + 0.06 * r; md[q + 15] = 1;
       cd[i * 3] = cr; cd[i * 3 + 1] = cg; cd[i * 3 + 2] = cl;
-      if (hot) { hero.position.set(x, r, z); hero.scale.setScalar(r); hero.rotation.y = -A[i]; continue; }
-      const cs = Math.cos(A[i]) * r, sn = Math.sin(A[i]) * r, o = c * 16;
-      mb[o] = cs; mb[o + 1] = 0; mb[o + 2] = sn; mb[o + 3] = 0; mb[o + 4] = 0; mb[o + 5] = r; mb[o + 6] = 0; mb[o + 7] = 0;
-      mb[o + 8] = -sn; mb[o + 9] = 0; mb[o + 10] = cs; mb[o + 11] = 0; mb[o + 12] = x; mb[o + 13] = r; mb[o + 14] = z; mb[o + 15] = 1;
+      roll(i, X, Y, A);
+      const qi = i * 4, a = quat[qi], bq = quat[qi + 1], cq = quat[qi + 2], d = quat[qi + 3];
+      if (hot) { hero.position.set(x, r, z); hero.scale.setScalar(r); hero.quaternion.set(a, bq, cq, d); continue; }
+      const a2 = a + a, b2 = bq + bq, c2 = cq + cq, aa = a * a2, ab = a * b2, ac = a * c2, bb = bq * b2, bc = bq * c2, cc = cq * c2, da = d * a2, db = d * b2, dc = d * c2, o = c * 16;
+      mb[o] = (1 - bb - cc) * r; mb[o + 1] = (ab + dc) * r; mb[o + 2] = (ac - db) * r; mb[o + 3] = 0;
+      mb[o + 4] = (ab - dc) * r; mb[o + 5] = (1 - aa - cc) * r; mb[o + 6] = (bc + da) * r; mb[o + 7] = 0;
+      mb[o + 8] = (ac + db) * r; mb[o + 9] = (bc - da) * r; mb[o + 10] = (1 - aa - bb) * r; mb[o + 11] = 0; mb[o + 12] = x; mb[o + 13] = r; mb[o + 14] = z; mb[o + 15] = 1;
       cb[c * 3] = cr; cb[c * 3 + 1] = cg; cb[c * 3 + 2] = cl;
       glow[c] = Math.min(1, R[i] * R[i] * sp * sp / eref) * 0.32;
       c++;
     }
-    hero.visible = tr >= 0;
+    hero.visible = tr >= 0; wasN = n;
     balls.count = ghosts.count = c; decals.count = n;
     if (tr >= 0) {
       heroGhost.count = 1; hero.updateMatrix(); heroGhost.instanceMatrix.array.set(hero.matrix.elements); heroGhost.instanceMatrix.needsUpdate = true;
@@ -529,6 +606,59 @@ export function createScene(E, lab) {
     trail.end();
   }
 
+  /* ---------- the lever, for the lab's pointer ---------- */
+  // The lab drags the lever through these (labs/collisions.js grip3): whether a stage point takes hold of it, the
+  // tilt that would bring its knob nearest a stage point, and where the knob is on the stage now. They read the camera
+  // of the last frame drawn, which is the one the pointer sees.
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), kp = new THREE.Vector3(), kq = new THREE.Vector3(), grip = new THREE.Sphere();
+  const blockers = [woodMesh, trimMesh, steelMesh, standSteel, standBrass];
+  let cam = null, vw = 1, vh = 1;
+  const onStage = v => { kq.copy(v).project(cam); return kq.z < 1 ? { x: (kq.x + 1) / 2 * vw, y: (1 - kq.y) / 2 * vh } : null; };
+  // The knob's middle in the scene, with the table turned to angle a about the trunnions.
+  const knobAt = a => kp.set(LV.kx, -LV.kr * Math.sin(a), LV.kr * Math.cos(a)).add(table.position);
+  lab.lever3 = {
+    hit(s, reach) {
+      if (!cam || !layoutKey) return false;
+      ndc.set(s.x / vw * 2 - 1, 1 - s.y / vh * 2); ray.setFromCamera(ndc, cam);
+      // Struck by the ray: the knob, or the arm out past the hub. Else near enough the knob on the stage, which from
+      // far off is only a few pixels across; then the ray is aimed at the knob itself to see whether it shows.
+      let t = Infinity;
+      for (const [r, f, x] of [[0.13, 1, LV.kx], [0.08, 0.8, LV.x], [0.08, 0.62, LV.x], [0.08, 0.44, LV.x]]) {
+        grip.center.set(x, 0, LV.kr * f); table.localToWorld(grip.center); grip.radius = r;
+        if (ray.ray.intersectSphere(grip, kq)) t = Math.min(t, kq.distanceTo(ray.ray.origin));
+      }
+      if (t === Infinity) {
+        const q = onStage(knobAt(table.rotation.x));
+        if (!q || Math.hypot(q.x - s.x, q.y - s.y) > reach) return false;
+        t = kp.distanceTo(ray.ray.origin); ray.ray.direction.copy(kp).sub(ray.ray.origin).normalize();
+      }
+      // Behind the table or the stand from here: not there to take.
+      ray.near = 0; ray.far = Math.max(0, t - 0.04);
+      const hidden = ray.intersectObjects(blockers, false).length > 0;
+      ray.far = Infinity;
+      return !hidden;
+    },
+    angle(s) {
+      if (!cam) return table.rotation.x;
+      let best = Infinity, at = table.rotation.x, prev = null, pa = 0;
+      for (let d = -14; d <= 64; d += 2) {
+        const a = d * Math.PI / 180, q = onStage(knobAt(a));
+        if (q && prev) {
+          const ex = q.x - prev.x, ey = q.y - prev.y, f = Math.max(0, Math.min(1, ((s.x - prev.x) * ex + (s.y - prev.y) * ey) / (ex * ex + ey * ey || 1)));
+          const dx = prev.x + ex * f - s.x, dy = prev.y + ey * f - s.y;
+          if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; at = pa + (a - pa) * f; }
+        }
+        prev = q; pa = a;
+      }
+      return at;
+    },
+    knob() { return cam && layoutKey ? onStage(knobAt(table.rotation.x)) : null; },
+  };
+  const lever3 = lab.lever3;
+  // Under the table nothing on the bed can be seen in the floor's mirror, so the mirror pass leaves it all out: with
+  // a crowded table it was redrawing every ball, decal and reflection a second time for nothing.
+  if (studio.floor) studio.floor.hide.push(balls, hero, decals, ghosts, heroGhost, glints, trail.mesh, ...fenceParts);
+
   return {
     scene, studio, exposure: 1, bloom: { strength: 0.12, radius: 0.5, threshold: 1 },
     sync(l, view) {
@@ -536,15 +666,20 @@ export function createScene(E, lab) {
       layout();
       const P = lab.plane3();
       table.position.set(P.o[0], P.o[1], P.o[2]); table.rotation.x = P.a; table.updateMatrixWorld();
+      cam = view.camera; vw = view.w; vh = view.h;
       eye.copy(view.camera.position); table.worldToLocal(eye); ghostMat.uniforms.uEye.value.copy(eye);
       ghosts.visible = heroGhost.visible = reflective && eye.y > 0.05;
+      const want = lab.lever ? 1 : lab.leverHot ? 0.6 : 0;
+      leverGlow = reduceMotion ? want : leverGlow + (want - leverGlow) * (1 - Math.exp(-view.dt * 14));
+      leverBrass.emissive.copy(leverRest).lerp(leverHot, leverGlow); leverBrass.emissiveIntensity = 0.32 + 0.4 * leverGlow;
       syncBalls(P); syncGlints(P, view.dt); syncTrail(view, P); syncFence(P, view.dt);
     },
     onTier(tier) { reflective = tier.reflect > 0; decalMat.uniforms.uBleed.value = reflective ? 0.22 : 0.14; },
     dispose() {
-      studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
+      if (lab.lever3 === lever3) { lab.lever3 = null; lab.leverHot = false; }
+      studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); leverBrass.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
       for (const g of spheres.values()) g.dispose();
-      for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass]) if (m.geometry !== none) m.geometry.dispose();
+      for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
       heroGeo.dispose(); decalGeo.dispose(); poolGeo.dispose(); none.dispose(); unitBox.dispose(); unitPost.dispose(); doorBrass.dispose();
       if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
       heroGhost.dispose(); balls.dispose(); decals.dispose(); glints.dispose();

@@ -1,17 +1,22 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.24)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.25)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls for the Collisions table: the release badge at 2.25.0;
+      the lever, the rolling balls and the path that stays on the table under
+      Collisions and in the 3D table row; the lever under Mouse and touch; the
+      haze that runs on past the floor.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls this round: the release badge at 2.24.0; Waves' three new
       scenes in the labs table and a section on probes, the cavity, the
@@ -194,8 +199,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.24.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.24.0">
+    <img src="https://img.shields.io/badge/release-v2.25.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.25.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -395,6 +400,17 @@ until the right side is half as hot again as the left.
 wall, the divider or another ball between two steps is wound back to where
 they touched, bounced there, and sent on for the rest of the step. It keeps
 the path it would have taken, with no pause or jump as it turns.
+
+**On the 3D table**, the brass lever on the right-hand trunnion is a
+handle. It warms under the pointer; drag it down and the table tilts, and
+the tilt sets **Gravity**, which a label beside the knob reads with the
+angle while you hold it. Drag it back to level and gravity is off. The
+balls roll as they cross the slate: each carries twelve faint spots that
+turn with it, as a ball rolling without slipping would, and the one the 2D
+view uses as its spin dot grows while spin is shown. The simulation's discs
+still slide on air, as on a real air table; the rolling is how they are
+drawn. Make the window smaller and the balls and the tracer's path stay on
+the table.
 
 ### Fluid: floats and the energy map
 
@@ -691,7 +707,7 @@ load, the workspace stays in 2D and says why.
 | Lab | In 3D |
 | --- | --- |
 | Gravity | Open space: a nebula, plasma stars, and worlds that vary within their planet class: rocky terrestrials and super-Earths, ocean worlds, calm hazy sub-Neptunes and ice giants, banded gas giants in several hues, some ringed, some stormy; each dressed by its climate, from glowing lava and pale hothouse skies to oceans, ice caps, snowballs and eyeball worlds locked to their stars |
-| Collisions | A slate air table in walnut and brass, which tilts when gravity is on |
+| Collisions | A slate air table in walnut and brass, which tilts with gravity or by its brass lever; the balls roll across it |
 | Fluid | A glass aquarium of real-looking liquid, with refraction and caustics; floats are wooden logs, and the back panel maps the liquid's energy |
 | Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes; each probe is a buoy riding the surface |
 | Chaos | A slate dial in a brass bezel; the phase screen beside it, or beside a glass torus |
@@ -709,8 +725,8 @@ The studio works like a photographer's:
   lost in shadow;
 - a soft contact shadow grounds every apparatus on its floor, even on Lite;
 - a faint beam of haze crosses the air on High and Ultra, traced as a
-  volume with the lamp's own soft edge, so it fades rather than cuts off
-  from any angle.
+  volume with the lamp's own soft edge, and it runs on past the floor to
+  fade out, so it fades rather than cuts off from any angle.
 
 In space, a world seen against its star shows a thin ring of light round
 its night side, scattered forward through its air.
@@ -1012,7 +1028,9 @@ and the inspector's width, set with their grips, are remembered.
 - In 3D mode, right-drag orbits and Shift-drag pans. Dragging the empty space
   around the apparatus orbits too, and so does the axis ball; click an axis to
   look along it. Z on the ball looks straight at the simulation plane. In
-  Cloth the right button is a tool, so middle-drag orbits.
+  Cloth the right button is a tool, so middle-drag orbits. In Collisions the
+  brass lever at the table's end takes a left-drag of its own, and tilts the
+  table.
 - Zooming in follows the cursor and zooming back out returns to the home
   view, so you can always find your way back.
 - On touch screens, pinch zooms and two fingers pan.
@@ -1356,7 +1374,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.24.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.25.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

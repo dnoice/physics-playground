@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Stage Input (digiSpace Edition - v2.19)
+    - Title: Stage Input (digiSpace Edition - v2.25)
     - File Name: stage.js
     - Relative Path: js/shell/stage.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — For the
+      Collisions table's lever: a 3D lab may give the stage a handle of its
+      own to drag (grip3, gripDown3, gripMove3, gripUp3), taken before
+      orbiting with the grab cursor, and let go by a lab switch, a change of
+      mode or a second finger.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a select button: with Select on, a press picks through
       the lab's pick() and never reaches its tools, a ring shows what a click
@@ -20,9 +25,6 @@
       Inspect at once.
     - 2.10.0 (11/14/2026) [dendogg + Anthropic - Claude Opus 5.5] — The wheel
       zoom takes the lab's zoomPace.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] —
-      Shift-drag pans in 3D, a cancelled pointer never commits, and the
-      stage draws the 3D world.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -31,6 +33,9 @@
 
 ✒ Key Features:
     - Middle, right or Space-drag pans; right-drag orbits in 3D views.
+    - A 3D lab's own handle (grip3 and its drag), such as the Collisions
+      table's tilt lever, takes a press before orbiting, with the grab
+      cursor, and is let go whenever the pointer is cancelled.
     - Two-finger pinch zoom and pan on touch screens.
     - Tools receive world coordinates, or screen coordinates for labs that
       ask.
@@ -116,8 +121,15 @@ export function selectAt(s) { if (active && active.pick) chooseObject(active, ac
    in Inspect at once, as the Select tool does, rather than at the next panel tick. */
 const selNow = () => (active && active.selectedId ? active.selectedId() : null);
 function shownIfChanged(had) { if (selNow() !== had) updateDetails(active); }
+/* A 3D lab may give the stage a handle of its own to drag, such as the Collisions table's tilt lever: grip3(s) says
+   whether a stage point is on it (and may mark it hot for the scene to light), and gripDown3, gripMove3 and gripUp3
+   take the drag. It comes before orbiting, as the handle stands off the simulation plane, and after Shift and Space. */
+const onGrip = s => !!(s && is3D(active) && active.grip3 && active.grip3(s));
+/* Let go of a handle being dragged: a lab switch, a change of view mode or a second finger ends the drag. */
+function dropGrip() { if (ptr.drag && ptr.drag.mode === 'grip') { if (active && active.gripUp3) active.gripUp3(); ptr.drag = null; } }
 export function cursorFor(s) {
   if (ptr.drag) return 'grabbing';
+  if (!ptr.space && !ptr.panMode && onGrip(s)) return 'grab';
   if (is3D(active) && active.offStage3(s)) return 'grab';
   if (ptr.space || ptr.panMode) return 'grab';
   if (ptr.selectMode) return active.pick && active.pick(s) != null ? 'pointer' : 'default';
@@ -126,6 +138,8 @@ export function cursorFor(s) {
 }
 export function refreshCursor() { if (ptr.last && !pointerIsDown && active) canvas.style.cursor = cursorFor(ptr.last); }
 export function cancelLabPointer() {
+  dropGrip();
+  if (active && active.grip3) active.grip3(null);
   if (!pointerIsDown) return;
   setPointerDown(false);
   if (active.pointerCancel) active.pointerCancel(); else if (active.pointerUp) active.pointerUp(active.hover || { x: 0, y: 0 }, {});
@@ -134,7 +148,7 @@ export function pinchState() { const [a, b] = [...ptr.ids.values()]; return { d:
 export function endPointer(e) {
   ptr.ids.delete(e.pointerId);
   if (ptr.pinch) { if (ptr.ids.size < 2) ptr.pinch = null; return; }
-  if (ptr.drag && e.pointerId === ptr.drag.id) { ptr.drag = null; canvas.style.cursor = cursorFor(ptrPos(e)); updateNav(); return; }
+  if (ptr.drag && e.pointerId === ptr.drag.id) { dropGrip(); ptr.drag = null; canvas.style.cursor = cursorFor(ptrPos(e)); updateNav(); return; }
   if (!pointerIsDown) return;
   setPointerDown(false);
   const p = labPoint(active, ptrPos(e)) || active.hover || { x: 0, y: 0 }, had = selNow();
@@ -146,7 +160,7 @@ export function endPointer(e) {
 export function cancelPointer(e) {
   ptr.ids.delete(e.pointerId);
   if (ptr.pinch) { if (ptr.ids.size < 2) ptr.pinch = null; return; }
-  if (ptr.drag && e.pointerId === ptr.drag.id) { ptr.drag = null; updateNav(); return; }
+  if (ptr.drag && e.pointerId === ptr.drag.id) { dropGrip(); ptr.drag = null; updateNav(); return; }
   cancelLabPointer();
 }
 
@@ -164,8 +178,13 @@ export function init() {
     if (b === 1 || (b === 2 && !active.rightButton)) mode = three && !e.shiftKey ? 'orbit' : 'pan';
     else if (b === 0 && three && e.shiftKey) mode = 'pan';
     else if (b === 0 && (ptr.space || ptr.panMode)) mode = three && ptr.space && !ptr.panMode && !e.shiftKey ? 'orbit' : 'pan';
+    else if (b === 0 && onGrip(s)) mode = 'grip';
     else if (b === 0 && three && active.offStage3(s)) mode = 'orbit';
-    if (mode) { ptr.drag = { mode, id: e.pointerId, x: s.x, y: s.y }; if (ptr.space) ptr.spaceUsed = true; canvas.style.cursor = cursorFor(s); return; }
+    if (mode) {
+      ptr.drag = { mode, id: e.pointerId, x: s.x, y: s.y }; if (ptr.space) ptr.spaceUsed = true;
+      if (mode === 'grip') active.gripDown3(s);
+      canvas.style.cursor = cursorFor(s); return;
+    }
     if (ptr.selectMode) { if (b === 0) selectAt(s); return; }
     const p = labPoint(active, s);
     if (!p) return;
@@ -188,7 +207,7 @@ export function init() {
       if (e.pointerId !== ptr.drag.id) return;
       const dx = s.x - ptr.drag.x, dy = s.y - ptr.drag.y;
       ptr.drag.x = s.x; ptr.drag.y = s.y;
-      if (ptr.drag.mode === 'orbit') active.orbit3(dx, dy); else navPan(dx, dy);
+      if (ptr.drag.mode === 'grip') active.gripMove3(s); else if (ptr.drag.mode === 'orbit') active.orbit3(dx, dy); else navPan(dx, dy);
       return;
     }
     // With Select on, the lab's tools are not under the pointer, so none previews what a click will not do (a brush,
@@ -200,7 +219,7 @@ export function init() {
   });
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', cancelPointer);
-  canvas.addEventListener('pointerleave', () => { if (!pointerIsDown) active.hover = null; ptr.last = null; });
+  canvas.addEventListener('pointerleave', () => { if (!pointerIsDown) active.hover = null; if (!ptr.drag && active.grip3) active.grip3(null); ptr.last = null; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('auxclick', e => e.preventDefault());
   canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });

@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Tool Dock (digiSpace Edition - v2.19)
+    - Title: Tool Dock (digiSpace Edition - v2.25)
     - File Name: dock.js
     - Relative Path: js/shell/dock.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.25.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A 3D lab's
+      hint3 joins the hint in 3D, ahead of how to orbit: Collisions says to
+      drag the lever to tilt the table.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a select button: a rail tool ends Select as it ends
       Pan, and the hint speaks for Select while it is on. On Dennis's call for
@@ -24,11 +27,6 @@
       switch and the Guide's card. Choosing a tool or a view also marks the
       Guide's cards at once. The rail marks an odd number of tools, so the
       dice can take the free cell.
-    - 2.4.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — Tools and
-      views are separate radio groups on the rail, each with the full keyboard
-      contract: the checked option is the one tab stop, arrows move and
-      select, Home and End jump. A view changes only what is drawn, and V
-      steps through a lab's views.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -47,8 +45,8 @@
     - selectView() never restarts or rewinds the run; nextView() backs the V
       key.
     - The hint follows the tool, else the view, else the lab, with the Pan,
-      Select and 3D notes added; a tool picked on the rail ends Pan and
-      Select.
+      Select and 3D notes added, and in 3D the lab's own hint3; a tool picked
+      on the rail ends Pan and Select.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -154,6 +152,6 @@ export function updateDock() {
   let hint = (tool && tool.hint) || (view && view.hint) || active.hint || '';
   if (ptr.panMode) hint = 'Pan mode: drag to move the view · click the hand in the view controls to use the tool again';
   else if (ptr.selectMode) hint = `Select: ${active.selectHint || 'click an object to inspect it'} · empty space clears · Q or a tool ends it`;
-  else if (is3D(active)) hint += coarsePointer ? ` · ${active.selfCam ? 'drag the axis ball' : 'drag around it'} to orbit` : ` · ${active.rightButton ? 'middle' : 'right'}-drag orbits · Shift-drag pans`;
+  else if (is3D(active)) hint += (active.hint3 ? ` · ${active.hint3}` : '') + (coarsePointer ? ` · ${active.selfCam ? 'drag the axis ball' : 'drag around it'} to orbit` : ` · ${active.rightButton ? 'middle' : 'right'}-drag orbits · Shift-drag pans`);
   $('#stage-hint').textContent = hint;
 }
