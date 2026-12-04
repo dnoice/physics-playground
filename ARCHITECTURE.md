@@ -1011,7 +1011,10 @@ default), US customary, and Simulation (the lab's own pixels or cells).
 - A smaller Collisions box (`onResize`) sets the balls it left outside back
   inside it, which a paused gas would otherwise leave off the table until
   its next step, and keeps only the newest run of the tracer's path that
-  lies inside, so none of it is drawn over the void past the rail.
+  lies inside, so none of it is drawn over the void past the rail. Across a
+  wrapped edge a ball may rightly stand partway through, so there it is
+  folded back into the box, as a step folds it, rather than pushed off the
+  seam.
 - Fluid's floats live in `obs` beside its posts, told apart by a density
   (`rho`, against water's). A float's mass in particles (`floatMass()`) is
   its density times the liquid its disc, r + ¼ spacing, would displace at a

@@ -15,10 +15,10 @@
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for wrapped edges: a ball comes back on its line, a
       pair meets across the seam, a ball crosses the top, a divider lets
-      the seam through; a wrapped gas keeps its energy, stays in the box,
-      overlaps nothing and meets Henderson's equation by the virial; a
-      pile keeps its floor with the sides wrapped; a fall reaches terminal
-      speed.
+      the seam through, a resize folds rather than clamps; a wrapped gas
+      keeps its energy, stays in the box, overlaps nothing and meets
+      Henderson's equation by the virial; a pile keeps its floor with the
+      sides wrapped; a fall reaches terminal speed.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
       that a bounce keeps its path: one ball against the folded billiard path,
       and four pairs against the exact elastic answer. Checks Waves' new
@@ -237,12 +237,20 @@ with sync_playwright() as p:
       c.n = 0; c.add(c.w - 15, 50, 500, 0, 8);
       for (let k = 0; k < 24; k++) c.step(h);
       out.divider = Math.abs(c.x[0] - 35) + Math.abs(c.vx[0] - 500);
+      // A resize leaves a ball partway through a wrapped edge where it is, and folds one a smaller box left out back
+      // in at the other side; a bouncing edge still sets it back inside its wall.
+      const W = c.w, H = c.h; c.p.edges = 'all'; c.n = 0; c.add(W - 2, 3, 0, 0, 10); c.add(W - 5, H / 2, 0, 0, 10);
+      c.onResize(W, H); const kept = Math.abs(c.x[0] - (W - 2)) + Math.abs(c.y[0] - 3);
+      c.onResize(W - 40, H); const folded = Math.abs(c.x[1] - 35);
+      c.p.edges = 'bounce'; c.x[0] = W - 50; c.onResize(W - 60, H); const walled = Math.abs(c.x[1] - 35) + Math.abs(c.x[0] - (W - 60 - 10));
+      c.onResize(W, H); out.resize = kept + folded + walled;
       P.preset('gas'); return out;
     }""")
     ok("wrap_ball_comes_back_on_its_line", r["side"] < 1e-6, r["side"])
     ok("wrap_pair_meets_across_the_seam", r["pair"] < 1e-6, r["pair"])
     ok("wrap_all_crosses_the_top", r["top"] < 1e-6, r["top"])
     ok("wrap_divider_lets_the_seam_through", r["divider"] < 1e-6, r["divider"])
+    ok("wrap_resize_folds_rather_than_clamps", r["resize"] < 1e-6, r["resize"])
     # The gas with every edge wrapped: no walls, so its energy is exact, every ball stays in the box, none overlaps
     # another across a seam, and the pressure, read from the collisions alone (the virial), meets Henderson's equation.
     e0 = pg.evaluate("() => { const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('gas'); const c = P.active; c.p.edges = 'all'; c.onParam('edges'); return c.stats().etot }")

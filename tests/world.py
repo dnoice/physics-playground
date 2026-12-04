@@ -17,7 +17,8 @@
       both edges and at all four across a corner, the tracer too; curtains
       stand on the wrapped edges only; the balls are two-sided only while
       an edge wraps. The roll check takes the balls, not the tracer, now
-      that both are instanced.
+      that both are instanced, and the path check lets its window settle
+      before the next check.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls for Collisions: the lever takes the pointer, tilts the
       table and sets Gravity and its control; tiltFor and gravityFor undo each
@@ -555,7 +556,7 @@ with sync_playwright() as p:
       for (let c = 0; c < L.tn; c++) {{ const k = (L.th - 1 - c + 900) % 900, x = L.trail[k * 2], y = L.trail[k * 2 + 1]; if (x < 0 || x > L.w || y < 0 || y > L.h) out++; }}
       for (let i = 0; i < L.n; i++) if (L.x[i] < L.r[i] || L.x[i] > L.w - L.r[i] || L.y[i] < L.r[i] || L.y[i] > L.h - L.r[i]) balls++;
       return {{ w: L.w, h: L.h, tn: L.tn, out, balls }}; }})()""")
-    pg.set_viewport_size(VIEW)
+    pg.set_viewport_size(VIEW); pg.wait_for_timeout(1200)
     ok("collisions_path_stays_on_the_table", (path["w"] < was["w"] or path["h"] < was["h"]) and 0 < path["tn"] < 400 and path["out"] == 0 and path["balls"] == 0, (was, path))
 
     # Wrapped edges on the table: a ball across an edge is drawn at both edges (one across a corner at all four), the

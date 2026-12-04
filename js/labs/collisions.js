@@ -15,10 +15,10 @@
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for balls that leave one edge and come back in at the
       other: Table edges (Bounce, Wrap sides, Wrap all), folding at a
-      wrapped edge, pairs met at their nearest copies across a seam, the
-      virial pressure where no wall is left, picking and drawing at every
-      copy, and diagnostics for a divider gone round and a fall with no
-      drag.
+      wrapped edge, in a step and on a resize, pairs met at their nearest
+      copies across a seam, the virial pressure where no wall is left,
+      picking and drawing at every copy, and diagnostics for a divider
+      gone round and a fall with no drag.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a lever to tilt the 3D table: grip3 and its drag set
       Gravity through gravityFor, the inverse of tiltFor, the curve the table
@@ -304,13 +304,16 @@ export const collisions = {
   // The middle moves with the box, so each ball's side is read afresh rather than held against the old middle. A
   // smaller box sets back inside it the balls it left out, which a paused gas would otherwise leave off the table until
   // its next step, and keeps only the newest run of the tracer's path that lies inside it, so none is drawn off the
-  // table.
+  // table. Across a wrapped edge a ball may rightly stand partway through, so there it is folded back into the box, as
+  // a step would fold it, rather than pushed off the seam.
   onResize(w, h) {
     this.w = w; this.h = h;
-    const X = this.x, Y = this.y, R = this.r, T = this.trail;
+    const X = this.x, Y = this.y, R = this.r, T = this.trail, wx = this.wrapX(), wy = this.wrapY();
+    const fold = (v, s) => { v %= s; if (v < 0) v += s; return v >= s ? 0 : v; };
     for (let i = 0; i < this.n; i++) {
       const r = R[i];
-      X[i] = clamp(X[i], r, Math.max(r, w - r)); Y[i] = clamp(Y[i], r, Math.max(r, h - r));
+      X[i] = wx ? fold(X[i], w) : clamp(X[i], r, Math.max(r, w - r));
+      Y[i] = wy ? fold(Y[i], h) : clamp(Y[i], r, Math.max(r, h - r));
       this.side[i] = X[i] < w / 2 ? -1 : 1;
     }
     for (let c = 0; c < this.tn; c++) {

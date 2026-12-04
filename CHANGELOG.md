@@ -211,6 +211,10 @@ at all, a patch of an endless gas.
   at a seam.
 - **Saved states and datasets** keep the setting: a saved state restores
   it (an older one reads as Bounce), and a dataset's context names it.
+- **A resize** folds a ball back into the box across a wrapped edge, as a
+  step does, rather than pushing a ball off the seam it stands across; a
+  bouncing edge still sets a ball the smaller box left out back inside its
+  wall.
 
 ### The corners
 
