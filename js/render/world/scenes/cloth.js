@@ -1,17 +1,23 @@
 /*
 ✒ Metadata
-    - Title: Cloth Scene (digiSpace Edition - v2.1)
+    - Title: Cloth Scene (digiSpace Edition - v2.29)
     - File Name: cloth.js
     - Relative Path: js/render/world/scenes/cloth.js
     - Artifact Type: javascript
-    - Version: 2.1.0
-    - Date: 11/06/2026
-    - Update: Friday, November 06, 2026
+    - Version: 2.29.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A torn
+      node whose spans collapse keeps its last normal, and every normal starts
+      as (0, 0, 1), so none is ever zero: a zero normal turned to NaN in the
+      shader, and the bloom spread it until the whole stage went black. A cord
+      between two nodes on one spot is drawn as a stub, not a matrix with no
+      axis.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       for the 3D mode: the Verlet sheet as woven fabric on real hanging gear.
     Earlier entries: see CHANGELOG.md
@@ -206,6 +212,7 @@ export function createScene(E, lab) {
   /* The sheet: one geometry, positions, normals and folds rewritten in place. */
   const pos = new Float32Array(CAP_N * 3), nor = new Float32Array(CAP_N * 3), uvs = new Float32Array(CAP_N * 2), fold = new Float32Array(CAP_N * 3), tris = new Uint32Array(CAP_N * 6);
   const dyn = (a, n) => new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage);
+  for (let o = 2; o < nor.length; o += 3) nor[o] = 1; // every node has a normal from the first frame: see writeSheet()
   const aPos = dyn(pos, 3), aNor = dyn(nor, 3), aUv = dyn(uvs, 2), aFold = dyn(fold, 3), aIdx = dyn(tris, 1), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', aPos); geo.setAttribute('normal', aNor); geo.setAttribute('uv', aUv); geo.setAttribute('aFold', aFold); geo.setIndex(aIdx);
   const sheet = shadow(new THREE.Mesh(geo, fabric.mat));
@@ -448,8 +455,10 @@ export function createScene(E, lab) {
     for (let i = 0; i < n; i++) {
       const o = i * 3, l = NL[i] * 3, r = NR[i] * 3, u = NU[i] * 3, d = ND[i] * 3;
       const tx = pos[r] - pos[l], ty = pos[r + 1] - pos[l + 1], tz = pos[r + 2] - pos[l + 2], sx = pos[d] - pos[u], sy = pos[d + 1] - pos[u + 1], sz = pos[d + 2] - pos[u + 2];
-      const nx = sy * tz - sz * ty, ny = sz * tx - sx * tz, nz = sx * ty - sy * tx, m = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-      nor[o] = nx * m; nor[o + 1] = ny * m; nor[o + 2] = nz * m;
+      // A node whose spans collapse or run parallel, as a tear can leave one, has no normal of its own, so it keeps its
+      // last. A zero normal would normalize to NaN in the shader, and the bloom spreads one NaN pixel over the frame.
+      const nx = sy * tz - sz * ty, ny = sz * tx - sx * tz, nz = sx * ty - sy * tx, q = nx * nx + ny * ny + nz * nz;
+      if (q > 1e-18) { const m = 1 / Math.sqrt(q); nor[o] = nx * m; nor[o + 1] = ny * m; nor[o + 2] = nz * m; }
       HOT[i] += (ST[i] * sc - HOT[i]) * BLEND;
       fold[o] = HOT[i] < 1 ? HOT[i] : 1;
       const v = (LAP[i] * 2 + LAP[NL[i]] + LAP[NR[i]] + LAP[NU[i]] + LAP[ND[i]]) * cav / 6; fold[o + 1] = v > 1 ? 1 : v < -1 ? -1 : v;
@@ -464,7 +473,10 @@ export function createScene(E, lab) {
 
   /* A cord between two nodes, written straight into the instance matrix. */
   const write = (o, A2, ax, ay, az, bx2, by2, bz2, r) => {
-    const m = o.instanceMatrix.array, vx = bx2 - ax, vy = by2 - ay, vz = bz2 - az, len = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1e-6, ix = vx / len, iy = vy / len, iz = vz / len;
+    let vx = bx2 - ax, vy = by2 - ay, vz = bz2 - az, len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    // Two nodes on one spot leave the cord no axis, and a matrix with no axis has no normals: give it a stub instead.
+    if (!(len > 1e-9)) { vx = vy = 0; vz = len = 1e-6; }
+    const m = o.instanceMatrix.array, ix = vx / len, iy = vy / len, iz = vz / len;
     let ux = iy, uy = -ix, ul = Math.sqrt(ux * ux + uy * uy);
     if (ul < 1e-4) { ux = 1; uy = 0; ul = 1; }
     ux /= ul; uy /= ul;

@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.28)
+    - Title: 3D Mode Test (digiSpace Edition - v2.29)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      cloth's black stage: a node with both side links cut keeps a unit
+      normal at a tier with bloom, and the stage still draws and changes
+      with a zoom after the tear.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       light gate on the 3D dial: the grab cursor and a brighter beam on its
       post, a drag round the pivot that turns, selects and announces it,
@@ -835,6 +839,29 @@ with sync_playwright() as p:
     ok("broken_scene_goes_to_2d", settle(pg, f"!{P}.mode.is3D()", 8000))
     pg.evaluate(f"{P}.select('cloth')")
     ok("other_labs_unaffected", settle(pg, IS3D, 20000))
+    ctx.close()
+
+    # A tear can leave a node of the cloth with no span across it. With both its side links cut, the cross of its spans
+    # is zero; the sheet must keep a unit normal there all the same, or the shader's NaN, spread by the bloom, takes the
+    # whole stage (black on a GPU, a frame that stops changing on software GL). Low is the cheapest tier with bloom.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="low", lab="cloth")
+    settle(pg, IS3D, 30000)
+    pg.evaluate(f"{P}.preset('curtain')"); pg.wait_for_timeout(2000); pg.evaluate(f"{P}.pause()")
+    pg.evaluate(f"""(() => {{ const L = {P}.active, r = L.rows >> 1; let c = L.cols >> 1; if (!((c + r) & 1)) c++;
+      const i = r * L.cols + c; L.alive[L.hL[i - 1]] = 0; L.alive[L.hL[i]] = 0; }})()""")
+    pg.wait_for_timeout(800)
+    NORMALS = f"""(() => {{ let sh = null; {P}.mode.world.engine.sceneOf('cloth').scene.traverse(o => {{ if (!sh && o.isMesh && o.geometry.attributes.aFold) sh = o; }});
+      const g = sh.geometry, N = g.attributes.normal.array, I = g.index.array, used = new Set();
+      for (let k = 0; k < Math.min(g.drawRange.count, I.length); k++) used.add(I[k]);
+      let off = 0; for (const v of used) if (!(Math.abs(Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) - 1) < 1e-3)) off++;
+      return {{ bloom: {P}.mode.world.engine.tier.bloom, used: used.size, off }}; }})()"""
+    nm, lit0 = pg.evaluate(NORMALS), pg.evaluate(LIT)
+    pg.mouse.move(VIEW["width"] / 2, VIEW["height"] / 2)
+    for _ in range(2): pg.mouse.wheel(0, -240); pg.wait_for_timeout(400)
+    lit1 = pg.evaluate(LIT)
+    ok("cloth_torn_node_keeps_a_normal", nm["bloom"] and nm["used"] > 0 and nm["off"] == 0, nm)
+    ok("cloth_stage_lit_after_the_tear", lit0 > 0.02 and abs(lit1 - lit0) > 0.01, (round(lit0, 3), round(lit1, 3)))
     ctx.close()
 
     # Soak: every scene of every lab, twice, drawn each time so its resources exist. The second lap must not grow.

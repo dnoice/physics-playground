@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Waves Scene (digiSpace Edition - v2.24)
+    - Title: Waves Scene (digiSpace Edition - v2.29)
     - File Name: waves.js
     - Relative Path: js/render/world/scenes/waves.js
     - Artifact Type: javascript
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.29.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A point
+      where a barrier's outline doubles back or repeats takes its next edge's
+      normal, or its last, where the bisector would have been zero.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: each probe floats as a buoy,
       a white float with a mast and a green cap, riding and tipping with the
@@ -20,8 +23,6 @@
       screen's back is finished for the camera that goes round: stove enamel,
       two steel stiffeners and a "Ripple Tank" plaque, where bare gunmetal
       read as a black slab.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the 3D mode: the wave grid as a real ripple tank on a stand.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -160,7 +161,13 @@ function wallGeometry(mask, Nx, Ny, hw, hh, floor, top, bevel) {
       const a = (i + n - 1) % n, c = (i + 1) % n, x = p[i * 2], z = p[i * 2 + 1];
       const e1x = x - p[a * 2], e1z = z - p[a * 2 + 1], e2x = p[c * 2] - x, e2z = p[c * 2 + 1] - z, L1 = Math.hypot(e1x, e1z) || 1, L2 = Math.hypot(e2x, e2z) || 1;
       // Solid lies right of travel, so outward is the left-hand normal.
-      let nx = e1z / L1 + e2z / L2, nz = -e1x / L1 - e2x / L2; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+      let nx = e1z / L1 + e2z / L2, nz = -e1x / L1 - e2x / L2, L = Math.hypot(nx, nz);
+      // A point where the outline doubles back, or repeats, has no bisector: take the next edge's normal, or the last's.
+      if (!(L > 1e-9)) {
+        const next = e2x || e2z; nx = next ? e2z : e1z; nz = next ? -e2x : -e1x; L = Math.hypot(nx, nz);
+        if (!(L > 1e-9)) { nx = 1; nz = 0; L = 1; }
+      }
+      nx /= L; nz /= L;
       for (const [off, y, ns, ny] of rings) {
         pos.push(x + nx * off, y, z + nz * off); nor.push(nx * ns, ny, nz * ns);
         if (ny > 0.999) uv.push(x * 0.4, z * 0.4); else uv.push(run * 0.4, y * 0.4);
