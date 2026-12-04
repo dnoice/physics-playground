@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <!--
 ✒ Metadata
-    - Title: Physics Playground (digiSpace Edition - v2.29)
+    - Title: Physics Playground (digiSpace Edition - v2.30)
     - File Name: index.html
     - Relative Path: index.html
     - Artifact Type: markup
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -13,6 +13,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.30.0: the late modules' stamps move to ?v=2.30.0, for Fields' plate
+      wall, spectrometer kit and path ribbon in 3D; the icon subset gains
+      route.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.29.0: the late modules' stamps move to ?v=2.29.0, for the cloth's
       kept normals, the chain, the loaded span and their weights in 3D; the
@@ -21,9 +25,6 @@
       2.28.0: the late modules' stamps move to ?v=2.28.0, for Chaos's light
       gate and Poincaré section on the dial; the icon subset gains grain and
       sensors.
-    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — Release
-      2.27.0: the late modules' stamps move to ?v=2.27.0, for the Collisions
-      table's level side views, satin caps, tubes, rivets, grain and blocks.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -89,7 +90,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Raleway:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap">
-<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,grain,history,info,ink_eraser,instant_mix,keep,keyboard,lens_blur,linear_scale,local_fire_department,memory,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,sailing,scatter_plot,school,science,sensors,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,videocam,view_column,view_in_ar,visibility,warning,water_drop,waves,weight&display=block">
+<link rel="stylesheet" id="icon-font" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400..500,0..1,0&icon_names=ac_unit,add,add_circle,adjust,ads_click,airwave,arrow_outward,back_hand,balance,blur_on,bookmark,bubble_chart,casino,center_focus_strong,check_circle,chevron_left,chevron_right,close,close_fullscreen,coffee,content_cut,cyclone,delete,do_not_disturb_on,dock_to_bottom,download,edit,electric_bolt,error,expand_more,fit_screen,flag,format_color_reset,frame_inspect,fullscreen,fullscreen_exit,functions,grain,history,info,ink_eraser,instant_mix,keep,keyboard,lens_blur,linear_scale,local_fire_department,memory,monitor_heart,monitoring,movie,my_location,open_in_full,open_with,orbit,pan_tool,pause,play_arrow,play_circle,point_scan,radar,radio_button_checked,radio_button_unchecked,remove,replay,restart_alt,rocket_launch,route,sailing,scatter_plot,school,science,sensors,settings,show_chart,skip_next,speed,sports_baseball,straighten,task_alt,texture,tune,vertical_split,video_library,video_settings,videocam,view_column,view_in_ar,visibility,warning,water_drop,waves,weight&display=block">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/icons.css">
@@ -107,18 +108,18 @@
     "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
     "katex": "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.mjs",
-    "./js/render/world/engine.js": "./js/render/world/engine.js?v=2.29.0",
-    "./js/render/world/materials.js": "./js/render/world/materials.js?v=2.29.0",
-    "./js/render/world/ribbons.js": "./js/render/world/ribbons.js?v=2.29.0",
-    "./js/render/world/shapes.js": "./js/render/world/shapes.js?v=2.29.0",
-    "./js/render/world/studio.js": "./js/render/world/studio.js?v=2.29.0",
-    "./js/render/world/scenes/gravity.js": "./js/render/world/scenes/gravity.js?v=2.29.0",
-    "./js/render/world/scenes/collisions.js": "./js/render/world/scenes/collisions.js?v=2.29.0",
-    "./js/render/world/scenes/fluid.js": "./js/render/world/scenes/fluid.js?v=2.29.0",
-    "./js/render/world/scenes/waves.js": "./js/render/world/scenes/waves.js?v=2.29.0",
-    "./js/render/world/scenes/chaos.js": "./js/render/world/scenes/chaos.js?v=2.29.0",
-    "./js/render/world/scenes/cloth.js": "./js/render/world/scenes/cloth.js?v=2.29.0",
-    "./js/render/world/scenes/fields.js": "./js/render/world/scenes/fields.js?v=2.29.0"
+    "./js/render/world/engine.js": "./js/render/world/engine.js?v=2.30.0",
+    "./js/render/world/materials.js": "./js/render/world/materials.js?v=2.30.0",
+    "./js/render/world/ribbons.js": "./js/render/world/ribbons.js?v=2.30.0",
+    "./js/render/world/shapes.js": "./js/render/world/shapes.js?v=2.30.0",
+    "./js/render/world/studio.js": "./js/render/world/studio.js?v=2.30.0",
+    "./js/render/world/scenes/gravity.js": "./js/render/world/scenes/gravity.js?v=2.30.0",
+    "./js/render/world/scenes/collisions.js": "./js/render/world/scenes/collisions.js?v=2.30.0",
+    "./js/render/world/scenes/fluid.js": "./js/render/world/scenes/fluid.js?v=2.30.0",
+    "./js/render/world/scenes/waves.js": "./js/render/world/scenes/waves.js?v=2.30.0",
+    "./js/render/world/scenes/chaos.js": "./js/render/world/scenes/chaos.js?v=2.30.0",
+    "./js/render/world/scenes/cloth.js": "./js/render/world/scenes/cloth.js?v=2.30.0",
+    "./js/render/world/scenes/fields.js": "./js/render/world/scenes/fields.js?v=2.30.0"
   }
 }
 </script>

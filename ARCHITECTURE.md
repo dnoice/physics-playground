@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.29)
+    - Title: Architecture Guide (digiSpace Edition - v2.30)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      grounded plate and its images, the confined E₀ of the velocity
+      selector, the path's Gauss–Legendre sum and its snapping ends, the
+      path as the object 'path', the plate's 3D grip, and the kit in 3D.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
       inverse masses and weights, each link's tension and the pins' pull,
       the Hanging chain and Loaded span as lines with their fits, weights
@@ -350,7 +354,7 @@ A lab is an object registered in `js/labs/index.js`. The registry adds
 | `dock`, `pointerDown`, `pointerMove`, `pointerUp`, `pointerCancel`, `cursorAt` | Tools on the stage; points arrive in world units unless `screenInput` is set, in 3D through a ray onto the simulation plane. `pointerCancel` drops the gesture without committing it |
 | `views` | View modes as `{ key, label, options: [{ id, label, icon, tip, hint }] }`, shown as the rail's View group; a view changes only what is drawn (Chaos, Waves) |
 | `rig3`, `tilt3()`, `overlay3(g, w, h)` | Where the plane stands in 3D, its angle if it moves, and screen overlays drawn after the frame |
-| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever, Chaos's light gate). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
+| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever, Chaos's light gate, Fields' grounded plate). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
 | `zoomRange` | `[lo, hi]` zoom limits for the 2D camera |
 | `groups[]` | The Controls page's sections in order, as `{ id, label, icon }`; a lab without them gets one section |
 | `actions[]` | Quick actions, shown first on the Controls page |
@@ -701,7 +705,7 @@ lab's own fields:
 
 - **Ids that last.** An object's id outlives its slot in the lab's arrays:
   Gravity's body ids, Collisions' ball numbers (`uid`), Fields' particle
-  numbers (`pid`), Fluid's post numbers (`addPost`, renumbered by
+  numbers (`pid`) with the drawn path, `'path'`, Fluid's post numbers (`addPost`, renumbered by
   `numberPosts` for states saved before posts had them), Waves' source and
   probe ids (one counter, `srcId`, so an id names either),
   Chaos's copy index (fixed for a scene) with its light gate, `'gate'`, and
@@ -1205,6 +1209,41 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   hammock's posts; the span adds a deck at `deckY` and a steel hanger from
   every inner point (`hangers`). On any scene each weight is a brass body
   (`weights`) on a hook below its point, sized by `bobOf()`.
+- Fields' grounded plate is the line x = `plate.x`. Each charge in front of
+  it has an image of charge −q at 2·`plate.x` − x, with the same softening,
+  so `E()` and `Vat()` add the images and the plate holds V = 0 to rounding;
+  at and behind the plate both return 0. E₀ is off with the plate, since a
+  uniform field would have to bend to meet it square. `imageField(c)` is
+  the images' field at a charge, `plateMax(c)` keeps a charge in front, and
+  `setPlate(x)` never passes one. The Math check compares the field at the
+  plate with 2kq/d² to 2 %: softening ε = 6 px puts the bare formula about
+  1.5ε²/d² above the sum, 2 % at d = 52 px.
+- The velocity selector, `vsel` {x0, x1, yc, half, slit}, confines E₀ to its
+  box (`inSel()`, `E0at()`); there V = −E₀(y − yc), and outside it V = 0, so
+  E is −∇V everywhere but on the box's edges, where the ideal field stops
+  dead. `hitKit()` stops an ion on a plate or the exit wall (`selStruck`),
+  and logs one that crosses x1 leftward above the top plate as a landing
+  {d, qm, key, t} in `lands`, its distance d from the slit's centre. In
+  the spectrometer the beam alternates speeds v₀·[1, 0.7, 1.3] and q/m of 1
+  and 2; the off-speed ions swing 2|v − E/B|/(q/m·B) across the gap, more
+  than its half-width, so none reaches the slit. `detLines()` groups the
+  landings for the current E₀ and B by q/m.
+- `pathRead()` sums ∫E·dl along `path.pts` by three-point Gauss–Legendre on
+  sub-steps of at most 1.5 px (`PATH_STEP`), cut where a segment crosses
+  the plate or a selector edge, so no node sits on a jump. It caches on the
+  path's `rev` and `sourceKey()` and returns {I, dV, Va, Vb, gross, len,
+  cross, closed}; gross, ∫|E·dl|, is the scale for the check's tolerance.
+  A press within 14 px (`PATH_SNAP`) of an end of the path there starts
+  the new one on it; a release near the old path's other end lands on it;
+  a release near the new path's own start, after 56 px, closes it. Each
+  finished path goes into `pathLog` (8 kept), which the Story and the
+  experiments read.
+- In 3D the plate is a steel wall `wall3` (0.2) tall over the relief's rest
+  level. `planeAt3(s, lift)` finds where the pointer's ray stands at a
+  height, and `grip3()` takes the wall where the ray between the rest level
+  and the wall's top crosses the plate's line, so any tool can slide it.
+  The scene names its kit for the checks: `plate-wall`, `plate-edge`,
+  `sel-top`, `detector` and the `path` ribbon.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

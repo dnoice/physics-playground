@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.29)
+    - Title: Physics Check (digiSpace Edition - v2.30)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields:
+      the field along any path is the fall in potential and round a loop
+      nothing, to 10⁻⁹; the grounded plate holds V = 0 with the field square
+      to it and twice the bare charge's; E is −∇V; the spectrometer's two
+      lines land where 2v/(q/m)B puts them; a save from before 2.30.0 loads.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A hanging
       chain settles within 0.1 % of the span of its catenary, with its sag
       within 0.2 % of the one its length predicts, and a loaded span as
@@ -457,6 +462,47 @@ with sync_playwright() as p:
       c.p.wind = 300; still.windy = c.weighable(); c.p.wind = 0; return still }""")
     ok("pins_carry_the_weight", r["why"] is None and abs(r["pull"] / r["W"] - 1) < 0.005 and not r["even"], r)
     ok("weighing_waits_for_still_air", isinstance(r["windy"], str) and len(r["windy"]) > 0, r["windy"])
+
+    # ---- fields
+    # The field summed along any path is the fall in potential between its ends, whatever way it goes, and nothing
+    # round a loop; E is the slope of V, plate or no plate.
+    pg.evaluate(RUN, ["fields", "dipole", 0.5, None])
+    PATHS = """(roads => { const L = PhysicsPlayground.labs.fields, out = [];
+      for (const [pts, closed] of roads) { L.path = { pts: pts.map((u, k) => u * (k % 2 ? L.h : L.w)), closed, rev: ++L.pathSeq }; const v = L.pathRead();
+        out.push({ rel: Math.abs(v.I - (closed ? 0 : v.dV)) / v.gross, I: v.I, dV: v.dV, gross: v.gross }); }
+      return out; })"""
+    r = pg.evaluate(PATHS, [[[0.32, 0.3, 0.68, 0.62], False], [[0.32, 0.3, 0.2, 0.75, 0.5, 0.9, 0.68, 0.62], False], [[0.15, 0.3, 0.38, 0.25, 0.38, 0.75, 0.15, 0.75], True]])
+    ok("path_integral_is_the_fall", r[0]["rel"] < 1e-9 and r[1]["rel"] < 1e-9 and abs(r[0]["I"] - r[1]["I"]) < 1e-9 * r[1]["gross"], r[:2])
+    ok("loop_integral_is_zero", r[2]["rel"] < 1e-9 and r[2]["gross"] > 0, r[2])
+    SLOPE = """() => { const L = PhysicsPlayground.labs.fields, e = [0, 0], h = 1e-3; let worst = 0;
+      for (const [u, v] of [[0.2, 0.3], [0.45, 0.6], [0.6, 0.2], [0.3, 0.8]]) { const x = u * L.w, y = v * L.h; L.E(x, y, e);
+        const gx = -(L.Vat(x + h, y) - L.Vat(x - h, y)) / (2 * h), gy = -(L.Vat(x, y + h) - L.Vat(x, y - h)) / (2 * h);
+        worst = Math.max(worst, Math.hypot(gx - e[0], gy - e[1]) / Math.hypot(e[0], e[1])); }
+      return worst; }"""
+    # A grounded plate: the field meets it square, it holds V = 0, there is no field behind it, and the field at the
+    # plate opposite the charge is twice the bare charge's, as its image says; the image's pull is Kq²/(2d)².
+    pg.evaluate(RUN, ["fields", "plate", 0.5, None])
+    r = pg.evaluate("""() => { const L = PhysicsPlayground.labs.fields, c = L.charges[0], xp = L.plate.x, d = xp - c.x, f = [0, 0]; let worst = 0, vmax = 0;
+      for (let y = 4; y < L.h; y += 8) { L.E(xp - 1e-6, y, f); worst = Math.max(worst, Math.atan2(Math.abs(f[1]), Math.abs(f[0]))); vmax = Math.max(vmax, Math.abs(L.Vat(xp - 1e-9, y))); }
+      L.E(xp - 1e-6, c.y, f); const Ep = Math.hypot(f[0], f[1]), b = [0, 0]; L.E(xp + 20, c.y, b);
+      return { d, worstDeg: worst * 180 / Math.PI, vmax, vNear: Math.abs(L.Vat(c.x + 20, c.y)), Ep, want: 2 * L.K() * Math.abs(c.q) / (d * d), img: L.imageField(c),
+        imgWant: L.K() * Math.abs(c.q) / (4 * d * d), behind: Math.hypot(b[0], b[1]) + Math.abs(L.Vat(xp + 20, c.y)) }; }""")
+    ok("plate_field_meets_it_square", r["worstDeg"] < 1e-3 and r["vmax"] < 1e-6 * r["vNear"] and r["behind"] == 0, r)
+    ok("plate_field_is_twice_the_charge", abs(r["Ep"] / r["want"] - 1) < 0.02 and abs(r["img"] / r["imgWant"] - 1) < 0.005, r)
+    ok("e_is_minus_grad_v", pg.evaluate(SLOPE) < 1e-4, pg.evaluate(SLOPE))
+    # The spectrometer: the selector passes E/B only, and ions of each q/m land in one line, 2v/(q/m)B from the slit.
+    pg.evaluate(RUN, ["fields", "spectro", 30, None])
+    r = pg.evaluate("""() => { const L = PhysicsPlayground.labs.fields, v = L.p.E0 / L.p.B, by = {};
+      for (const x of L.lands) (by[x.qm] = by[x.qm] || []).push(x.d);
+      const lines = L.detLines().map(R => ({ qm: R.qm, n: R.n, d: R.d, want: 2 * v / (R.qm * L.p.B), spread: Math.max(...by[R.qm]) - Math.min(...by[R.qm]) }));
+      return { lines, landed: L.landed, struck: L.selStruck, sane: L.sane() }; }""")
+    ln = r["lines"]
+    ok("spectro_lines_where_due", len(ln) == 2 and all(x["n"] >= 2 and abs(x["d"] / x["want"] - 1) < 0.002 and x["spread"] < 0.5 for x in ln) and r["struck"] > 0 and r["sane"], r)
+    # A save from before 2.30.0 has no plate, selector, landings or paths, and still loads.
+    r = pg.evaluate("""() => { const L = PhysicsPlayground.labs.fields, s = L.snapshot();
+      for (const k of ['plate', 'vsel', 'lands', 'landed', 'selStruck', 'beamN', 'path', 'pathPrev', 'pathLog', 'pathDone']) delete s[k];
+      const ok = L.restore(s); return { ok, plate: L.plate, vsel: L.vsel, lands: L.lands.length, path: L.path, sane: L.sane(), n: L.n }; }""")
+    ok("old_fields_save_loads", r["ok"] and r["plate"] is None and r["vsel"] is None and r["lands"] == 0 and r["path"] is None and r["sane"], r)
 
     # ---- keyboard
     pg.evaluate("() => { PhysicsPlayground.select('gravity'); PhysicsPlayground.play(); document.activeElement && document.activeElement.blur(); }")

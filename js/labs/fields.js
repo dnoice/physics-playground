@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Fields Lab (digiSpace Edition - v2.27)
+    - Title: Fields Lab (digiSpace Edition - v2.30)
     - File Name: fields.js
     - Relative Path: js/labs/fields.js
     - Artifact Type: javascript
-    - Version: 2.27.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,18 +12,16 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      Path tool's ∫E·dl beside V(A) − V(B), the grounded plate with its
+      image charge, the mass spectrometer behind a velocity selector, three
+      Math checks, the path as an object, and every scene's own settings.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the E×B drift card
       carries math rows.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Random dice's tip, the
       Random switch's full name and the note on new charges are shorter.
-    - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for one way to select: the selection contract for the test
-      particles, which Inspect lists with q/m, speed and kinetic energy;
-      Select (Q) charts one without the Move tool. On Dennis's call to
-      untangle look-alikes: the Move tool takes G, since V is Next view in the
-      keys list, and the Inspect hint names it.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -34,11 +32,16 @@
 ✒ Key Features:
     - Potential map, equipotentials by marching squares, field lines with
       direction arrows, and an optional vector grid.
-    - Six scenes: dipole, quadrupole, parallel plates with a beam, cyclotron
-      motion, E × B drift and grad-B drift.
-    - Tools: add +, add −, move, launch, probe and erase; a click places a
-      charge of the chosen size, and a click on a charge changes it by one
-      unit.
+    - Eight scenes: dipole, quadrupole, parallel plates with a beam,
+      cyclotron motion, E × B drift, grad-B drift, a charge before a
+      grounded plate, and a mass spectrometer behind a velocity selector.
+    - Tools: add +, add −, move, launch, probe, path and erase; a click
+      places a charge of the chosen size, and a click on a charge changes it
+      by one unit.
+    - Path: a drawn path's ∫E·dl, by three-point Gauss–Legendre on short
+      steps, beside the fall in potential V(A) − V(B) between its ends.
+    - Grounded plate: an image charge keeps the plate at V = 0 and the
+      field square to it; the Move tool slides it, in 2D and in 3D.
     - Random: 1 to 4 units for each charge placed, and a random charge-to-mass
       ratio and sign for each particle launched.
     - Energy chart of the ringed particle (kinetic, potential, total) and
@@ -58,7 +61,7 @@ import { RAMP_WAVE, THEME } from '../core/color.js';
 import { brushRing, drawSphere, zoomOf } from '../core/draw.js';
 import { Series } from '../core/series.js';
 import { PX_M, fmtQ, sig, unitOf, unitSystem } from '../core/units.js';
-import { TAU, clamp, fmtSI, pct, reduceMotion } from '../core/util.js';
+import { TAU, clamp, coarsePointer, fmtSI, pct, reduceMotion } from '../core/util.js';
 import { announce, canvas } from '../shell/state.js';
 import { toScreen } from '../shell/camera.js';
 import { PICK_PX, pickFrame } from '../shell/stage.js';
@@ -83,6 +86,14 @@ const RELIEF = 0.85;            // tallest rise of the 3D potential relief, scen
 const KNEE = 2.2;               // potential at half the relief height, in units of Vscale
 const BAR3 = 0.13;              // thickness of a 3D plate, scene units
 const RAMP_N = RAMP_WAVE.rgb.length / 3;
+const PATH_STEP = 1.5;          // longest sub-step of a path's integral, px
+const PATH_GAP = 6;             // spacing of a drawn path's points, px
+const PATH_MAX = 400;           // points in one path
+const PATH_SNAP = 14;           // an end this near the start, or an end of the last path, lands on it, px
+const PATH_LOG = 8;             // finished paths kept
+const LANDS = 60;               // ion landings kept on the detector
+/* Three-point Gauss–Legendre on each sub-step: it never samples the ends, where the field may jump at a plate. */
+const GL_X = [-Math.sqrt(0.6), 0, Math.sqrt(0.6)], GL_W = [5 / 9, 8 / 9, 5 / 9];
 /* Field readings round to zero below a millionth of their natural scale, so a
    point of exact symmetry reads 0 rather than a rounding residue like 9e-13. */
 const fmtField = (v, scale) => (Math.abs(v) < 1e-6 * scale ? '0' : fmtSI(v));
@@ -99,6 +110,7 @@ export const fields = {
     '<b>Add +</b> and <b>Add −</b> place a source charge; click an existing charge to add or remove one unit. Keep dragging to position it.',
     '<b>Move</b> drags charges around, and clicking a particle charts its energy. <b>Launch</b>: press and drag to fire a test particle; the arrow is its starting velocity.',
     '<b>Probe</b> pins a field meter that reads |E| and the potential V. <b>Erase</b> brushes away charges and particles.',
+    '<b>Path</b> (A): drag a path and the lab adds up the field along it, ∫E·dl, beside the fall in potential from its start A to its end B. End where you began to close a loop. Start or end on the last path\'s end and the two share it, so two roads between the same points can be compared.',
     'Set the size of new charges under Controls, or turn on <b>Random</b>, under the tools: each charge gets 1 to 4 units, and each particle launched a random charge-to-mass ratio and sign.',
   ],
   dock: { key: 'tool', label: 'Pointer tool', options: [
@@ -107,21 +119,26 @@ export const fields = {
     { id: 'move', label: 'Move', key: 'g', icon: 'move', hint: 'Drag a charge to move it · click a particle to chart its energy' },
     { id: 'launch', label: 'Launch', key: 'l', icon: 'launch', hint: 'Press and drag to fire a test particle · a click releases one at rest' },
     { id: 'probe', label: 'Probe', key: 'i', icon: 'probe', hint: 'Click or drag to place the field meter' },
+    { id: 'path', label: 'Path', key: 'a', icon: 'path', hint: 'Drag a path to add up E·dl along it · end where you began to close a loop · start or end on the last path\'s end to share it' },
     { id: 'erase', label: 'Erase', key: 'x', icon: 'erase', hint: 'Brush over charges and particles to remove them' },
   ] },
+  get hint3() { return this.plate ? 'drag the grounded plate with any tool' : ''; },
   // Lengths share the mechanical labs' pixel. With q/m read as C/kg, a field that accelerates one C/kg by 1 m/s² is
   // 1 N/C, and B, which turns a velocity into an acceleration per C/kg, is already in tesla.
   units: { len: 'px', m: PX_M }, scaleNote: 'In Fields one pixel is 1.09 cm, as in the mechanical labs. Charge-to-mass ratios read as C/kg, so E is in N/C and B in tesla; source charges stay in simulation units, and the app shows potentials in them too (a dataset gives their factor to volts).',
   p: { tool: 'plus', k: 1, B: 0, gradB: 0, E0: 0, qm: 1, sign: 1, v0: 120, beam: false, map: true, equip: true, lines: true, vectors: false, trails: true, qNew: 1, rand: false },
   random: { key: 'rand', label: 'Random charges and particles', tip: 'Random charges and particles: random sizes, |q|/m and signs' },
   presetId: 'dipole',
+  // Every scene sets each field, the beam and what new particles are, so it starts right whatever ran before.
   presets: [
-    { id: 'dipole', label: 'Dipole', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1 } },
-    { id: 'quad', label: 'Quadrupole', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1 } },
+    { id: 'dipole', label: 'Dipole', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
+    { id: 'quad', label: 'Quadrupole', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
     { id: 'plates', label: 'Parallel plates', params: { B: 0, gradB: 0, E0: 0, beam: true, k: 0.6, sign: -1, v0: 150, qm: 1 } },
-    { id: 'cyclotron', label: 'Cyclotron motion', params: { B: 1.5, gradB: 0, E0: 0, beam: false, qm: 1 } },
-    { id: 'exb', label: 'E × B drift', params: { B: 1.5, gradB: 0, E0: 60, beam: false, qm: 1 } },
-    { id: 'gradb', label: 'Grad-B drift', params: { B: 1.5, gradB: 0.8, E0: 0, beam: false, qm: 1 } },
+    { id: 'cyclotron', label: 'Cyclotron motion', params: { B: 1.5, gradB: 0, E0: 0, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
+    { id: 'exb', label: 'E × B drift', params: { B: 1.5, gradB: 0, E0: 60, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
+    { id: 'gradb', label: 'Grad-B drift', params: { B: 1.5, gradB: 0.8, E0: 0, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
+    { id: 'plate', label: 'Grounded plate', params: { B: 0, gradB: 0, E0: 0, beam: false, k: 1, sign: 1, v0: 120, qm: 1 } },
+    { id: 'spectro', label: 'Mass spectrometer', params: { B: 1, gradB: 0, E0: 100, beam: true, k: 1, sign: 1, v0: 100, qm: 1 } },
   ],
   groups: [
     { id: 'forces', label: 'Forces', icon: 'balance' },
@@ -148,6 +165,7 @@ export const fields = {
   actions: [
     { label: 'Clear particles', run() { fields.clearParticles(); } },
     { label: 'Clear charges', run() { fields.charges.length = 0; fields.dirty = true; fields.probeRead(); fields.retrack(); } },
+    { label: 'Clear the path', run() { fields.clearPath(); } },
   ],
   /* source charges */
   charges: [], nextId: 1, dirty: true,
@@ -164,28 +182,60 @@ export const fields = {
   /* the same grid as a relief for the 3D scene: height, rows of charges standing in for plates, a revision to watch */
   H3: null, geoRev: 0, runs: [], runOf: new Map(), relief3: 1, reliefH: RELIEF, clock3: 0, bar3: BAR3,
   probe: null, probeVal: null, w: 800, h: 600, drag: null, brush: null, aim: null,
+  /* The scenes' own apparatus: a grounded plate standing at x (Grounded plate), and a velocity selector, plates
+     either side of yc from x0 to x1 with an exit slit, ahead of a detector along x = x1 (Mass spectrometer). */
+  plate: null, vsel: null, lands: [], landed: 0, selStruck: 0, beamN: 0,
   dt() { return 1 / 240; }, maxSteps: 48,
 
   /* ---------- fields ---------- */
   K() { return K0 * this.p.k; },
   Bz(y) { const B = this.p.B; return B === 0 ? 0 : B * (1 + this.p.gradB * (y - this.h / 2) / (this.h / 2)); },
-  /* Electric field at (x, y), written into out[0], out[1]. */
+  inSel(x, y) { const S = this.vsel; return !!S && x >= S.x0 && x <= S.x1 && y >= S.yc - S.half && y <= S.yc + S.half; },
+  /* The uniform field where it acts: everywhere, or only between the selector's plates, and nowhere with the
+     grounded plate, which would have to bend it. */
+  E0at(x, y) { return this.plate ? 0 : this.vsel ? (this.inSel(x, y) ? this.p.E0 : 0) : this.p.E0; },
+  /* Electric field at (x, y), written into out[0], out[1]. A grounded plate adds each charge's image, the same
+     charge reversed as far behind the plate as the charge is in front; behind it, in the metal, there is no field. */
   E(x, y, out) {
-    let ex = 0, ey = this.p.E0;
-    const K = this.K(), Q = this.charges;
+    const P = this.plate;
+    if (P && x >= P.x) { out[0] = 0; out[1] = 0; return out; }
+    let ex = 0, ey = this.E0at(x, y);
+    const K = this.K(), Q = this.charges, e2 = SOFT * SOFT;
     for (let i = 0; i < Q.length; i++) {
-      const c = Q[i], dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy + SOFT * SOFT, f = K * c.q / (r2 * Math.sqrt(r2));
+      const c = Q[i], dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy + e2, f = K * c.q / (r2 * Math.sqrt(r2));
+      ex += f * dx; ey += f * dy;
+    }
+    if (P) for (let i = 0; i < Q.length; i++) {
+      const c = Q[i], dx = x - (2 * P.x - c.x), dy = y - c.y, r2 = dx * dx + dy * dy + e2, f = -K * c.q / (r2 * Math.sqrt(r2));
       ex += f * dx; ey += f * dy;
     }
     out[0] = ex; out[1] = ey; return out;
   },
-  /* Electric potential, zero at the stage centre for the uniform part. */
+  /* Electric potential, zero at the stage centre for the uniform part, or at the selector's middle line; zero on and
+     behind a grounded plate. The selector's ideal field stops dead at its edges, so outside it the potential is 0. */
   Vat(x, y) {
-    let v = -this.p.E0 * (y - this.h / 2);
-    const K = this.K(), Q = this.charges;
-    for (let i = 0; i < Q.length; i++) { const c = Q[i]; v += K * c.q / Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2 + SOFT * SOFT); }
+    const P = this.plate, S = this.vsel;
+    if (P && x >= P.x) return 0;
+    let v = P ? 0 : S ? (this.inSel(x, y) ? -this.p.E0 * (y - S.yc) : 0) : -this.p.E0 * (y - this.h / 2);
+    const K = this.K(), Q = this.charges, e2 = SOFT * SOFT;
+    for (let i = 0; i < Q.length; i++) { const c = Q[i]; v += K * c.q / Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2 + e2); }
+    if (P) for (let i = 0; i < Q.length; i++) { const c = Q[i]; v -= K * c.q / Math.sqrt((x - 2 * P.x + c.x) ** 2 + (y - c.y) ** 2 + e2); }
     return v;
   },
+  /* The field of the images alone at a charge: the plate's pull on it, per unit of its charge. */
+  imageField(c) {
+    const P = this.plate; if (!P) return NaN;
+    const K = this.K(), e2 = SOFT * SOFT; let ex = 0, ey = 0;
+    for (const o of this.charges) {
+      const dx = c.x - (2 * P.x - o.x), dy = c.y - o.y, r2 = dx * dx + dy * dy + e2, f = -K * o.q / (r2 * Math.sqrt(r2));
+      ex += f * dx; ey += f * dy;
+    }
+    return Math.hypot(ex, ey);
+  },
+  /* How far a charge may come up to the plate: its own radius and a little. */
+  plateMax(c) { return this.plate.x - this.chargeR(c) - 2; },
+  /* Where the beam starts: the left edge, or the selector's entrance. */
+  beamAt() { const S = this.vsel; return S ? { x: S.x0 + 2, y: S.yc } : { x: 6, y: this.h / 2 }; },
   Vscale() { return this.K() / 70; },
   chargeR(c) { return 9 + 2.2 * Math.min(5, Math.abs(c.q)); },
   /* The size of the next charge placed, in units. With Random on it is drawn ahead, so the 3D preview ring shows it. */
@@ -200,6 +250,7 @@ export const fields = {
   addCharge(x, y, q) {
     if (this.charges.length >= FIELD_Q_CAP) { announce(`Charge limit reached (${FIELD_Q_CAP}).`); return null; }
     const c = { id: this.nextId++, x: clamp(x, 0, this.w), y: clamp(y, 0, this.h), q };
+    if (this.plate) c.x = Math.min(c.x, this.plateMax(c));
     this.charges.push(c); this.dirty = true; return c;
   },
   addParticle(x, y, vx, vy, qm) {
@@ -216,35 +267,45 @@ export const fields = {
     this.th[i] = this.th[last]; this.tn[i] = this.tn[last];
     this.trail.copyWithin(i * TR * 2, last * TR * 2, (last + 1) * TR * 2);
   },
-  clearParticles() { this.n = 0; this.track = -1; this.absorbed = 0; this.escaped = 0; for (const s of Object.values(this.series)) s.clear(); },
+  clearParticles() { this.n = 0; this.track = -1; this.absorbed = 0; this.escaped = 0; this.lands = []; this.landed = 0; this.selStruck = 0; for (const s of Object.values(this.series)) s.clear(); },
   indexOf(pid) { for (let i = 0; i < this.n; i++) if (this.pid[i] === pid) return i; return -1; },
   setTrack(pid) {
     this.track = pid; for (const s of Object.values(this.series)) s.clear();
     const i = this.indexOf(pid); this.E0track = i >= 0 ? this.energyOf(i).et : NaN; this.sampleClock = 0;
   },
   /* ---------- the selection contract (ARCHITECTURE.md): the charted particle, once the user has picked it ---------- */
-  picked: false,
-  selectedId() { return this.picked && this.indexOf(this.track) >= 0 ? this.track : null; },
+  // The path is 'path', held apart from the charted particle, which keeps charting while the path is inspected.
+  picked: false, pathPicked: false,
+  selectedId() { return this.pathPicked && this.path ? 'path' : this.picked && this.indexOf(this.track) >= 0 ? this.track : null; },
   select(id) {
-    if (id == null) { this.picked = false; return true; }
+    if (id == null) { this.picked = false; this.pathPicked = false; return true; }
+    if (id === 'path') { if (!this.path) return false; this.pathPicked = true; this.picked = false; return true; }
     if (this.indexOf(id) < 0) return false;
     if (this.track !== id) this.setTrack(id);
-    this.picked = true; return true;
+    this.picked = true; this.pathPicked = false; return true;
   },
-  pick(s) { const f = pickFrame(this, s), i = f ? this.hitParticle(f.p, PICK_PX * f.k) : -1; return i >= 0 ? this.pid[i] : null; },
-  objectsName: 'Particles',
+  pick(s) {
+    const f = pickFrame(this, s); if (!f) return null;
+    const i = this.hitParticle(f.p, PICK_PX * f.k); if (i >= 0) return this.pid[i];
+    return this.hitPath(f.p, PICK_PX * f.k) ? 'path' : null;
+  },
+  objectsName: 'Particles and path',
   objectsEmpty: 'No test particles. Fire one with the Launch tool.',
   objectCols: [
-    { label: 'q/m', unit: () => 'C/kg', text: v => v.toFixed(2) },
-    { label: 'Speed', unit: () => unitOf(fields, 'speed')[1], text: v => sig(v * unitOf(fields, 'speed')[0]) },
-    { label: 'Kinetic E', unit: () => 'per mass', text: v => fmtSI(v) },
+    { label: 'q/m', unit: () => 'C/kg', text: v => (Number.isFinite(v) ? v.toFixed(2) : '—') },
+    { label: 'Speed', unit: () => unitOf(fields, 'speed')[1], text: v => (Number.isFinite(v) ? sig(v * unitOf(fields, 'speed')[0]) : '—') },
+    { label: 'Kinetic E', unit: () => 'per mass', text: v => (Number.isFinite(v) ? fmtSI(v) : '—') },
   ],
   objects() {
     const out = [];
     for (let i = 0; i < this.n; i++) out.push({ id: this.pid[i], name: `Particle ${this.pid[i]}`, kind: this.qm[i] > 0 ? 'Positive' : 'Negative', v: [this.qm[i], Math.hypot(this.vx[i], this.vy[i]), 0.5 * (this.vx[i] ** 2 + this.vy[i] ** 2)] });
-    return out.sort((a, b) => a.id - b.id);
+    out.sort((a, b) => a.id - b.id);
+    // The path is an object too, with no charge or speed of its own.
+    if (this.path) out.push({ id: 'path', name: 'Path', kind: this.path.closed ? 'Closed loop' : 'Open path', v: [NaN, NaN, NaN] });
+    return out;
   },
   inspect() {
+    if (this.pathPicked && this.path) return this.pathCard();
     const i = this.picked ? this.indexOf(this.track) : -1; if (i < 0) return null;
     const en = this.energyOf(i), q = this.qm[i], B = this.p.B;
     return { id: `particle-${this.track}`, kicker: `Particle ${this.track}`, focus: 'Kinetic energy per mass', title: q > 0 ? 'Positive charge' : 'Negative charge', color: q > 0 ? '#f2a541' : '#5fd0df', rows: [['Charge-to-mass ratio', q.toFixed(2), 'q/m. Its sign is the sign of the charge.'], ['Speed across the bench', fmtQ(this, 'speed', Math.hypot(this.vx[i], this.vy[i])), 'How fast it moves over the bench.'], ['Kinetic energy per mass', fmtSI(en.ke), 'Energy of motion, per unit mass.'], ['Potential energy per mass', fmtSI(en.pe), 'Energy from its place in the electric field, per unit mass.'], ['Total energy per mass', fmtSI(en.et), 'The sum, which a magnetic field never changes.'], ['Circle radius in B', B ? fmtQ(this, 'len', Math.hypot(this.vx[i], this.vy[i]) / Math.abs(q * B)) : 'no field', 'The Larmor radius of the circle a magnetic field bends it into.']], actions: [] };
@@ -262,13 +323,18 @@ export const fields = {
     }
     if (n > 2) { const c = spread(n, k => [this.x[k], this.y[k]]); out.push({ x: c.x, y: c.y, r: Math.max(c.r * 1.2, 60), w: 0.35, key: 'swarm', label: 'The particles' }); }
     if (C.length) { const c = spread(C.length, k => [C[k].x, C[k].y]); out.push({ x: c.x, y: c.y, r: Math.max(c.r * 1.3, 80), w: 0.3, key: 'charges', label: C.length > 1 ? 'The charges' : 'The charge' }); }
+    const P = this.path;
+    if (P) { const pts = P.pts, c = spread(pts.length / 2, k => [pts[k * 2], pts[k * 2 + 1]]); out.push({ x: c.x, y: c.y, r: Math.max(c.r * 1.2, 50), w: this.pathPicked ? 0.6 : 0.3, key: 'path', label: 'The path' }); }
+    const S = this.vsel;
+    if (S) out.push({ x: (S.x0 + S.x1) / 2 + 0.15 * (S.x1 - S.x0), y: S.yc - 0.25 * (S.x1 - S.x0), r: 0.6 * (S.x1 - S.x0), w: 0.35, key: 'spectro', label: 'The selector and the detector' });
     return out;
   },
   /* The head-up display: its readings, and a particle in stage pixels, riding the field's relief in 3D. */
   hud: [['Probe |E|', 'PROBE |E|'], ['Probe potential V', 'PROBE V'], ['Test particles', 'PARTICLES'], ['E × B drift speed E/B', 'DRIFT E/B']],
   spot(id, three) {
-    const i = id == null ? -1 : this.indexOf(id); if (i < 0) return null;
-    const x = this.x[i], y = this.y[i];
+    // The path is marked at its start, A.
+    const on = id === 'path' && this.path, i = id == null || on ? -1 : this.indexOf(id); if (i < 0 && !on) return null;
+    const x = on ? this.path.pts[0] : this.x[i], y = on ? this.path.pts[1] : this.y[i];
     if (three) { const s = this.project3(x, y, this.lift3(x, y) + 0.04); return s && { x: s.x, y: s.y, r: 7 }; }
     const s = toScreen(this, x, y); return { x: s.x, y: s.y, r: 6 };
   },
@@ -278,7 +344,9 @@ export const fields = {
   energyOf(i) { const ke = 0.5 * (this.vx[i] ** 2 + this.vy[i] ** 2), pe = this.qm[i] * this.Vat(this.x[i], this.y[i]); return { ke, pe, et: ke + pe }; },
   build(preset, w, h) {
     this.w = w; this.h = h; this.charges.length = 0; this.clearParticles();
-    this.drag = null; this.brush = null; this.aim = null; this.beamClock = 0;
+    this.drag = null; this.brush = null; this.aim = null; this.beamClock = 0; this.beamN = 0;
+    this.plate = null; this.vsel = null; this.lands = []; this.landed = 0; this.selStruck = 0; this.plateGrip = null; this.plateHot = false;
+    this.path = null; this.pathPrev = null; this.pathLog = []; this.pathPicked = false; this.pathKey = '';
     const cx = w / 2, cy = h / 2, s = Math.min(w, h);
     const qm = this.p.qm;
     if (preset === 'dipole') { this.addCharge(cx - 0.24 * s, cy, 2); this.addCharge(cx + 0.24 * s, cy, -2); this.probe = { x: cx, y: cy - 0.22 * s }; }
@@ -301,6 +369,18 @@ export const fields = {
       // positive charges then drift left and negative charges right.
       const v = 110, r = v / (qm * this.p.B);
       this.addParticle(w * 0.7, cy + r, v, 0, qm); this.addParticle(w * 0.3, cy - r, v, 0, -qm);
+    } else if (preset === 'plate') {
+      // One charge a fifth of the stage in front of a grounded plate; the probe on the plate's face, off to one side.
+      const xp = Math.round(w * 0.64), d = Math.min(0.22 * s, xp * 0.5);
+      this.plate = { x: xp };
+      this.addCharge(xp - d, cy, 2);
+      this.probe = { x: xp - 1, y: cy - 0.6 * d };
+    } else if (preset === 'spectro') {
+      // The selector low on the left, its slit on the middle line; the detector runs up from its top plate, where the
+      // ions come back down after half a circle in B.
+      const x0 = w * 0.08, x1 = Math.max(x0 + 160, w * 0.42), half = clamp(h * 0.03, 12, 18);
+      this.vsel = { x0, x1, yc: h * 0.78, half, slit: 1.5 };
+      this.probe = null;
     }
     if (this.n) this.setTrack(this.pid[0]);
     this.dirty = true; this.probeRead();
@@ -310,9 +390,17 @@ export const fields = {
     for (const c of this.charges) { c.x *= sx; c.y *= sy; }
     for (let i = 0; i < this.n; i++) { this.x[i] *= sx; this.y[i] *= sy; this.tn[i] = 0; }
     if (this.probe) { this.probe.x *= sx; this.probe.y *= sy; }
+    this.scaleKit(sx, sy);
     this.w = w; this.h = h; this.dirty = true; this.probeRead();
     // Rescaling moves the potential's zero, so restart the energy count.
     this.retrack();
+  },
+  /* The plate, the selector, the paths and the landings follow the stage when it is resized or a save is restored. */
+  scaleKit(sx, sy) {
+    if (this.plate) this.plate.x *= sx;
+    const S = this.vsel; if (S) { S.x0 *= sx; S.x1 *= sx; S.yc *= sy; S.half *= sy; }
+    for (const P of [this.path, this.pathPrev]) if (P) { for (let k = 0; k < P.pts.length; k += 2) { P.pts[k] *= sx; P.pts[k + 1] *= sy; } P.rev = ++this.pathSeq; }
+    for (const L of this.lands) L.d *= sy;
   },
   worldRect() { return { w: this.w, h: this.h }; },
   onParam(key) {
@@ -321,6 +409,8 @@ export const fields = {
   },
   enabled(key) {
     if (key === 'gradB' && this.p.B === 0) return 'Needs a magnetic field B.';
+    if (key === 'gradB' && this.vsel) return 'The spectrometer sorts ions in a uniform field.';
+    if (key === 'E0' && this.plate) return 'A field along the plate\'s face would drive charge through it until the field met it square, so E₀ is off with the grounded plate.';
     if (key === 'v0' && !this.p.beam) return 'Sets the speed of beam particles; turn the beam on.';
     if (key === 'equip' && !this.charges.length && this.p.E0 === 0) return 'Place a charge or set E₀ first.';
     if (key === 'qNew' && this.p.rand) return 'Random picks each charge\'s size.';
@@ -332,11 +422,15 @@ export const fields = {
     const e = [0, 0], X = this.x, Y = this.y, VX = this.vx, VY = this.vy, QM = this.qm, Q = this.charges, w = this.w, h = this.h, m = 60;
     if (this.p.beam && (this.beamClock += dt) >= 0.35) {
       this.beamClock = 0;
-      const sg = this.p.sign, i = this.addParticle(6, h / 2, this.p.v0, 0, sg * this.p.qm);
+      // Into the spectrometer the source fires two kinds of ion, q/m and 2q/m, each at three speeds round v₀, in turn.
+      const sg = this.p.sign, at = this.beamAt(), k = this.beamN++, S = this.vsel;
+      const v = S ? this.p.v0 * [1, 0.7, 1.3][k % 3] : this.p.v0, qm = S ? this.p.qm * (k % 2 ? 2 : 1) : this.p.qm;
+      const i = this.addParticle(at.x, at.y, v, 0, sg * qm);
       if (i >= 0 && this.indexOf(this.track) < 0) this.setTrack(this.pid[i]);
     }
+    const S = this.vsel, plate = this.plate;
     for (let i = this.n - 1; i >= 0; i--) {
-      const qm = QM[i], hdt = 0.5 * dt * qm;
+      const qm = QM[i], hdt = 0.5 * dt * qm, x0 = X[i], y0 = Y[i];
       this.E(X[i], Y[i], e);
       let vx = VX[i] + hdt * e[0], vy = VY[i] + hdt * e[1];
       const t = hdt * this.Bz(Y[i]);
@@ -348,11 +442,47 @@ export const fields = {
       VX[i] = vx; VY[i] = vy; X[i] += vx * dt; Y[i] += vy * dt;
       let gone = X[i] < -m || X[i] > w + m || Y[i] < -m || Y[i] > h + m;
       if (gone) { this.escaped++; this.removeParticle(i); continue; }
+      // The grounded plate takes whatever reaches it.
+      if (plate && X[i] >= plate.x) { this.absorbed++; this.removeParticle(i); continue; }
+      if (S && this.hitKit(i, x0, y0)) { this.absorbed++; this.removeParticle(i); continue; }
       for (let k = 0; k < Q.length; k++) {
         const c = Q[k];
         if (c.q * qm < 0 && (X[i] - c.x) ** 2 + (Y[i] - c.y) ** 2 < (this.chargeR(c) * 0.8) ** 2) { this.absorbed++; this.removeParticle(i); gone = true; break; }
       }
     }
+  },
+  /* Particle i's step from (x0, y0), across the spectrometer's walls: the selector's plates, the wall at its exit
+     outside the slit, and the detector above the selector along the same line, which records where an ion coming
+     back from its half circle strikes it. True when the particle is stopped. */
+  hitKit(i, x0, y0) {
+    const S = this.vsel, x1 = this.x[i], y1 = this.y[i], top = S.yc - S.half, bot = S.yc + S.half;
+    for (const yw of [top, bot]) {
+      if ((y0 - yw) * (y1 - yw) > 0 || y0 === y1) continue;
+      const xc = x0 + (yw - y0) / (y1 - y0) * (x1 - x0);
+      if (xc >= S.x0 && xc <= S.x1) { this.selStruck++; return true; }
+    }
+    if ((x0 - S.x1) * (x1 - S.x1) > 0 || x0 === x1) return false;
+    const yc = y0 + (S.x1 - x0) / (x1 - x0) * (y1 - y0);
+    if (yc >= top && yc <= bot) { if (Math.abs(yc - S.yc) > S.slit) { this.selStruck++; return true; } return false; }
+    if (yc < top && yc >= 0) {
+      if (x1 < x0) {
+        this.landed++;
+        this.lands.push({ d: S.yc - yc, qm: Math.abs(this.qm[i]), key: `${this.p.E0}|${this.p.B}`, t: this.t });
+        if (this.lands.length > LANDS) this.lands.shift();
+      }
+      return true;
+    }
+    return false;
+  },
+  /* The ions on the detector, by charge-to-mass: how many, and the mean distance from the slit, for the fields set now. */
+  detLines() {
+    const key = `${this.p.E0}|${this.p.B}`, by = new Map();
+    for (const L of this.lands) {
+      if (L.key !== key) continue;
+      const q = Math.round(L.qm * 100) / 100, r = by.get(q) || { qm: q, n: 0, sum: 0 };
+      r.n++; r.sum += L.d; by.set(q, r);
+    }
+    return [...by.values()].map(r => ({ qm: r.qm, n: r.n, d: r.sum / r.n })).sort((a, b) => b.qm - a.qm);
   },
   after(simDt) {
     if (!simDt) return;
@@ -439,7 +569,12 @@ export const fields = {
       const nl = Math.min(24, 6 * Math.abs(c.q)), r0 = this.chargeR(c) + 2;
       for (let k = 0; k < nl; k++) { const a = (k + 0.5) / nl * TAU; seeds.push([c.x + r0 * Math.cos(a), c.y + r0 * Math.sin(a), dir]); }
     }
-    if (this.p.E0 !== 0) {
+    const S = this.vsel;
+    if (this.p.E0 !== 0 && S) {
+      // Between the selector's plates only, from the plate the field leaves.
+      const y = this.p.E0 > 0 ? S.yc - S.half + 1 : S.yc + S.half - 1;
+      for (let x = S.x0 + 12; x < S.x1 - 4; x += 28) seeds.push([x, y, 1]);
+    } else if (this.p.E0 !== 0 && !this.plate) {
       const y = this.p.E0 > 0 ? 2 : h - 2, sp = clamp(4800 / Math.abs(this.p.E0), 36, 140);
       for (let x = sp / 2; x < w; x += sp) seeds.push([x, y, 1]);
     }
@@ -477,10 +612,17 @@ export const fields = {
     for (let i = this.n - 1; i >= 0; i--) if (Math.hypot(this.x[i] - p.x, this.y[i] - p.y) < r) this.removeParticle(i);
     if (this.charges.length !== had) this.retrack();
   },
+  hitPlate(p, reach = 8) { return !!this.plate && Math.abs(p.x - this.plate.x) < reach && p.y >= -reach && p.y <= this.h + reach; },
+  /* The plate moves left and right, never past a charge in front of it nor off the stage. */
+  setPlate(x) {
+    let lo = 40; for (const c of this.charges) lo = Math.max(lo, c.x + this.chargeR(c) + 2);
+    const v = clamp(x, lo, this.w - 8); if (v === this.plate.x) return;
+    this.plate.x = v; this.dirty = true; this.probeRead(); this.retrack();
+  },
   cursorAt(p) {
     const t = this.p.tool;
-    if (t === 'move') return this.hitCharge(p) ? 'grab' : this.hitParticle(p) >= 0 ? 'pointer' : 'default';
-    if (t === 'plus' || t === 'minus') return this.hitCharge(p) ? 'pointer' : 'copy';
+    if (t === 'move') return this.hitCharge(p) ? 'grab' : this.hitParticle(p) >= 0 ? 'pointer' : this.hitPlate(p) ? 'ew-resize' : 'default';
+    if (t === 'plus' || t === 'minus') return this.hitCharge(p) ? 'pointer' : this.plate && p.x >= this.plate.x ? 'not-allowed' : 'copy';
     return 'crosshair';
   },
   pointerDown(p) {
@@ -488,13 +630,16 @@ export const fields = {
     if (t === 'erase') { this.brush = { ...p }; this.eraseAt(p); return; }
     if (t === 'probe') { this.probe = { x: p.x, y: p.y }; this.drag = { kind: 'probe' }; this.probeRead(); return; }
     if (t === 'launch') { this.aim = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; return; }
+    if (t === 'path') { this.startPath(p); return; }
     const c = this.hitCharge(p);
     if (t === 'move') {
       if (c) { this.drag = { kind: 'charge', c, dx: c.x - p.x, dy: c.y - p.y, hold3: this.lift3(c.x, c.y) }; canvas.style.cursor = 'grabbing'; return; }
-      const i = this.hitParticle(p); if (i >= 0) { this.setTrack(this.pid[i]); this.picked = true; announce('Charting this particle'); }
+      const i = this.hitParticle(p); if (i >= 0) { this.setTrack(this.pid[i]); this.picked = true; this.pathPicked = false; announce('Charting this particle'); return; }
+      if (this.hitPlate(p)) this.drag = { kind: 'plate', dx: this.plate.x - p.x };
       return;
     }
     const dq = t === 'plus' ? 1 : -1;
+    if (!c && this.plate && p.x >= this.plate.x) { announce('Behind the grounded plate, in the metal, there is no field: place charges in front of it.'); return; }
     if (c) {
       c.q = clamp(c.q + dq, -5, 5); this.dirty = true;
       if (c.q === 0) { this.charges.splice(this.charges.indexOf(c), 1); announce('Charge removed'); } else announce(`Charge now ${c.q > 0 ? '+' : '−'}${Math.abs(c.q)}`);
@@ -509,10 +654,14 @@ export const fields = {
     if (this.aim) { this.aim.x1 = p.x; this.aim.y1 = p.y; return; }
     const D = this.drag; if (!D) return;
     if (D.kind === 'probe') { this.probe.x = clamp(p.x, 0, this.w); this.probe.y = clamp(p.y, 0, this.h); this.probeRead(); return; }
-    D.c.x = clamp(p.x + D.dx, 0, this.w); D.c.y = clamp(p.y + D.dy, 0, this.h); this.dirty = true; this.probeRead(); this.retrack();
+    if (D.kind === 'path') { this.extendPath(D, p); return; }
+    if (D.kind === 'plate') { this.setPlate(p.x + D.dx); return; }
+    D.c.x = clamp(p.x + D.dx, 0, this.plate ? this.plateMax(D.c) : this.w); D.c.y = clamp(p.y + D.dy, 0, this.h); this.dirty = true; this.probeRead(); this.retrack();
   },
   pointerUp() {
     this.brush = null;
+    if (this.drag && this.drag.kind === 'path') this.finishPath(this.drag);
+    else if (this.drag && this.drag.kind === 'plate') announce(this.plateWords());
     if (this.aim) {
       const A = this.aim, vx = (A.x1 - A.x0) * 2, vy = (A.y1 - A.y0) * 2, s = Math.hypot(vx, vy), k = s > 600 ? 600 / s : 1;
       // Random: a charge-to-mass ratio spread evenly in log from 0.2 to 4, of either sign.
@@ -524,6 +673,142 @@ export const fields = {
     this.drag = null;
   },
   pointerCancel() { this.aim = null; this.pointerUp(); },
+
+  /* ---------- the Path tool: ∫E·dl along a drawn path, beside V(A) − V(B) ---------- */
+  path: null, pathPrev: null, pathLog: [], pathSeq: 0, pathDone: 0, pathKey: '', pathVal: null,
+  /* The ends of an open path, A and B. */
+  pathEnds(P) { if (!P || P.closed) return []; const n = P.pts.length; return [{ which: 'A', x: P.pts[0], y: P.pts[1] }, { which: 'B', x: P.pts[n - 2], y: P.pts[n - 1] }]; },
+  nearEnd(P, p, skip) {
+    let best = null, bd = PATH_SNAP;
+    for (const e of this.pathEnds(P)) { if (e.which === skip) continue; const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; best = e; } }
+    return best;
+  },
+  /* A press starts a path, exactly on an end of the one there now if it lands near one; the path is laid only once
+     the pointer moves, so a click selects the path under it instead. */
+  startPath(p) {
+    const end = this.nearEnd(this.path, p);
+    this.drag = { kind: 'path', x0: end ? end.x : p.x, y0: end ? end.y : p.y, px: p.x, py: p.y, live: false, from: end ? end.which : null };
+  },
+  extendPath(D, p) {
+    const x = clamp(p.x, 0, this.w), y = clamp(p.y, 0, this.h);
+    if (!D.live) {
+      if (Math.hypot(p.x - D.px, p.y - D.py) < 3) return;
+      // The path there now stays in view, faintly, and its ends are targets for the new one's.
+      this.pathPrev = this.path;
+      this.path = { pts: [D.x0, D.y0, x, y], closed: false, rev: ++this.pathSeq };
+      D.live = true; return;
+    }
+    const pts = this.path.pts, n = pts.length;
+    // The last point follows the pointer; once it is PATH_GAP from the one before it stays, and a new one follows.
+    if (Math.hypot(pts[n - 2] - pts[n - 4], pts[n - 1] - pts[n - 3]) >= PATH_GAP && n < PATH_MAX * 2) pts.push(x, y);
+    else { pts[n - 2] = x; pts[n - 1] = y; }
+    this.path.rev = ++this.pathSeq;
+  },
+  finishPath(D) {
+    const P = this.path;
+    if (!D.live) { if (this.hitPath({ x: D.px, y: D.py }, 10)) { this.pathPicked = true; this.picked = false; } return; }
+    const pts = P.pts, n = pts.length;
+    let len = 0; for (let k = 2; k < n; k += 2) len += Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]);
+    if (len > 4 * PATH_SNAP && n >= 8 && Math.hypot(pts[n - 2] - pts[0], pts[n - 1] - pts[1]) < PATH_SNAP) {
+      // Ending where it began closes the loop: the last stretch runs straight back to A.
+      pts.length = n - 2; P.closed = true;
+    } else {
+      // An end of the path before, other than the one this one began on, takes this one's end exactly.
+      const end = this.nearEnd(this.pathPrev, { x: pts[n - 2], y: pts[n - 1] }, D.from);
+      if (end) { pts[n - 2] = end.x; pts[n - 1] = end.y; }
+    }
+    this.logPath();
+    this.pathPicked = true; this.picked = false;
+  },
+  /* A finished path goes into the log, which the Story and the experiments read. */
+  logPath() {
+    const P = this.path; P.rev = ++this.pathSeq;
+    const v = this.pathRead(), n = P.pts.length;
+    this.pathLog.push({ seq: ++this.pathDone, I: v.I, dV: v.dV, gross: v.gross, len: v.len, closed: P.closed, cross: v.cross, ax: P.pts[0], ay: P.pts[1], bx: P.pts[n - 2], by: P.pts[n - 1], t: this.t });
+    if (this.pathLog.length > PATH_LOG) this.pathLog.shift();
+    const f = x => fmtField(x, this.Vscale());
+    announce(P.closed ? `Closed loop: the field round it adds to ${f(v.I)}` : `Path from A to B: the field along it adds to ${f(v.I)}; V(A) − V(B) is ${f(v.dV)}`);
+  },
+  closeLoop() { const P = this.path; if (!P || P.closed || P.pts.length < 6) return; P.closed = true; this.logPath(); },
+  clearPath() { this.path = null; this.pathPrev = null; this.pathPicked = false; this.pathKey = ''; this.pathVal = null; },
+  /* Each stretch of the path in turn, closing back to A on a loop. */
+  eachSeg(P, fn) {
+    const pts = P.pts, n = pts.length / 2, m = n - 1 + (P.closed ? 1 : 0);
+    for (let k = 0; k < m; k++) { const j = (k + 1) % n; fn(pts[k * 2], pts[k * 2 + 1], pts[j * 2], pts[j * 2 + 1]); }
+  },
+  hitPath(p, reach = 10) {
+    const P = this.path; if (!P) return false;
+    let hit = false;
+    this.eachSeg(P, (ax, ay, bx, by) => {
+      if (hit) return;
+      const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, u = clamp(((p.x - ax) * dx + (p.y - ay) * dy) / L2, 0, 1);
+      hit = Math.hypot(ax + u * dx - p.x, ay + u * dy - p.y) < reach;
+    });
+    return hit;
+  },
+  /* What the field depends on, so a reading is redone only when it changes. */
+  sourceKey() {
+    let s = `${this.p.k}|${this.p.E0}|${this.plate ? this.plate.x : '-'}|${this.vsel ? `${this.vsel.x0},${this.vsel.x1},${this.vsel.yc},${this.vsel.half}` : '-'}|${this.h}`;
+    for (const c of this.charges) s += `|${c.x},${c.y},${c.q}`;
+    return s;
+  },
+  /* The integral of E·dl along the path, stretch by stretch: each stretch is cut where the field jumps (the plate's
+     face, the selector's edges) and summed in sub-steps of at most PATH_STEP by three-point Gauss–Legendre, which
+     never samples a cut. Beside it, V(A) − V(B); the gross integral of |E·dl|, the scale its error is judged
+     against; the length; and whether the path crosses the selector's edge, where the ideal field has no potential. */
+  pathRead() {
+    const P = this.path; if (!P || P.pts.length < 4) return null;
+    const key = `${P.rev}|${P.closed}|${this.sourceKey()}`;
+    if (key === this.pathKey) return this.pathVal;
+    const e = [0, 0], plate = this.plate, S = this.vsel, top = S ? S.yc - S.half : 0, bot = S ? S.yc + S.half : 0;
+    let I = 0, gross = 0, len = 0, cross = false;
+    this.eachSeg(P, (ax, ay, bx, by) => {
+      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 1e-9) return;
+      len += L;
+      const cuts = [0, 1], cut = (a, b, at) => { if ((a - at) * (b - at) < 0) cuts.push((at - a) / (b - a)); };
+      if (plate) cut(ax, bx, plate.x);
+      if (S) {
+        for (const xw of [S.x0, S.x1]) { const n0 = cuts.length; cut(ax, bx, xw); if (cuts.length > n0) { const y = ay + cuts[n0] * dy; if (y >= top && y <= bot) cross = true; } }
+        for (const yw of [top, bot]) { const n0 = cuts.length; cut(ay, by, yw); if (cuts.length > n0) { const x = ax + cuts[n0] * dx; if (x >= S.x0 && x <= S.x1) cross = true; } }
+      }
+      cuts.sort((p, q) => p - q);
+      for (let c = 1; c < cuts.length; c++) {
+        const t0 = cuts[c - 1], t1 = cuts[c], m = Math.max(1, Math.ceil(L * (t1 - t0) / PATH_STEP)), h = (t1 - t0) / m;
+        for (let s = 0; s < m; s++) {
+          const mid = t0 + (s + 0.5) * h;
+          for (let g = 0; g < 3; g++) {
+            const u = mid + GL_X[g] * h / 2; this.E(ax + u * dx, ay + u * dy, e);
+            const f = (e[0] * dx + e[1] * dy) * GL_W[g] * h / 2; I += f; gross += Math.abs(f);
+          }
+        }
+      }
+    });
+    const n = P.pts.length, Va = this.Vat(P.pts[0], P.pts[1]), Vb = P.closed ? Va : this.Vat(P.pts[n - 2], P.pts[n - 1]);
+    this.pathKey = key; this.pathVal = { I, dV: Va - Vb, Va, Vb, gross, len, cross, closed: P.closed };
+    return this.pathVal;
+  },
+  /* The path, for the Details card: what the field adds up to along it, and what the potential says it should. */
+  pathCard() {
+    const v = this.pathRead(), P = this.path, f = x => fmtField(x, this.Vscale()), cl = P.closed;
+    const rows = [
+      ['∫E·dl along the path', f(v.I), cl ? 'The field\'s push along each step of the loop, added all the way round: the work the field would do on a unit charge carried round it.' : 'The field\'s push along each step from A to B, added up: the work the field would do on a unit charge carried along it.'],
+      ['V(A) − V(B)', cl ? '0 (A is B)' : f(v.dV), 'The fall in potential from the start to the end. For an electrostatic field it equals the integral, whatever way the path goes.'],
+      ['Integral less the fall', fmtSI(v.I - v.dV), 'Their difference, which only the sum\'s rounding should leave.'],
+      ['∫|E·dl|', f(v.gross), 'The same sum with every step counted as positive: how much of the pushing and pulling cancels.'],
+      ['Length', fmtQ(this, 'len', v.len), `${P.pts.length / 2} points${cl ? ', closed back to A' : ''}.`],
+    ];
+    if (!cl) rows.push(['V at A · V at B', `${f(v.Va)} · ${f(v.Vb)}`, 'The potential at each end.']);
+    if (v.cross) rows.push(['Crosses the selector\'s edge', 'yes', 'The selector\'s ideal field stops dead at its edges, which no potential can describe, so there the integral and the fall part.']);
+    rows.push(['Paths drawn', String(this.pathLog.length), 'Finished paths kept in this scene, for the Story and the experiments.']);
+    const actions = [{ label: 'Clear the path', run: () => this.clearPath() }];
+    if (!cl && P.pts.length >= 6) actions.unshift({ label: 'Close the loop', run: () => this.closeLoop() });
+    return { id: 'path', kicker: 'Instrument', short: 'Path', title: cl ? 'Closed loop' : 'Path from A to B', color: THEME.text, rgb: [226, 232, 240], focus: '∫E·dl along the path', rows, actions };
+  },
+  /* The plate scene's words: how far the charge stands from the plate, and the image's pull on it. */
+  plateWords() {
+    const c = this.charges[0]; if (!this.plate || !c) return 'Grounded plate moved';
+    return `Grounded plate moved: the charge stands ${fmtQ(this, 'len', this.plate.x - c.x)} in front of it`;
+  },
 
   /* ---------- 3D: relief, picking and the screen overlay ---------- */
   /* Rows of five or more like charges, evenly spaced along an axis: the scene lays a metal plate over each. */
@@ -598,6 +883,30 @@ export const fields = {
     }
     return at(1);
   },
+  /* Where the pointer's ray stands `lift` above the relief's rest level, in world pixels. */
+  planeAt3(s, lift) {
+    const hit = this.rayHit(s); if (!hit) return null;
+    const { p, P } = hit, e = this.basis3().eye, up = e[1] - p[1]; if (up <= 1e-3) return null;
+    const q = 1 - lift / up; return { x: (e[0] + (p[0] - e[0]) * q) / P.k + P.cx, y: (e[2] + (p[2] - e[2]) * q) / P.k + P.cy };
+  },
+  /* In 3D the grounded plate is a wall the pointer can take with any tool: the stage hands a press on it here, and
+     the drag slides it along the bench by the pointer's run at the wall's mid-height, from where it was taken. */
+  wall3: 0.2, plateHot: false, plateGrip: null,
+  grip3(s) {
+    let on = false;
+    if (s && this.plate) {
+      const lo = this.planeAt3(s, 0), hi = this.planeAt3(s, this.wall3), x = this.plate.x, q = lo && this.project3(x, lo.y, this.wall3 / 2);
+      const reach = (coarsePointer ? 18 : 9) / (q ? this.scale3(q) : 1);
+      if (lo && hi) {
+        const a = lo.x - x, b = hi.x - x, f = a === b ? 0.5 : clamp(a / (a - b), 0, 1), y = lo.y + (hi.y - lo.y) * f;
+        on = (a * b <= 0 || Math.min(Math.abs(a), Math.abs(b)) < reach) && y >= -reach && y <= this.h + reach;
+      }
+    }
+    this.plateHot = on; return on;
+  },
+  gripDown3(s) { const w = this.planeAt3(s, this.wall3 / 2); this.plateHot = true; this.plateGrip = w ? { off: this.plate.x - w.x, moved: false } : null; },
+  gripMove3(s) { const G = this.plateGrip, w = this.planeAt3(s, this.wall3 / 2); if (!G || !w) return; const was = this.plate.x; this.setPlate(w.x + G.off); if (this.plate.x !== was) G.moved = true; },
+  gripUp3() { if (this.plateGrip && this.plateGrip.moved) announce(this.plateWords()); this.plateGrip = null; },
   /* A world-space circle laid on the relief, as a screen path. */
   ringPath3(g, x, y, r, n = 48) {
     let on = false;
@@ -655,6 +964,49 @@ export const fields = {
     g.fillStyle = THEME.ink; g.globalAlpha = 0.82; g.fillRect(tx - 4, ty - 3, 92, 34); g.globalAlpha = 1;
     g.fillStyle = THEME.text; text.forEach((t, k) => g.fillText(t, tx, ty + k * 14));
   },
+  /* The path's ends and its reading over the relief; the scene lays the path itself as a ribbon. */
+  drawPath3(g) {
+    const P = this.path, n = P.pts.length, f = x => fmtField(x, this.Vscale()), v = this.pathRead();
+    const at = (x, y) => this.project3(x, y, this.lift3(x, y) + 0.06);
+    const end = (x, y, label, fill) => {
+      const s = at(x, y); if (!s) return null;
+      g.beginPath(); g.arc(s.x, s.y, 7, 0, TAU); g.fillStyle = fill ? THEME.text : THEME.ink; g.globalAlpha = 0.9; g.fill(); g.globalAlpha = 1;
+      this.disc3(g, s.x, s.y, 7, THEME.text, 1.4);
+      g.fillStyle = fill ? THEME.ink : THEME.text; g.fillText(label, s.x, s.y + 0.5);
+      return s;
+    };
+    g.font = `600 11px ${THEME.mono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    end(P.pts[0], P.pts[1], P.closed ? '∮' : 'A', false);
+    const b = P.closed ? at(P.pts[0], P.pts[1]) : end(P.pts[n - 2], P.pts[n - 1], 'B', true);
+    if (b && v && !(this.drag && this.drag.kind === 'path')) {
+      const text = P.closed ? [`∮E·dl ${f(v.I)}`] : [`∫E·dl ${f(v.I)}`, `V(A)−V(B) ${f(v.dV)}`], tx = b.x + 14, ty = b.y + 10;
+      g.font = `400 11px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'top';
+      const bw = Math.max(...text.map(t => g.measureText(t).width)) + 8;
+      g.fillStyle = THEME.ink; g.globalAlpha = 0.82; g.fillRect(tx - 4, ty - 3, bw, text.length * 14 + 4); g.globalAlpha = 1;
+      g.fillStyle = THEME.text; text.forEach((t, k) => g.fillText(t, tx, ty + k * 14));
+    }
+  },
+  /* Each charge's image behind the plate, dashed on the flat metal, and the plate's name on its top edge. */
+  drawPlate3(g) {
+    const x = this.plate.x;
+    g.setLineDash([4, 4]);
+    for (const c of this.charges) {
+      const ix = 2 * x - c.x; if (ix > this.w + 30) continue;
+      this.ringPath3(g, ix, c.y, this.chargeR(c), 32); this.keyed3(g, c.q > 0 ? THEME.cyan : THEME.amber, 1.4);
+    }
+    g.setLineDash([]);
+    const s = this.project3(x, Math.min(16, this.h * 0.05), this.wall3 + 0.03);
+    if (s) { g.font = `500 11px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'bottom'; this.label3(g, this.plateHot || this.plateGrip ? 'Grounded plate · drag to move' : 'Grounded plate · V = 0', s.x + 6, s.y, THEME.text); }
+  },
+  /* The selector's name and the speed it passes, and each line of ions on the detector with its charge-to-mass. */
+  drawSel3(g) {
+    const S = this.vsel, B = this.p.B, E0 = this.p.E0, top = S.yc - S.half;
+    g.font = `500 11px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'bottom';
+    const s = this.project3(S.x0, top - 6, 0.12);
+    if (s) this.label3(g, B && E0 ? `Velocity selector · passes E/B = ${fmtQ(this, 'speed', Math.abs(E0 / B))}` : 'Velocity selector · needs E₀ and B', s.x, s.y, THEME.text);
+    g.textBaseline = 'middle';
+    for (const r of this.detLines()) { const q = this.project3(S.x1 + 6, S.yc - r.d, 0.1); if (q) this.label3(g, `q/m ${r.qm} · ${fmtQ(this, 'len', r.d)}`, q.x + 8, q.y, THEME.amber); }
+  },
   /* Screen overlay in 3D: what the scene cannot say in light, and what each tool would do under the pointer. */
   overlay3(g) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.clock3) / 1000), want = this.p.map ? 1 : 0;
@@ -678,8 +1030,16 @@ export const fields = {
       const s = this.project3(this.x[ti], this.y[ti], this.lift3(this.x[ti], this.y[ti]) + 0.04);
       if (s) this.disc3(g, s.x, s.y, 9, THEME.text, 1.2);
     }
+    if (this.plate) this.drawPlate3(g);
+    if (this.vsel) this.drawSel3(g);
+    if (this.path) this.drawPath3(g);
     if (this.probe && this.probeVal) this.drawReadout3(g);
     if (this.aim) this.drawAim3(g);
+    if (tool === 'path' && H && !D) {
+      // Where a path would start: on an end of the one there now, if near one.
+      const end = this.nearEnd(this.path, H), at = end || H, s = this.project3(at.x, at.y, this.lift3(at.x, at.y) + 0.05);
+      if (s) this.disc3(g, s.x, s.y, end ? 10 : 5, THEME.text, end ? 2 : 1.2);
+    }
     const onCharge = H && (tool === 'plus' || tool === 'minus' || tool === 'move') ? this.hitCharge(H) : null;
     if (D && D.kind === 'charge') {
       const o = this.orbSpot3(D.c, k);
@@ -731,10 +1091,13 @@ export const fields = {
     }
     if (P.lines) this.drawLines(g, px);
     if (P.vectors) this.drawVectors(g, w, h, px);
+    if (this.plate) this.drawPlate(g, w, h, px);
+    if (this.vsel) this.drawSel(g, px);
     g.strokeStyle = THEME.rule; g.lineWidth = 2 * px; g.strokeRect(px, px, w - 2 * px, h - 2 * px);
-    if (P.beam) { g.fillStyle = P.sign > 0 ? THEME.amber : THEME.cyan; g.globalAlpha = 0.8; g.fillRect(0, h / 2 - 9, 5, 18); g.globalAlpha = 1; }
+    if (P.beam) { const b = this.beamAt(); g.fillStyle = P.sign > 0 ? THEME.amber : THEME.cyan; g.globalAlpha = 0.8; g.fillRect(b.x - 6, b.y - 9, 5, 18); g.globalAlpha = 1; }
     this.drawParticles(g, px);
     for (const c of this.charges) this.drawCharge(g, c, px);
+    this.drawPath(g, px);
     if (this.probe && this.probeVal) this.drawProbe(g, px);
     if (this.aim) {
       const A = this.aim; g.strokeStyle = P.sign > 0 ? THEME.amber : THEME.cyan; g.lineWidth = 2 * px; g.setLineDash([5 * px, 4 * px]);
@@ -743,6 +1106,88 @@ export const fields = {
       if (Math.hypot(A.x1 - A.x0, A.y1 - A.y0) > 4) { g.beginPath(); g.moveTo(A.x1, A.y1); g.lineTo(A.x1 - L * Math.cos(a - 0.45), A.y1 - L * Math.sin(a - 0.45)); g.moveTo(A.x1, A.y1); g.lineTo(A.x1 - L * Math.cos(a + 0.45), A.y1 - L * Math.sin(a + 0.45)); g.stroke(); }
     }
     if (this.brush) brushRing(g, this.brush, 24);
+  },
+  /* The grounded plate: its face, the field-free metal behind it, and each charge's image, dashed, as far behind the
+     face as the charge stands in front of it. */
+  drawPlate(g, w, h, px) {
+    const x = this.plate.x, hot = this.drag && this.drag.kind === 'plate';
+    g.save(); g.beginPath(); g.rect(x, 0, w - x, h); g.clip();
+    g.fillStyle = THEME.bench; g.globalAlpha = 0.9; g.fillRect(x, 0, w - x, h);
+    g.strokeStyle = THEME.muted; g.globalAlpha = 0.25; g.lineWidth = px; g.beginPath();
+    for (let y = -w; y < h; y += 16) { g.moveTo(x, y); g.lineTo(x + w, y + w); }
+    g.stroke();
+    for (const c of this.charges) {
+      const ix = 2 * x - c.x, r = this.chargeR(c), col = c.q > 0 ? THEME.cyan : THEME.amber, s = r * 0.45;
+      g.globalAlpha = 0.75; g.strokeStyle = col; g.lineWidth = 1.4 * px; g.setLineDash([3 * px, 3 * px]);
+      g.beginPath(); g.arc(ix, c.y, r, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(ix - s, c.y); g.lineTo(ix + s, c.y); if (c.q < 0) { g.moveTo(ix, c.y - s); g.lineTo(ix, c.y + s); } g.stroke();
+      g.fillStyle = col; g.font = `400 ${10 * px}px ${THEME.mono}`; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('image', ix, c.y + r + 4 * px);
+    }
+    g.restore();
+    g.strokeStyle = THEME.text; g.globalAlpha = hot ? 1 : 0.85; g.lineWidth = (hot ? 3.5 : 2.5) * px; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = THEME.text; g.font = `500 ${11 * px}px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillText('Grounded plate · V = 0', x + 8 * px, 10 * px);
+  },
+  /* The spectrometer: the selector's plates, signed by the field between them, the wall at its exit with the slit,
+     and the detector up from its top plate, ruled from the slit, with each ion that has landed on it. */
+  drawSel(g, px) {
+    const S = this.vsel, top = S.yc - S.half, bot = S.yc + S.half, th = 5 * px, E0 = this.p.E0, len = S.x1 - S.x0;
+    const pen = s => (s > 0 ? THEME.amber : s < 0 ? THEME.cyan : THEME.muted);
+    g.fillStyle = pen(E0); g.fillRect(S.x0, top - th, len, th);
+    g.fillStyle = pen(-E0); g.fillRect(S.x0, bot, len, th);
+    g.fillStyle = THEME.muted; g.fillRect(S.x1, top - th, th, S.half - S.slit + th); g.fillRect(S.x1, S.yc + S.slit, th, S.half - S.slit + th);
+    g.globalAlpha = 0.85; g.fillRect(S.x1, 0, th, top - th); g.globalAlpha = 1;
+    // The detector's rule: a tick every 20 px from the slit, a figure every 100 px.
+    g.strokeStyle = THEME.muted; g.lineWidth = px; g.beginPath();
+    g.font = `400 ${10 * px}px ${THEME.mono}`; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = THEME.muted;
+    for (let d = 20; S.yc - d > 4; d += 20) { const y = S.yc - d, big = d % 100 === 0; g.moveTo(S.x1 - (big ? 8 : 4) * px, y); g.lineTo(S.x1, y); if (big) g.fillText(fmtQ(this, 'len', d), S.x1 - 11 * px, y); }
+    g.stroke();
+    const key = `${E0}|${this.p.B}`;
+    g.fillStyle = THEME.amber;
+    for (const L of this.lands) { if (L.key !== key) continue; g.globalAlpha = 0.5; g.fillRect(S.x1 + th, S.yc - L.d - px, 8 * px, 2 * px); }
+    g.globalAlpha = 1; g.textAlign = 'left';
+    for (const r of this.detLines()) { const y = S.yc - r.d; g.fillStyle = THEME.text; g.fillText(`q/m ${r.qm}`, S.x1 + 12 * px + th, y); }
+    g.fillStyle = THEME.text; g.font = `500 ${11 * px}px ${THEME.mono}`; g.textBaseline = 'bottom';
+    const B = this.p.B;
+    g.fillText(B && E0 ? `Velocity selector · passes E/B = ${fmtQ(this, 'speed', Math.abs(E0 / B))}` : 'Velocity selector · needs E₀ and B', S.x0, top - th - 4 * px);
+  },
+  /* The path, amber where the field pushes a positive charge along it and cyan where against, with arrows its way,
+     its ends A and B, and its reading; the path before it stays faintly in view. */
+  drawPath(g, px) {
+    const Q = this.pathPrev, P = this.path;
+    const line = (R, fn) => { g.beginPath(); this.eachSeg(R, (ax, ay, bx, by) => { g.moveTo(ax, ay); g.lineTo(bx, by); }); fn(); };
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (Q) { g.setLineDash([5 * px, 5 * px]); line(Q, () => { g.strokeStyle = THEME.text; g.globalAlpha = 0.35; g.lineWidth = 1.5 * px; g.stroke(); }); g.setLineDash([]); g.globalAlpha = 1; }
+    if (!P) { g.restore(); return; }
+    const wdt = (this.pathPicked ? 3 : 2.2) * px, e = [0, 0];
+    line(P, () => { g.strokeStyle = THEME.ink; g.globalAlpha = 0.6; g.lineWidth = wdt + 2.4 * px; g.stroke(); g.globalAlpha = 1; });
+    g.lineWidth = wdt;
+    let run = 0;
+    this.eachSeg(P, (ax, ay, bx, by) => {
+      const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 1e-6) return;
+      this.E(ax + dx / 2, ay + dy / 2, e);
+      const col = e[0] * dx + e[1] * dy >= 0 ? THEME.amber : THEME.cyan;
+      g.strokeStyle = col; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+      // An arrowhead every 90 px of path, pointing along it.
+      if (Math.floor((run + L) / 90) > Math.floor(run / 90)) {
+        const u = ((Math.floor(run / 90) + 1) * 90 - run) / L, x = ax + dx * u, y = ay + dy * u, a = Math.atan2(dy, dx), s = 6 * px;
+        g.fillStyle = col; g.beginPath(); g.moveTo(x + s * Math.cos(a), y + s * Math.sin(a)); g.lineTo(x + s * Math.cos(a + 2.5), y + s * Math.sin(a + 2.5)); g.lineTo(x + s * Math.cos(a - 2.5), y + s * Math.sin(a - 2.5)); g.fill();
+      }
+      run += L;
+    });
+    const n = P.pts.length, f = v => fmtField(v, this.Vscale()), v = this.pathRead();
+    g.font = `600 ${11 * px}px ${THEME.mono}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const end = (x, y, label, fill) => { g.beginPath(); g.arc(x, y, 7 * px, 0, TAU); g.fillStyle = fill ? THEME.text : THEME.ink; g.fill(); g.strokeStyle = THEME.text; g.lineWidth = 1.4 * px; g.stroke(); g.fillStyle = fill ? THEME.ink : THEME.text; g.fillText(label, x, y + 0.5 * px); };
+    end(P.pts[0], P.pts[1], P.closed ? '∮' : 'A', false);
+    if (!P.closed) end(P.pts[n - 2], P.pts[n - 1], 'B', true);
+    if (v && !(this.drag && this.drag.kind === 'path')) {
+      const text = P.closed ? [`∮E·dl ${f(v.I)}`] : [`∫E·dl ${f(v.I)}`, `V(A)−V(B) ${f(v.dV)}`], tx = P.pts[n - 2] + 12 * px, ty = P.pts[n - 1] + 10 * px;
+      g.font = `400 ${11 * px}px ${THEME.mono}`; g.textAlign = 'left'; g.textBaseline = 'top';
+      const bw = Math.max(...text.map(t => g.measureText(t).width)) + 8 * px;
+      g.fillStyle = THEME.ink; g.globalAlpha = 0.82; g.fillRect(tx - 4 * px, ty - 3 * px, bw, text.length * 14 * px + 4 * px); g.globalAlpha = 1;
+      g.fillStyle = THEME.text; text.forEach((t, k) => g.fillText(t, tx, ty + k * 14 * px));
+    }
+    g.restore();
   },
   drawB(g, w, h, px) {
     const sp = 48, into = this.p.B > 0, Bmax = Math.abs(this.p.B) * (1 + this.p.gradB);
@@ -855,13 +1300,23 @@ export const fields = {
   // The readings this lab is about lead the deck with larger figures; the rest follow as secondary.
   primary: ['Probe |E|', 'Probe potential V'],
   readouts() {
-    const s = this.stats(), pv = this.probeVal;
-    return [
+    const s = this.stats(), pv = this.probeVal, pr = this.pathRead(), f = v => fmtField(v, this.Vscale());
+    const out = [
       ['Source charges', `${this.charges.length} · net ${s.qnet > 0 ? '+' : s.qnet < 0 ? '−' : ''}${Math.abs(s.qnet)}`],
       ['Test particles', String(this.n)],
       ['Particles absorbed · escaped', `${this.absorbed} · ${this.escaped}`],
       ['Probe |E|', pv ? fmtField(pv.E, this.K() / 1e6) : '—'],
       ['Probe potential V', pv ? fmtField(pv.V, this.Vscale()) : '—'],
+      ['Path ∫E·dl', pr ? f(pr.I) : '—'],
+      ['Path V(A) − V(B)', pr ? (pr.closed ? '0 (closed)' : f(pr.dV)) : '—'],
+    ];
+    const c = this.plate && this.charges[0];
+    if (c) out.push(['Charge to plate d', fmtQ(this, 'len', this.plate.x - c.x)], ['Image field at the charge', fmtField(this.imageField(c), this.K() / 1e6)]);
+    if (this.vsel) { const L = this.detLines(); out.push(['Ions landed', String(this.landed)], ['Line spacing on the detector', L.length >= 2 ? fmtQ(this, 'len', Math.abs(L[0].d - L[1].d)) : '—']); }
+    return out.concat(this.readoutsRest(s));
+  },
+  readoutsRest(s) {
+    return [
       ['Magnetic field at centre', s.B === 0 ? '0' : `${s.B > 0 ? '⊗' : '⊙'} ${Math.abs(s.B).toFixed(2)}${unitSystem() === 'sim' ? '' : ' T'}`],
       ['Cyclotron period 2πm/|q|B', Number.isFinite(s.T) ? `${s.T.toFixed(2)} s` : '—'],
       ['E × B drift speed E/B', Number.isFinite(s.vd) ? fmtQ(this, 'speed', s.vd) : '—'],
@@ -881,7 +1336,12 @@ export const fields = {
     const wdt = Math.abs(this.p.qm * this.p.B) * (1 + this.p.gradB) * this.dt();
     if (wdt > 0.25) out.push({ id: 'f-gyro', level: 'warn', title: 'Gyration is under-resolved', body: `Each time step turns a particle by <b>${(wdt * 180 / Math.PI).toFixed(0)}°</b>. The Boris pusher stays stable but the orbit shape gets coarse.` });
     if (this.n >= FIELD_P_CAP) out.push({ id: 'f-cap', level: 'info', title: 'Particle limit reached', body: `At most ${FIELD_P_CAP} test particles fly at once. Clear some, or turn the beam off.`, fixes: [{ label: 'Clear particles', run() { fields.clearParticles(); } }] });
-    if (this.p.B !== 0 && this.p.E0 !== 0) out.push({ id: 'f-exb', level: 'info', title: 'Crossed fields', body: `Every particle, positive or negative, slow or fast, drifts sideways at <b>${fmtQ(this, 'speed', s.vd)}</b>. The drift does not depend on charge or mass.`, math: [['E/B', fmtQ(this, 'speed', s.vd), 'the drift, along E × B']] });
+    if (this.vsel) {
+      if (this.p.B === 0 || this.p.E0 === 0) out.push({ id: 'f-sel', level: 'warn', title: 'The selector needs both fields', body: 'Between its plates the electric push and the magnetic push must cancel for one speed: with E₀ or B at zero, nothing goes straight through the slit.' });
+      else out.push({ id: 'f-sel', level: 'info', title: 'Velocity selector', body: `Between the plates the electric push and the magnetic push cancel only for ions at <b>${fmtQ(this, 'speed', s.vd)}</b>, whatever their charge or mass; faster and slower ones are bent into the plates. Past the slit B alone turns each ion through half a circle onto the detector, wider for a heavier one.`, math: [['v = E/B', fmtQ(this, 'speed', s.vd), 'the one speed through the slit']] });
+    } else if (this.p.B !== 0 && this.p.E0 !== 0) out.push({ id: 'f-exb', level: 'info', title: 'Crossed fields', body: `Every particle, positive or negative, slow or fast, drifts sideways at <b>${fmtQ(this, 'speed', s.vd)}</b>. The drift does not depend on charge or mass.`, math: [['E/B', fmtQ(this, 'speed', s.vd), 'the drift, along E × B']] });
+    const pr = this.pathRead();
+    if (pr && pr.cross) out.push({ id: 'f-path-edge', level: 'info', title: 'The path crosses the selector\'s edge', body: 'The ideal selector\'s field stops dead at its edges, which no potential can describe, so there ∫E·dl and V(A) − V(B) part. Real plates have a fringe field round their ends that makes the two agree.', fixes: [{ label: 'Clear the path', run() { fields.clearPath(); } }] });
     return out;
   },
   sane() {
@@ -923,6 +1383,7 @@ export const fields = {
          least one cyclotron period, averaged over every particle present at both ends. The guiding centre has no
          circling in it, so particles with other charge-to-mass ratios, as Random particles have, count as well. */
       check: L => {
+        if (L.vsel) { L.driftLog = null; return { text: 'In the spectrometer E₀ acts only between the selector\'s plates, where ions at E/B go straight through: load the E × B drift scene to watch the drift.' }; }
         const s = L.stats(); if (!Number.isFinite(s.vd)) { L.driftLog = null; return { text: 'Needs both E₀ and B: load the E × B drift scene.' }; }
         if (L.n < 2) return { text: 'Release a few particles to measure their drift.' };
         const T = TAU / (L.p.qm * Math.abs(s.B)), d = L.driftLog, key = `${L.p.E0}|${L.p.B}`;
@@ -942,6 +1403,46 @@ export const fields = {
       vars: L => [['∇B', L.p.gradB.toFixed(2), 'How much B grows down the screen, as a share across the bench.']],
       check: L => ({ text: L.p.gradB > 0 ? 'Circles tighten where B is strong, so each loop closes a little sideways: positive and negative charges drift apart.' : 'Raise the B gradient to make charges drift sideways.', state: L.p.gradB > 0 ? 'ok' : 'idle' }),
     },
+    /* The Path tool's sum against the potential: equal for any path, zero round any loop. The gap is judged against
+       the gross ∫|E·dl|, since a loop's theory is zero and an open path's can be. */
+    path: {
+      vars: L => { const v = L.pathRead(), f = x => fmtField(x, L.Vscale()); return [['∫E·dl', v ? f(v.I) : '—', 'Summed along the drawn path.'], ['ΔV', v ? (v.closed ? '0' : f(v.dV)) : '—', 'V(A) − V(B), from the potential at the ends.'], ['∫|E·dl|', v ? f(v.gross) : '—', 'Every step counted as positive: the scale the gap is judged against.']]; },
+      check: L => {
+        const v = L.pathRead(), f = x => fmtField(x, L.Vscale());
+        if (!v) return { text: 'Draw a path with the Path tool (A) to set the field\'s sum along it beside the fall in potential.', state: 'idle' };
+        if (v.cross) return { text: 'This path crosses the edge of the ideal selector, whose field stops dead there: no potential describes that, so the sum and the fall part. Draw it between the plates or clear of them.', state: 'warn' };
+        return { what: v.closed ? '∮E·dl round the loop' : '∫E·dl from A to B', theory: v.closed ? 0 : v.dV, sim: v.I, scale: v.gross, fmt: f, tol: 1e-4 };
+      },
+    },
+    /* The grounded plate: the field at its face opposite the charge, the charge's and its image's together. */
+    plate: {
+      params: ['k'],
+      vars: L => {
+        const c = L.charges[0], on = L.plate && c, d = on ? L.plate.x - c.x : NaN;
+        return [['d', on ? fmtQ(L, 'len', d) : '—', 'How far the charge stands in front of the plate.'], ['2d', on ? fmtQ(L, 'len', 2 * d) : '—', 'How far from the charge its image stands.'], ['E_img', on ? fmtField(L.imageField(c), L.K() / 1e6) : '—', 'The image\'s field at the charge: the plate\'s pull on it, per unit of its charge.']];
+      },
+      check: L => {
+        if (!L.plate) return { text: 'Load the Grounded plate scene to set the field at the plate beside the image\'s.', state: 'idle' };
+        if (L.charges.length !== 1) return { text: 'With one charge in front of the plate the field at the plate opposite it is 2kq/d²; with several, each adds its own.', state: 'idle' };
+        const c = L.charges[0], d = L.plate.x - c.x, e = L.E(L.plate.x - 1e-6, c.y, [0, 0]);
+        return { what: 'Field at the plate opposite the charge', theory: 2 * L.K() * Math.abs(c.q) / (d * d), sim: Math.hypot(e[0], e[1]), fmt: x => fmtField(x, L.K() / 1e6), tol: 0.02 };
+      },
+    },
+    /* The spectrometer: the distance between the two lines its ions make on the detector, against the formula. */
+    spectro: {
+      params: ['E0', 'B'],
+      vars: L => {
+        const B = Math.abs(L.p.B), v = B ? Math.abs(L.p.E0 / B) : NaN, q = L.p.qm;
+        return [['E/B', Number.isFinite(v) ? fmtQ(L, 'speed', v) : '—', 'The speed the selector passes.'], ['D₁', Number.isFinite(v) ? fmtQ(L, 'len', 2 * v / (q * B)) : '—', `Where ions of q/m ${q} land, from the slit.`], ['D₂', Number.isFinite(v) ? fmtQ(L, 'len', v / (q * B)) : '—', `Where ions of q/m ${2 * q} land.`]];
+      },
+      check: L => {
+        if (!L.vsel) return { text: 'Load the Mass spectrometer scene to sort ions by charge-to-mass.', state: 'idle' };
+        const B = Math.abs(L.p.B); if (!B || !L.p.E0) return { text: 'The selector needs both E₀ and B.', state: 'warn' };
+        const R = L.detLines().filter(r => r.n >= 2), v = Math.abs(L.p.E0 / B);
+        if (R.length < 2) return { what: 'Spacing of the two lines', theory: NaN, sim: NaN, wait: 'Spacing of the two lines: waiting for two ions of each kind to land…' };
+        return { what: 'Spacing of the two lines', theory: 2 * v / B * Math.abs(1 / R[0].qm - 1 / R[1].qm), sim: Math.abs(R[0].d - R[1].d), fmt: x => fmtQ(L, 'len', x), tol: 0.002 };
+      },
+    },
   },
   math: `
     <p>Each source charge contributes a Coulomb field, and fields add as vectors (superposition). The potential adds as plain numbers:</p>
@@ -957,6 +1458,14 @@ export const fields = {
     <div class="f" data-live="gradb" data-tex="\\mathbf v_{\\nabla B} = \\frac{m\\,v_\\perp^2}{2\\,q\\,B^3}\\;\\mathbf B \\times \\nabla B"></div>
     <p>Particles move with the Boris pusher: half an electric kick, an exact rotation by the magnetic field, then the other half kick. The rotation keeps the speed fixed to rounding error, which is why gyration stays stable for thousands of turns:</p>
     <div class="f" data-tex="\\begin{aligned} \\mathbf v^- &amp;= \\mathbf v_n + \\tfrac{q}{m}\\mathbf E\\,\\tfrac{\\Delta t}{2}, \\quad \\mathbf t = \\tfrac{q}{m}\\mathbf B\\,\\tfrac{\\Delta t}{2}, \\quad \\mathbf s = \\frac{2\\mathbf t}{1 + t^2} \\\\ \\mathbf v^+ &amp;= \\mathbf v^- + (\\mathbf v^- + \\mathbf v^- \\times \\mathbf t) \\times \\mathbf s \\\\ \\mathbf v_{n+1} &amp;= \\mathbf v^+ + \\tfrac{q}{m}\\mathbf E\\,\\tfrac{\\Delta t}{2} \\end{aligned}"></div>
+    <p>Because <span data-tex="\\mathbf E = -\\nabla V" data-inline="true"></span>, the field added up along any path is the fall in potential between its ends, whatever way the path goes, and round any closed loop it comes to nothing. The <b>Path</b> tool (A) sums it in steps of at most 1.5 px, three samples to a step, and draws the path amber where the field pushes a positive charge along it and cyan where against:</p>
+    <div class="f" data-live="path" data-tex="\\int_A^B \\mathbf E\\cdot d\\mathbf l = V(A) - V(B), \\qquad \\oint \\mathbf E\\cdot d\\mathbf l = 0"></div>
+    <p>A grounded metal plate holds itself at V = 0, and the field cannot run along its face. A charge reversed and set as far behind the plate as the charge stands in front, its image, gives exactly that, so in front of the plate the field is the charge's and its image's together. At the plate opposite the charge they add to twice a lone charge's field, and the plate pulls the charge as the image would, from 2d away. Close in, the softening shows: the field at the plate falls short of 2kq/d² by about 1.5ε²/d², 2 % at d = 52 px:</p>
+    <div class="f" data-live="plate" data-tex="V(\\mathbf r) = k\\,q\\left(\\frac{1}{|\\mathbf r - \\mathbf r_q|} - \\frac{1}{|\\mathbf r - \\mathbf r_q'|}\\right), \\qquad E_\\perp = \\frac{2kq}{d^2}, \\qquad E_\\text{img} = \\frac{kq}{(2d)^2}"></div>
+    <p>A mass spectrometer sorts ions in two stages. Between the selector's plates the electric push qE and the magnetic push qvB cancel only at one speed, whatever the ion's charge or mass; the rest are bent into the plates. Past the slit B alone turns each ion through half a circle onto the detector, at a distance from the slit that grows with its mass:</p>
+    <div class="f" data-live="spectro" data-tex="v = \\frac{E}{B}, \\qquad D = 2r = \\frac{2\\,m\\,v}{|q|\\,B}"></div>
+    <p>An ion at another speed does not fly straight into a plate: between them it rolls along a cycloid at E/B, swinging 2|v − E/B|/(|q|B/m) to one side. The selector stops it only when that swing is wider than the gap to the plate, so the scene fires its ions 30 % either side of v₀, which every one of them swings wider than. A larger q/m, or a stronger B, narrows the swing, and ions at other speeds start to slip through the slit, landing off the two lines.</p>
+    <p>The selector's field is the ideal one, uniform between the plates and nothing beyond them. No potential can stop dead like that, so a path across its edges finds the sum and the fall apart; real plates have a fringe field round their ends that makes them agree.</p>
     <p>Charges here are point charges in three dimensions seen in a plane, so the field falls off as 1/r². The drawn line density is a guide, not an exact flux count, because a flat slice cannot hold all the lines of a 3-D field.</p>`,
 };
 
@@ -966,11 +1475,19 @@ Object.assign(fields, genericState, {
   snapshot() {
     const n = this.n, a = new Float64Array(n * 6), { k, B, gradB, E0, qm, sign, v0, beam } = this.p;
     for (let i = 0; i < n; i++) { const o = i * 6; a[o] = this.pid[i]; a[o + 1] = this.x[i]; a[o + 2] = this.y[i]; a[o + 3] = this.vx[i]; a[o + 4] = this.vy[i]; a[o + 5] = this.qm[i]; }
-    return { n, a, charges: this.charges.map(c => ({ ...c })), probe: this.probe ? { ...this.probe } : null, track: this.track, E0track: this.E0track, absorbed: this.absorbed, escaped: this.escaped, beamClock: this.beamClock, nextPid: this.nextPid, nextId: this.nextId, w: this.w, h: this.h, p: { k, B, gradB, E0, qm, sign, v0, beam } };
+    const pathOf = P => (P ? { pts: P.pts.slice(), closed: P.closed } : null);
+    return { n, a, charges: this.charges.map(c => ({ ...c })), probe: this.probe ? { ...this.probe } : null, track: this.track, E0track: this.E0track, absorbed: this.absorbed, escaped: this.escaped, beamClock: this.beamClock, nextPid: this.nextPid, nextId: this.nextId, w: this.w, h: this.h, p: { k, B, gradB, E0, qm, sign, v0, beam },
+      plate: this.plate ? { ...this.plate } : null, vsel: this.vsel ? { ...this.vsel } : null, lands: this.lands.map(L => ({ ...L })), landed: this.landed, selStruck: this.selStruck, beamN: this.beamN,
+      path: pathOf(this.path), pathPrev: pathOf(this.pathPrev), pathLog: this.pathLog.map(L => ({ ...L })), pathDone: this.pathDone };
   },
   restore(s) {
     Object.assign(this.p, s.p);
-    if (s.w && (Math.abs(s.w - this.w) > 1 || Math.abs(s.h - this.h) > 1)) { const sx = this.w / s.w, sy = this.h / s.h; s = { ...s, charges: s.charges.map(c => ({ ...c, x: c.x * sx, y: c.y * sy })), probe: s.probe ? { x: s.probe.x * sx, y: s.probe.y * sy } : null, a: s.a.map((v, k) => (k % 6 === 1 ? v * sx : k % 6 === 2 ? v * sy : v)) }; }
+    // A save from before 2.30.0 has no plate, selector, landings or paths.
+    const pathOf = P => (P ? { pts: P.pts.slice(), closed: !!P.closed, rev: ++this.pathSeq } : null);
+    Object.assign(this, { plate: s.plate ? { ...s.plate } : null, vsel: s.vsel ? { ...s.vsel } : null, lands: (s.lands || []).map(L => ({ ...L })), landed: s.landed || 0, selStruck: s.selStruck || 0, beamN: s.beamN || 0,
+      path: pathOf(s.path), pathPrev: pathOf(s.pathPrev), pathLog: (s.pathLog || []).map(L => ({ ...L })), pathDone: Math.max(this.pathDone, s.pathDone || 0), pathKey: '' });
+    if (!this.path) this.pathPicked = false;
+    if (s.w && (Math.abs(s.w - this.w) > 1 || Math.abs(s.h - this.h) > 1)) { const sx = this.w / s.w, sy = this.h / s.h; this.scaleKit(sx, sy); s = { ...s, charges: s.charges.map(c => ({ ...c, x: c.x * sx, y: c.y * sy })), probe: s.probe ? { x: s.probe.x * sx, y: s.probe.y * sy } : null, a: s.a.map((v, k) => (k % 6 === 1 ? v * sx : k % 6 === 2 ? v * sy : v)) }; }
     this.n = 0;
     for (let i = 0; i < s.n; i++) { const o = i * 6, k = this.addParticle(s.a[o + 1], s.a[o + 2], s.a[o + 3], s.a[o + 4], s.a[o + 5]); if (k >= 0) this.pid[k] = s.a[o]; }
     this.charges = s.charges.map(c => ({ ...c }));
@@ -979,7 +1496,7 @@ Object.assign(fields, genericState, {
     this.probeRead();
     return true;
   },
-  dataColumns: ['t_s', 'charges', 'net_charge', 'particles', 'absorbed', 'escaped', 'probe_E', 'probe_V', 'tracked_kinetic', 'tracked_potential', 'tracked_total', 'tracked_drift_pct'],
+  dataColumns: ['t_s', 'charges', 'net_charge', 'particles', 'absorbed', 'escaped', 'probe_E', 'probe_V', 'tracked_kinetic', 'tracked_potential', 'tracked_total', 'tracked_drift_pct', 'path_integral', 'path_dV', 'ions_landed'],
   /* What each recorded column means, for a dataset's README and data package: [unit, meaning, SI unit, factor to it]. */
   dataInfo: {
     t_s: ['s', 'Simulated time on the lab clock.', 's', 1],
@@ -994,6 +1511,9 @@ Object.assign(fields, genericState, {
     tracked_potential: ['px²/s²', 'Its potential energy in the field per unit mass, (q/m)·V.', 'J/kg', PX_M * PX_M],
     tracked_total: ['px²/s²', 'Their sum per unit mass: constant in a static field, since a magnetic field does no work.', 'J/kg', PX_M * PX_M],
     tracked_drift_pct: ['%', 'How far that total has moved, as a share of the energy being exchanged.'],
+    path_integral: ['px²/s² per C/kg', 'The field summed along the drawn path, ∫E·dl from its start A to its end B, or round it when closed: the work per unit charge.', 'V', PX_M * PX_M],
+    path_dV: ['px²/s² per C/kg', 'V(A) − V(B), the fall in potential from the path\'s start to its end; 0 for a closed loop.', 'V', PX_M * PX_M],
+    ions_landed: ['count', 'Ions that have struck the spectrometer\'s detector.'],
     particle_id: ['id', 'The particle\'s number: unique in this run.'],
     charge_to_mass: ['C/kg', 'Its charge-to-mass ratio q/m, which sets how the field moves it.', 'C/kg', 1],
     x: ['px', 'Position, x.', 'm', PX_M],
@@ -1007,13 +1527,17 @@ Object.assign(fields, genericState, {
     return {
       facts: [['World', `${this.w.toFixed(0)} × ${this.h.toFixed(0)} px (${(this.w * PX_M).toFixed(2)} × ${(this.h * PX_M).toFixed(2)} m)`], ['Coulomb strength k', this.p.k],
         ['Magnetic field Bz', this.p.B ? `${this.p.B}${this.p.gradB ? `, changing by ${this.p.gradB} of itself from the middle to the top or bottom edge` : ', uniform'}` : 'off'],
-        ['Uniform field E₀', this.p.E0 || 'off'], ['Probe', this.probe ? `x ${this.probe.x.toFixed(1)} px, y ${this.probe.y.toFixed(1)} px` : 'none'], ['Particles in flight', this.n]],
+        ['Uniform field E₀', this.plate ? 'off (grounded plate)' : this.p.E0 ? `${this.p.E0}${this.vsel ? ', between the selector\'s plates only' : ''}` : 'off'], ['Probe', this.probe ? `x ${this.probe.x.toFixed(1)} px, y ${this.probe.y.toFixed(1)} px` : 'none'], ['Particles in flight', this.n],
+        ...(this.plate ? [['Grounded plate', `the line x = ${this.plate.x.toFixed(1)} px, at V = 0; each charge has an image reversed as far behind it`]] : []),
+        ...(this.vsel ? [['Velocity selector', `plates at y = ${(this.vsel.yc - this.vsel.half).toFixed(1)} and ${(this.vsel.yc + this.vsel.half).toFixed(1)} px from x = ${this.vsel.x0.toFixed(1)} to ${this.vsel.x1.toFixed(1)} px, slit ±${this.vsel.slit} px; the detector runs up from the top plate along x = ${this.vsel.x1.toFixed(1)} px`]] : []),
+        ...(this.path ? [['Path', `${this.path.pts.length / 2} points from (${this.path.pts[0].toFixed(1)}, ${this.path.pts[1].toFixed(1)}) px${this.path.closed ? ', closed' : ''}`]] : [])],
       tables: [{ title: 'Charges at the start', note: 'The source charges, which the Move tool can shift during a run; q is in the lab\'s charge units.', head: ['charge_id', 'x (px)', 'y (px)', 'q'], rows: this.charges.map(c => [c.id, c.x, c.y, c.q]) }],
     };
   },
   dataRow() {
     const s = this.stats(), pv = this.probeVal, en = s.ti >= 0 ? this.energyOf(s.ti) : null;
-    return [this.t, this.charges.length, s.qnet, this.n, this.absorbed, this.escaped, pv ? pv.E : NaN, pv ? pv.V : NaN, en ? en.ke : NaN, en ? en.pe : NaN, en ? en.et : NaN, Number.isFinite(s.drift) ? s.drift * 100 : NaN];
+    const pr = this.pathRead();
+    return [this.t, this.charges.length, s.qnet, this.n, this.absorbed, this.escaped, pv ? pv.E : NaN, pv ? pv.V : NaN, en ? en.ke : NaN, en ? en.pe : NaN, en ? en.et : NaN, Number.isFinite(s.drift) ? s.drift * 100 : NaN, pr ? pr.I : NaN, pr ? pr.dV : NaN, this.vsel ? this.landed : NaN];
   },
   trackLabel: 'Particle tracks',
   trackColumns: ['t_s', 'particle_id', 'charge_to_mass', 'x', 'y', 'vx', 'vy'],

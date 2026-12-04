@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.29)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.30)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      release badge at 2.30.0; Fields' Path tool, Grounded plate and Mass
+      spectrometer, their scene row, 3D apparatus, Story, selection,
+      director and dataset rows.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       release badge at 2.29.0; Cloth's Weight tool, Hanging chain and Loaded
       span, the catenary and the parabola, its scene row, 3D apparatus,
@@ -215,8 +219,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.29.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.29.0">
+    <img src="https://img.shields.io/badge/release-v2.30.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.30.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -366,7 +370,7 @@ pictured below; each image is a 3D capture from the playground.
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source, Standing waves, Elliptical mirror, Beats |
 | 5 | Chaos | Double pendulums, their phase map, a light gate and its Poincaré section | Sensitive start, Near inverted, Small swing, Normal mode, Poincaré section, Flip map |
 | 6 | Cloth | Verlet cloth that stretches, tears and can be cut, and chains that carry hung weights | Curtain, Hammock, Flag in wind, Fragile net, Hanging chain, Loaded span |
-| 7 | Fields | Point charges, electric potential, field lines and the Lorentz force | Dipole, Quadrupole, Parallel plates, Cyclotron motion, E × B drift, Grad-B drift |
+| 7 | Fields | Point charges, electric potential, field lines and the Lorentz force, a path to sum the field along, and a grounded plate | Dipole, Quadrupole, Parallel plates, Cyclotron motion, E × B drift, Grad-B drift, Grounded plate, Mass spectrometer |
 
 Every lab includes live readings, a narrator that tells the story of the
 run, diagnostics with suggested fixes, and a Math page that connects its
@@ -654,6 +658,57 @@ the pins carry every gram hung. One experiment goes with these: **Weigh a
 weight by its pins**, in Hanging chain. Every scene now sets its own
 damping, gusts and tearing.
 
+### Fields: the path, the grounded plate and the mass spectrometer
+
+**Path** (A), a tool in the dock, lays a path where you drag. The lab adds
+up the field along it, step by step from its start A to its end B, and sets
+the sum, ∫E·dl, beside the fall in potential V(A) − V(B) between the ends.
+In an electrostatic field the two agree whichever way the path goes, here
+to about 10⁻¹⁶ of the push and pull along it. End where you began and the
+path closes into a loop, round which the field adds to nothing.
+
+- **Shared ends.** Start a new path on an end of the last one, or let it
+  go near the other end, and it lands there exactly. Two roads between the
+  same A and B then come to the same sum. The last path stays in view,
+  faintly, beside the new one.
+- **Inspect** reads the sum, the fall, their difference, ∫|E·dl|, the
+  length and the potential at each end, with Close the loop and Clear the
+  path. Click the path with the Path tool or with Select (Q), or pick it in
+  the objects list, now **Particles and path**. **Path ∫E·dl** and **Path
+  V(A) − V(B)** join the readouts.
+- **The sum** is taken by three-point Gauss–Legendre on steps of at most
+  1.5 px, cut where the path crosses a plate or the selector's edge, so it
+  never samples the field where it jumps.
+- **In 3D** the path rides the relief as a ribbon, amber where the field
+  pushes a positive charge along it and cyan where it holds one back.
+- **Datasets** record the path's sum and fall, and the ions landed.
+
+Two new scenes:
+
+- **Grounded plate** stands a charge before a metal plate held at V = 0.
+  The plate answers with an image: a charge reversed, as far behind the
+  plate as the real one stands in front. Together they meet the plate
+  square, within a millionth of a degree, and opposite the charge the field
+  is twice a lone charge's, 2kq/d². Behind the plate, in the metal, there
+  is no field, and no charge can be placed there. Drag the plate with Move
+  (G), or in 3D, where it is a steel wall, with any tool.
+- **Mass spectrometer** fires ions at three speeds and two charge-to-mass
+  ratios into a velocity selector, where E₀ and B push opposite ways and
+  only ions at v = E/B go straight on to the slit. Past it B alone turns
+  each ion round half a circle and back onto the detector, which rules
+  where they land: each q/m in a line of its own, 2v/(q/m)B from the slit.
+
+The Math page checks the sum along a path against the fall in potential,
+to 10⁻⁴ of ∫|E·dl|, and round a loop against nothing; the field at the
+plate opposite the charge against 2kq/d², to 2 %, which the charges'
+softening sets at that distance; and the spacing of the spectrometer's
+lines against 2v/B·|1/q₁ − 1/q₂|, to 0.2 %. The Story tells each path's
+sum, a loop's nothing, two roads to the same ends, the plate's image and
+the spectrometer's lines, each with math rows. Two experiments go with
+these: **Two roads, one answer** on the dipole, and **Halve the gap** to
+the plate. Every scene now sets its own fields, beam and charge-to-mass
+ratio.
+
 ## Our Solar System
 
 ![Gravity's Our Solar System in 3D. Left: the Sun, the planets out to
@@ -876,7 +931,7 @@ load, the workspace stays in 2D and says why.
 | Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes; each probe is a buoy riding the surface |
 | Chaos | A slate dial in a brass bezel with a light gate standing on it; beside it the phase screen or the Poincaré section, or a glass torus beside the phase screen |
 | Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail; a beaded chain between the posts, or a cable carrying a walnut deck; brass weights on hooks |
-| Fields | A black glass bench with the potential as a relief of light |
+| Fields | A black glass bench with the potential as a relief of light; a drawn path as a ribbon on it; the grounded plate as a steel wall; the spectrometer's plates, slit and ruled detector |
 
 No model or texture is downloaded: the lighting, wood, stone, concrete,
 brushed metal, enamel and planets are all generated in the browser.
@@ -1130,8 +1185,8 @@ full-height Inspector beside them.
   Obstacle), a source or a probe in Waves, or a pendulum, a dot on the map
   or the light gate in Chaos.
   Or turn on **Select** (Q) in the camera controls, where every click picks
-  and nothing else happens; it also picks Cloth's pins and weights. Or pick a row in
-  Inspect's list. In Gravity a click counts where the body was when you
+  and nothing else happens; it also picks Cloth's pins and weights and
+  Fields' path. Or pick a row in Inspect's list. In Gravity a click counts where the body was when you
   pressed, so a fast planet is followed rather than a new body dropped where
   it was, and a click on a drawn orbit (or, with Select, a trail) follows its
   body, which helps when only the lines show. With **Chase** on (the
@@ -1165,7 +1220,7 @@ a capture or a warning, is also announced to screen readers.
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus; the cavity's nodes, resonances and quiet between them; the elliptical mirror's far focus; beats timed by a probe; what a probe counts |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes, timed at the gate; damping; the chaotic sea and the islands of a fanned section; the flip map finished |
 | Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go; a chain settled on its catenary, and a loaded span on its parabola; the pins carrying every gram hung |
-| Fields | Each gyration timed against 2πm/\|q\|B, and the same time round at every speed; the E × B and grad-B drifts measured against theory; particles trapped by a charge or falling into one; the beam pulled into a plate |
+| Fields | Each gyration timed against 2πm/\|q\|B, and the same time round at every speed; the E × B and grad-B drifts measured against theory; particles trapped by a charge or falling into one; the beam pulled into a plate; each path's sum beside the fall in potential, a loop's sum of nothing and two roads to the same ends; the grounded plate's image; the spectrometer's lines |
 
 ### Units
 
@@ -1290,7 +1345,7 @@ view the way a camera crew would:
 | Waves | The sources, the interference pattern, the detector line, the brightest spot, each probe, the elliptical mirror's far focus |
 | Chaos | The pendulum tips, where the copies part, the copies on the phase map |
 | Cloth | The tear or the most strained weave, the wind-blown edge |
-| Fields | The tracked particle, the swarm of particles, the charges |
+| Fields | The tracked particle, the swarm of particles, the charges, the path, the selector and its detector |
 
 **Your hand comes first.** If you move the camera during a take, the
 director stops moving it. It carries on once you have left the camera alone
@@ -1353,7 +1408,7 @@ What each lab tracks, every object with a stable number:
 | Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source and probe |
 | Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread or the fan, the light gate, every copy's start |
 | Cloth | Every third point along each row and column, and every pinned point | The weave, its spacing, links and pins |
-| Fields | Up to 64 particles: position, velocity, charge-to-mass ratio | The world, k, B and E₀, the probe, every charge |
+| Fields | Up to 64 particles: position, velocity, charge-to-mass ratio | The world, k, B and E₀, the probe, every charge, the grounded plate, the velocity selector, the path |
 
 The capture buttons in the player bar each wear a mark in their kind's
 colour, the same colour the timeline uses.
@@ -1542,7 +1597,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.29.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.30.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.29)
+    - Title: 3D Mode Test (digiSpace Edition - v2.30)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      grounded plate stands as a wall the pointer takes with any tool and
+      slides along the bench; a drawn path is a ribbon on the relief; the
+      spectrometer's plates and detector stand in their scene.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       cloth's black stage: a node with both side links cut keeps a unit
       normal at a tier with bloom, and the stage still draws and changes
@@ -883,6 +887,45 @@ with sync_playwright() as p:
     pg.evaluate(f"(() => {{ const L = {P}.active; L.setWeight(L.n >> 1, 300); L.setWeight(5, 100); }})()"); pg.wait_for_timeout(1500)
     r, lit = pg.evaluate(LINE3), pg.evaluate(LIT)
     ok("chain_3d_draws_its_weights", r["line"] == "chain" and not r["sheet"] and r["weights"] == 2 and r["hangers"] == 2 and r["fin"] and lit > 0.02, (r, round(lit, 3)))
+    ctx.close()
+
+    # Fields' grounded plate stands on the bench as a steel wall, and the stage hands it to the pointer whatever the
+    # tool: over it the cursor grabs and its top edge lights, and a drag slides it along the bench and says where it
+    # went. A drawn path rides the relief as a ribbon; the spectrometer's plates and detector stand in its own scene.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="high", lab="fields")
+    settle(pg, IS3D, 30000)
+    pg.evaluate(f"(() => {{ {P}.preset('plate'); {P}.pause(); }})()"); pg.wait_for_timeout(1500)
+    KIT = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('fields').scene, L = {P}.active, n = k => S.getObjectByName(k);
+      let fin = true; S.traverse(o => {{ if (o.isMesh && o.visible) for (const v of o.matrixWorld.elements) if (!Number.isFinite(v)) fin = false; }});
+      return {{ wall: n('plate-wall').visible, edge: n('plate-edge').visible, sel: n('sel-top').visible, det: n('detector').visible, path: n('path').visible,
+        tris: n('path').geometry.drawRange.count, hot: L.plateHot, x: L.plate && L.plate.x, cursor: document.getElementById('stage-canvas').style.cursor, fin }}; }})()"""
+    ON = f"""(([x, y, z]) => {{ const L = {P}.active, q = L.project3(x, y, z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return q && {{ x: r.left + q.x, y: r.top + q.y }}; }})"""
+    r = pg.evaluate(KIT)
+    ok("plate_3d_wall_stands", r["wall"] and not r["sel"] and not r["det"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
+    T = pg.evaluate(f"(() => {{ const L = {P}.active; return {{ x: L.plate.x, y: L.h * 0.25, mid: L.wall3 / 2 }}; }})()")
+    at = pg.evaluate(ON, [T["x"], T["y"], T["mid"]])
+    pg.mouse.move(at["x"] - 90, at["y"] + 40); pg.wait_for_timeout(300)
+    idle = pg.evaluate(KIT)
+    pg.mouse.move(at["x"], at["y"]); pg.wait_for_timeout(400)
+    hover = pg.evaluate(KIT)
+    pg.mouse.down()
+    for k in range(1, 9):
+        q = pg.evaluate(ON, [T["x"] + 5 * k, T["y"], T["mid"]]); pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(40)
+    pg.mouse.up(); settle(pg, "document.getElementById('sr-status').textContent.length > 0", 5000)
+    moved = pg.evaluate(KIT); said = pg.inner_text("#sr-status")
+    ok("plate_grips_in_3d", not idle["hot"] and hover["hot"] and hover["edge"] and hover["cursor"] == "grab" and abs(moved["x"] - (T["x"] + 40)) < 4
+       and said.startswith("Grounded plate moved") and moved["fin"], (idle, hover, moved, said))
+    # Waits on the scene and the ribbon rather than the clock: under the full suite a frame can take a while.
+    pg.evaluate(f"{P}.preset('dipole')"); settle(pg, f"!{P}.active.plate && {P}.active.charges.length === 2", 10000); pg.wait_for_timeout(300)
+    pg.evaluate(f"""(() => {{ const L = {P}.active; L.p.tool = 'path'; L.pointerDown({{ x: L.w * 0.3, y: L.h * 0.3 }});
+      for (let k = 1; k <= 30; k++) L.pointerMove({{ x: L.w * (0.3 + 0.012 * k), y: L.h * (0.3 + 0.01 * k) }}, null, true); L.pointerUp(); }})()""")
+    settle(pg, f"(() => {{ const m = {P}.mode.world.engine.sceneOf('fields').scene.getObjectByName('path'); return m.visible && m.geometry.drawRange.count > 0; }})()", 10000)
+    r = pg.evaluate(KIT)
+    ok("path_3d_ribbon", r["path"] and r["tris"] > 0 and not r["wall"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
+    pg.evaluate(f"(() => {{ {P}.preset('spectro'); {P}.play(); }})()"); pg.wait_for_timeout(4000)
+    r = pg.evaluate(KIT)
+    ok("spectro_3d_kit_stands", r["sel"] and r["det"] and not r["wall"] and not r["path"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
     ctx.close()
 
     # Soak: every scene of every lab, twice, drawn each time so its resources exist. The second lap must not grow.

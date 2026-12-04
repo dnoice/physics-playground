@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.29)
+    - Title: Notebook Tests (digiSpace Edition - v2.30)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,8 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      path, loop, plate and spectrometer panels agree in their scenes.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
       catenary, parabola and pins panels agree with the Hanging chain and
       the Loaded span.
@@ -200,6 +202,29 @@ with sync_playwright() as p:
         settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s') && c.dataset.state === 'ok')" % what, 10000)
         cc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what)]
         ok(f"cloth_{name}_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
+    pg.context.close()
+
+    # Fields' three new panels agree with their scenes: the sum of the field along a drawn path with the fall in
+    # potential between its ends, and round a loop with nothing; the field at the grounded plate with twice the bare
+    # charge's; and the spacing of the spectrometer's two lines with the one their q/m predicts.
+    pg = fresh("fields")
+    pg.click("#nt-math")
+    DRAW = """(pts => { const L = PhysicsPlayground.active, at = ([u, v]) => ({ x: u * L.w, y: v * L.h }); L.p.tool = 'path';
+      L.pointerDown(at(pts[0])); for (let i = 1; i < pts.length; i++) { const a = at(pts[i - 1]), b = at(pts[i]);
+        for (let k = 1; k <= 20; k++) L.pointerMove({ x: a.x + (b.x - a.x) * k / 20, y: a.y + (b.y - a.y) * k / 20 }, null, true); }
+      L.pointerUp(); return !!L.path; })(%s)"""
+    pg.evaluate(f"{P}.preset('dipole')"); pg.evaluate(ADVANCE % 0.5)
+    for name, pts, what in [("path", "[[0.32, 0.3], [0.2, 0.75], [0.68, 0.62]]", "∫E·dl from A to B"),
+                            ("loop", "[[0.15, 0.3], [0.38, 0.25], [0.38, 0.75], [0.15, 0.75], [0.15, 0.3]]", "∮E·dl round the loop")]:
+        pg.evaluate(DRAW % pts)
+        settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s') && c.dataset.state === 'ok')" % what, 10000)
+        cc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what)]
+        ok(f"fields_{name}_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
+    for name, preset, secs, what in [("plate", "plate", 1, "Field at the plate"), ("spectro", "spectro", 30, "Spacing of the two lines")]:
+        pg.evaluate(f"{P}.preset('{preset}')"); pg.evaluate(ADVANCE % secs)
+        settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s') && c.dataset.state === 'ok')" % what, 10000)
+        cc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what)]
+        ok(f"fields_{name}_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
     pg.context.close()
 
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking

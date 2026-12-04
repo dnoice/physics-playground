@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.29)
+    - Title: Interaction Test (digiSpace Edition - v2.30)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      Path tool lays a path by mouse; a second road snaps to both ends; the
+      Inspect card closes the loop; a drag back to the start closes one; Move
+      slides the grounded plate, and Add + refuses a charge behind it.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
       Weight tool hangs the slider's grams on the point clicked, and a
       second click takes the weight off.
@@ -180,6 +184,47 @@ with sync_playwright() as p:
     x, y = pg.evaluate(f"[PhysicsPlayground.labs.cloth.x[{lo}], PhysicsPlayground.labs.cloth.y[{lo}]]")
     pg.mouse.click(box["x"] + x, box["y"] + y); pg.wait_for_timeout(300)
     ok("weight_tool_takes_it_off", pg.evaluate("PhysicsPlayground.labs.cloth.weights()") == 0, pg.evaluate("PhysicsPlayground.labs.cloth.weights()"))
+    # fields: the Path tool (A) lays a path where the mouse drags. A second path begun on the first's end B and let go
+    # near its start A takes both ends exactly, so the two roads add the field to the same sum; the Inspect card's
+    # Close the loop closes it, and a drag that ends where it began is a loop of its own, round which the sum is 0.
+    F = "PhysicsPlayground.labs.fields"
+    pg.evaluate("(() => { PhysicsPlayground.select('fields'); PhysicsPlayground.preset('dipole'); PhysicsPlayground.pause(); })()"); pg.wait_for_timeout(400)
+    pg.keyboard.press("a"); pg.wait_for_timeout(100)
+    W, H = pg.evaluate(f"[{F}.w, {F}.h]")
+
+    def lay(pts):
+        pg.mouse.move(box["x"] + pts[0][0], box["y"] + pts[0][1]); pg.mouse.down()
+        for x, y in pts[1:]:
+            pg.mouse.move(box["x"] + x, box["y"] + y, steps=12)
+        pg.mouse.up(); pg.wait_for_timeout(150)
+    PATH = f"""(() => {{ const L = {F}, P = L.path, Q = L.pathPrev, v = L.pathRead(), n = P.pts.length, m = Q ? Q.pts.length : 0;
+      return {{ tool: L.p.tool, id: L.selectedId(), closed: P.closed, logged: L.pathLog.length, rel: Math.abs(v.I - (P.closed ? 0 : v.dV)) / v.gross, I: v.I, gross: v.gross,
+        a: [P.pts[0], P.pts[1]], b: [P.pts[n - 2], P.pts[n - 1]], qa: Q && [Q.pts[0], Q.pts[1]], qb: Q && [Q.pts[m - 2], Q.pts[m - 1]] }}; }})()"""
+    A, B = (W * 0.3, H * 0.3), (W * 0.65, H * 0.6)
+    lay([A, B]); one = pg.evaluate(PATH)
+    ok("path_tool_lays_a_path", one["tool"] == "path" and one["id"] == "path" and not one["closed"] and one["logged"] == 1 and one["rel"] < 1e-6, one)
+    lay([(B[0] + 4, B[1] + 3), (W * 0.45, H * 0.8), (A[0] + 5, A[1] - 4)]); two = pg.evaluate(PATH)
+    ok("second_road_shares_the_ends", two["a"] == one["b"] and two["b"] == one["a"] and two["qb"] == one["b"] and abs(two["I"] + one["I"]) < 1e-3 * two["gross"], (one, two))
+    pg.click("#dt-inspect"); pg.wait_for_timeout(200)
+    kicker, buttons = pg.inner_text("#details-kicker"), pg.locator("#details-actions button").all_inner_texts()
+    ok("path_card_inspects", "Instrument" in kicker and "Close the loop" in buttons and "Clear the path" in buttons, (kicker, buttons))
+    pg.locator("#details-actions button", has_text="Close the loop").click(); pg.wait_for_timeout(200)
+    r = pg.evaluate(PATH)
+    ok("card_closes_the_loop", r["closed"] and r["logged"] == 3 and r["rel"] < 1e-6, r)
+    C = (W * 0.2, H * 0.35)
+    lay([C, (W * 0.4, H * 0.35), (W * 0.4, H * 0.7), (W * 0.2, H * 0.7), (C[0] + 3, C[1] + 2)]); r = pg.evaluate(PATH)
+    ok("drag_back_closes_a_loop", r["closed"] and r["logged"] == 4 and r["rel"] < 1e-6, r)
+    pg.screenshot(path=shot("fields_path.png"))
+    # fields: the grounded plate slides with the Move tool (G), and Add + refuses a charge behind it, in the metal.
+    pg.evaluate("PhysicsPlayground.preset('plate')"); pg.wait_for_timeout(300); pg.keyboard.press("g"); pg.wait_for_timeout(100)
+    x0 = pg.evaluate(f"{F}.plate.x")
+    pg.mouse.move(box["x"] + x0, box["y"] + H * 0.2); pg.mouse.down(); pg.mouse.move(box["x"] + x0 + 40, box["y"] + H * 0.2, steps=8); pg.mouse.up(); pg.wait_for_timeout(150)
+    x1 = pg.evaluate(f"{F}.plate.x")
+    ok("move_slides_the_plate", abs(x1 - x0 - 40) < 1.5, (x0, x1))
+    pg.keyboard.press("p"); n0 = pg.evaluate(f"{F}.charges.length")
+    pg.mouse.click(box["x"] + x1 + 30, box["y"] + H * 0.3); pg.wait_for_timeout(150)
+    ok("no_charge_behind_the_plate", pg.evaluate(f"{F}.charges.length") == n0 and "Behind the grounded plate" in pg.inner_text("#sr-status"), pg.inner_text("#sr-status"))
+    pg.screenshot(path=shot("fields_plate.png"))
     # focus ring visibility: Tab leaves the rail for the workspace controls, with a visible ring
     pg.focus("#tab-cloth"); pg.keyboard.press("Tab"); pg.keyboard.press("Tab")
     r = pg.evaluate("(() => { const a = document.activeElement; return [a.id || a.textContent, !!a.closest('.top-actions'), a.matches(':focus-visible')] })()")

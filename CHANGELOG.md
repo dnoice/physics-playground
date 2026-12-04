@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.29)
+    - Title: Changelog (digiSpace Edition - v2.30)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.29.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.30.0: Fields made more involved, with the Path tool's ∫E·dl beside
+      the fall in potential, the grounded plate and its image, the mass
+      spectrometer behind a velocity selector, and all three in 3D.
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.29.0: the cloth's 3D stage kept from going black after a tear, and
       Cloth made more involved, with the Weight tool, each link's tension
@@ -136,6 +140,155 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.30.0 (12/04/2026)
+
+The last lab of the overnight brief: take Fields through the same pass
+that made Collisions, Fluid, Waves, Chaos and Cloth more involved. The lab
+gains an instrument, the Path tool, which sums the field along a drawn
+path, and two scenes the Math page can measure: a charge before a grounded
+plate, and a mass spectrometer behind a velocity selector.
+
+### The Path tool
+
+**Path** (A) joins Fields' tools, with a route glyph. Drag on the stage to
+lay a path; the lab sums the field along it, ∫E·dl from its start A to its
+end B, and sets the sum beside the fall in potential V(A) − V(B).
+
+- **The sum.** Three-point Gauss–Legendre on sub-steps of at most 1.5 px,
+  cut where the path crosses the grounded plate or an edge of the
+  selector, so no node sits where the field jumps. On a dipole, an open
+  path's sum meets the fall to about 10⁻¹⁶ of ∫|E·dl|, and round a loop
+  the sum is 1.6 × 10⁻¹¹ of the 160 000 of push and pull along it.
+- **Ends that land.** A press within 14 px of an end of the path there
+  starts the new one on it exactly, and a release near the old path's
+  other end lands on that one, so two roads share both ends. A release
+  near the new path's own start, once it is 56 px long, closes it into a
+  loop. The last path stays in view, faint and grey.
+- **Inspect.** Click the path with the Path tool or with Select (Q), or
+  pick it in the objects list, now **Particles and path**. The card reads
+  the sum, the fall, their difference, ∫|E·dl|, the length and the
+  potential at each end, with **Close the loop** and **Clear the path**.
+- **Readouts and data.** **Path ∫E·dl** and **Path V(A) − V(B)** join the
+  readouts; `path_integral`, `path_dV` and `ions_landed` join the
+  datasets, and the README of a dataset names the plate, the selector and
+  the path.
+- **In 3D** the path rides the relief as a ribbon, amber where the field
+  pushes a positive charge along it and cyan where it holds one back, with
+  a disc under the pointer while the tool is out.
+
+### Two new scenes
+
+- **Grounded plate** stands a +2 charge before a metal plate held at
+  V = 0. Every charge in front of the plate has an image of the opposite
+  sign as far behind it, with the same softening, so the plate holds
+  V = 0 to 10⁻⁷ and the field meets it square, the worst angle along it
+  8 × 10⁻⁷ degrees. Behind the plate E and V are 0, and Add + and Add −
+  refuse a charge there. E₀ is off with the plate, since a uniform field
+  would have to bend to meet it. The Move tool slides the plate, never
+  past a charge; in 3D the plate is a steel wall, and any tool takes it.
+- **Mass spectrometer** fires a beam into a velocity selector, plates
+  between which E₀ acts alone, against B. The beam alternates speeds of
+  1, 0.7 and 1.3 times E/B, and q/m of 1 and 2. Ions at E/B go straight on
+  to the slit; the others swing more than the gap's half-width and strike
+  a plate or the exit wall. Past the slit B turns each ion through half a
+  circle onto the detector, which records where it lands. Over 40 s the
+  two lines landed at 100.000008 and 200.00001 px from the slit, where
+  2v/(q/m)B puts them, with no stray between.
+
+### The Math page, the Story and the experiments
+
+- **Three checks.** The sum along a path against V(A) − V(B), and round a
+  loop against 0, to 10⁻⁴ of ∫|E·dl|; it warns when the path crosses the
+  selector's edge, where the ideal field has no potential. The field at
+  the plate opposite the charge against 2kq/d², to 2 %: the charges'
+  softening of 6 px puts the bare formula about 1.5ε²/d² above the sum,
+  2 % at d = 52 px, and the scene's charge stands at 179.97 against
+  180.85, 0.5 %. The spacing of the two lines against
+  2v/B·|1/q₁ − 1/q₂|, to 0.2 %, once two of each have landed.
+- The E × B drift check gives way in the spectrometer, where E₀ acts only
+  between the plates.
+- **The Story** tells each finished path, its sum beside its fall; the
+  first loop, as a key moment, and later ones grouped; two roads between
+  the same ends, as a key moment; a path across the selector's edge; the
+  plate's image, with the worst angle and the field against 2kq/d²; and
+  the spectrometer's lines. Each carries math rows.
+- **Two roads, one answer**, on the dipole: two paths with the same ends,
+  one at least a fifth longer, whose sums agree within 10⁻³ of ∫|E·dl|.
+- **Halve the gap**, in Grounded plate: bring the charge to half its
+  distance from the plate, within 3 %, and the image's field at it grows
+  four times, within 2 %. The probe's run grew it 3.985 times.
+
+### Around the lab
+
+- Every scene sets B, its gradient, E₀, the beam, k, the sign, v₀ and
+  q/m, since a preset sets only what it names.
+- Snapshots and saved states carry the plate, the selector and its
+  landings, the path, the path before it and the log; a state saved
+  before 2.30.0 loads with none of them.
+- The icon subset gains `route`, the 93rd glyph, for the Path tool and
+  the path moments; the loop uses `replay`, the image `vertical_split`
+  and the spectrometer `straighten`.
+- The 3D scene names its kit for the checks: `plate-wall`, `plate-edge`,
+  `sel-top`, `detector` and `path`. The kit is hidden from the glass's
+  mirror, whose blurred copy of the detector's wall had laid a pale smear
+  across the bench.
+- The gun stands where the beam starts, at the selector's mouth in the
+  spectrometer; the E₀ chevrons hide with the plate or the selector.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The path.** `path_integral_is_the_fall` sums the field along a straight path and a longer road between the same ends on the dipole and meets V(A) − V(B) within 10⁻⁹ of ∫\|E·dl\|, the two roads agreeing as closely; `loop_integral_is_zero` finds nothing round a loop to 10⁻⁹. **The plate.** `plate_field_meets_it_square` finds the field within 10⁻³ degrees of square all along the plate, V on it within 10⁻⁶ of V near the charge, and nothing behind it; `plate_field_is_twice_the_charge` meets 2kq/d² within 2 % and the image's field kq/(2d)² within 0.5 %; `e_is_minus_grad_v` finds E within 10⁻⁴ of −∇V by central differences. **The spectrometer.** `spectro_lines_where_due` runs 30 s and finds two lines, each of at least two ions spread under 0.5 px, within 0.2 % of 2v/(q/m)B, and some ions struck. **Old saves.** `old_fields_save_loads` strips the new keys from a snapshot and restores it with no plate, selector, landings or path. |
+| `notebook.py` | **Fields' panels.** `fields_path_check_agrees` and `fields_loop_check_agrees` draw a path and a loop on the dipole; `fields_plate_check_agrees` and `fields_spectro_check_agrees` run their scenes; each reads its Math check as agreeing. |
+| `interact.py` | **The Path tool.** `path_tool_lays_a_path` presses A and drags a path; `second_road_shares_the_ends` drags a second from near its B to near its A and finds both ends taken exactly and the sums opposite; `path_card_inspects` finds the Instrument card with Close the loop and Clear the path; `card_closes_the_loop` clicks Close the loop; `drag_back_closes_a_loop` drags a loop back to its start. **The plate.** `move_slides_the_plate` drags it 40 px with Move; `no_charge_behind_the_plate` clicks Add + behind it and finds no charge and the reason announced. |
+| `world.py` | **Fields in 3D.** `plate_3d_wall_stands` finds the wall and no selector; `plate_grips_in_3d` finds the wall cold away from it, hot with a lit edge and the grab cursor over it, slid 40 px by a mouse drag and announced; `path_3d_ribbon` lays a path and finds the ribbon drawn; `spectro_3d_kit_stands` finds the selector and the detector, no wall and no path, with every matrix finite and the stage lit. |
+| `labs3.py` | `presets_sane` runs Grounded plate and Mass spectrometer too; `experiments_listed` counts Fields' five. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 93 glyphs, and the staged site with its twelve stamps at
+`?v=2.30.0`.
+
+**These pass in full:**
+
+- check 135
+- notebook 40, on its second run
+- interact 33
+- labs3 41
+- workspace 108
+- boot 47
+- nav 45, run alone
+- planets 38
+- hud 22
+- capture 70, on its third run
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 145 of 147: `video_saves_from_3d`, as in 2.25.0, and
+  `well_planet_picked_where_drawn` (below).
+- **shell**, 175 of 180: the same five as 2.27.0's to 2.29.0's, from a
+  headless page drawing under 10 frames a second.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **world** missed `well_planet_picked_where_drawn` in both full runs: the
+  pick at the innermost planet's drawn spot found the body passing over
+  it. Gravity's code is unchanged here, and the gravity well's block run
+  alone passed three times of three. Every Fields check in world passed.
+- **notebook** missed `fluid_buoyancy_check_agrees` once, reading a float
+  43 % under against 50 % mid-bob; the second run passed 40 of 40.
+- **nav** missed `gravity_wheel_syncs_zoom` by two points while other
+  suites ran beside it, as in 2.29.0; run alone it passes 45 of 45.
+- **capture** missed `telemetry_reads_the_same_marks` by one row, then
+  `dataset_rows`, then passed 70 of 70.
+- **world's** `path_3d_ribbon` and `plate_grips_in_3d` missed on their
+  first run, when the ribbon had not been drawn, and the announcement not
+  yet made, within a fixed wait. They now wait on the ribbon and the
+  announcement, and pass.
 
 ## 2.29.0 (12/04/2026)
 
