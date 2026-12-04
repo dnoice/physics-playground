@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Collisions Narrator (digiSpace Edition - v2.22)
+    - Title: Collisions Narrator (digiSpace Edition - v2.26)
     - File Name: collisions.js
     - Relative Path: js/labs/story/collisions.js
     - Artifact Type: javascript
-    - Version: 2.22.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.26.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — For
+      wrapped edges: the tracer's walk measured on its unwrapped path, the
+      gas law with no walls under Wrap all, and Falling at terminal speed
+      for a gas with drag that falls through the floor for ever.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to beef up Collisions: four new moments, One in, one out
       for Newton's cradle, the two sides sharing one temperature, the two
@@ -19,11 +23,6 @@
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a ball by its own
       number, through the lab's select().
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's call for Insights that narrate the run: the gas relaxing to
-      Maxwell–Boltzmann, energy bleeding away against Haff's law, a pile
-      forming, the wall pressure against the hard-disc law, the break and
-      the Brownian walk.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -36,8 +35,12 @@
       2-D Maxwell–Boltzmann value, with the collisions per ball it took.
     - Cooling: the halving of kinetic energy, then a tenth, with Haff's law
       fitted at the half and tested at the tenth.
-    - A pile at rest and its packing fraction; the wall pressure against
-      Henderson's equation; the break; the tracer's random walk.
+    - A pile at rest and its packing fraction; the pressure against
+      Henderson's equation, from the walls or, with every edge wrapped, the
+      collisions; the break; the tracer's random walk, measured on its
+      unwrapped path.
+    - With every edge wrapped, a gas with drag falling through the floor for
+      ever at its terminal speed.
     - Newton's cradle: one ball in, one ball out, and why momentum alone
       does not choose it.
     - The divider: heat crossing the opening until the sides agree, the two
@@ -63,10 +66,10 @@ const listed = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} a
 
 function start(L, t) {
   S = { t0: t, t, hits: 0, ref: 0, refT: t, refK: L.KE0, half: NaN, tau: NaN, tenth: false, R0: NaN, relaxN: 0, pileN: 0, zN: 0, broke: false, p0: 0, still: false,
-    wx: 0, wy: 0, path: 0, tracer: -1, lx: 0, ly: 0, walked: false, heat0: NaN, eqN: 0, mix0: NaN, mixN: 0, v0: 0 };
+    wx: 0, wy: 0, path: 0, tracer: -1, lx: 0, ly: 0, ux: 0, uy: 0, walked: false, heat0: NaN, eqN: 0, mix0: NaN, mixN: 0, v0: 0, fallN: 0 };
   const s = L.stats();
   S.ref = s.etot; S.p0 = s.p;
-  if (L.tracer >= 0) { S.tracer = L.uid[L.tracer]; S.wx = S.lx = L.x[L.tracer]; S.wy = S.ly = L.y[L.tracer]; }
+  if (L.tracer >= 0) { S.tracer = L.uid[L.tracer]; S.wx = S.lx = S.ux = L.x[L.tracer]; S.wy = S.ly = S.uy = L.y[L.tracer]; }
   // The cradle's striker speed, from the energy it brings: the row stands still at the start.
   if (L.presetId === 'cradle' && L.n) S.v0 = Math.sqrt(2 * s.etot / (L.r[0] * L.r[0]));
 }
@@ -91,7 +94,7 @@ function resting(L) {
 function select(L, i) { const id = L.uid[i]; return { label: i === L.tracer ? 'Select the tracer' : 'Select it', can: () => L.slot(id) >= 0, run() { L.select(id); } }; }
 
 export const collisionsStory = {
-  storyHint: 'Let the gas run, or change restitution, gravity or friction: relaxation to Maxwell–Boltzmann, cooling, piling, the wall pressure, the tracer\'s random walk, the cradle, heat crossing the divider, two gases mixing and the demon\'s sorting are told here as they happen.',
+  storyHint: 'Let the gas run, or change restitution, gravity, friction or the table\'s edges: relaxation to Maxwell–Boltzmann, cooling, piling, the pressure at the walls or with none, the tracer\'s random walk, the cradle, heat crossing the divider, two gases mixing, the demon\'s sorting and a fall with no floor are told here as they happen.',
   narrate(N) {
     const L = this, t = N.t;
     if (N.fresh || !S) start(L, t);
@@ -148,8 +151,9 @@ export const collisionsStory = {
     if (g === 0 && L.n > 30 && Number.isFinite(L.Z) && t - S.t0 > 6) {
       const th = henderson(s.phi), off = Math.abs(L.Z / th - 1);
       S.zN = off < 0.06 ? S.zN + 1 : 0;
-      if (S.zN >= 4 && !N.said('pressure')) N.add({ kind: 'pressure', key: 'pressure', title: 'The walls feel the gas law',
-        body: `Momentum handed to the walls gives PA/NkT = <b>${L.Z.toFixed(2)}</b>, and Henderson's equation of state for hard discs at this packing (φ = ${pc(s.phi)}) gives (1 + φ²/8)/(1 − φ)² = <b>${th.toFixed(2)}</b>: within ${pc(off)}. An ideal gas of points would give 1; discs push harder because each one blocks space the others cannot use.` });
+      const open = L.p.edges === 'all';
+      if (S.zN >= 4 && !N.said('pressure')) N.add({ kind: 'pressure', key: 'pressure', title: open ? 'The gas law with no walls' : 'The walls feel the gas law',
+        body: `${open ? 'With every edge wrapped there is no wall to push on, so the pressure comes from the collisions themselves, the virial: it' : 'Momentum handed to the walls'} gives PA/NkT = <b>${L.Z.toFixed(2)}</b>, and Henderson's equation of state for hard discs at this packing (φ = ${pc(s.phi)}) gives (1 + φ²/8)/(1 − φ)² = <b>${th.toFixed(2)}</b>: within ${pc(off)}. An ideal gas of points would give 1; discs push harder because each one blocks space the others cannot use.` });
     }
 
     // 5. The break: the cue ball's momentum shared across the rack, and the table falling still.
@@ -170,13 +174,27 @@ export const collisionsStory = {
     // 6. The tracer's random walk: far less net distance than path, the signature of diffusion.
     const ti = L.tracer;
     if (ti >= 0 && S.tracer === L.uid[ti]) {
-      S.path += Math.hypot(L.x[ti] - S.lx, L.y[ti] - S.ly); S.lx = L.x[ti]; S.ly = L.y[ti];
+      // Each move taken the short way round a wrapped edge, so a pass through the seam counts as the step it was.
+      let dx = L.x[ti] - S.lx, dy = L.y[ti] - S.ly;
+      if (L.wrapX()) dx -= L.w * Math.round(dx / L.w);
+      if (L.wrapY()) dy -= L.h * Math.round(dy / L.h);
+      S.path += Math.hypot(dx, dy); S.ux += dx; S.uy += dy; S.lx = L.x[ti]; S.ly = L.y[ti];
       if (!S.walked && t - S.t0 >= 10 && S.path > 0) {
         S.walked = true;
-        const net = Math.hypot(L.x[ti] - S.wx, L.y[ti] - S.wy);
+        const net = Math.hypot(S.ux - S.wx, S.uy - S.wy);
         N.add({ kind: 'walk', key: 'walk', show: select(L, ti), title: 'The tracer is on a random walk',
           body: `In ${secs(t - S.t0)} the heavy tracer has wandered <b>${len(L, net)}</b> from where it started, though its path is ${len(L, S.path)} long: kicks from the small balls come from every side and mostly cancel, so its distance grows only as √t, not t. That is Brownian motion, which Einstein explained in 1905 as just these molecular kicks.` });
       }
+    }
+
+    // 6b. No floor: with every edge wrapped the gas falls for ever, and drag sets the speed it falls at.
+    if (L.wrapY() && g > 0 && L.p.drag > 0 && L.n >= 10 && !N.said('terminal')) {
+      let m = 0, p = 0;
+      for (let i = 0; i < L.n; i++) { const mi = L.r[i] * L.r[i]; m += mi; p += mi * L.vy[i]; }
+      const v = p / m, vt = g / L.p.drag;
+      S.fallN = Math.abs(v / vt - 1) < 0.03 ? S.fallN + 1 : 0;
+      if (S.fallN >= 3) N.add({ kind: 'terminal', key: 'terminal', title: 'Falling at terminal speed',
+        body: `With every edge wrapped there is no floor: each ball falls out through the bottom and back in at the top. The gas as a whole now falls at <b>${fmtQ(L, 'speed', v)}</b>, and g / drag = ${fmtQ(L, 'speed', vt)}: drag takes speed away as fast as gravity adds it. Collisions cannot change that, since every one keeps the total momentum; they only trade it between balls.` });
     }
 
     // 7. Newton's cradle: the striker stops and the far end of the row leaves at its speed.

@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Lab (digiSpace Edition - v2.25)
+    - Title: Collisions Lab (digiSpace Edition - v2.26)
     - File Name: collisions.js
     - Relative Path: js/labs/collisions.js
     - Artifact Type: javascript
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for balls that leave one edge and come back in at the
+      other: Table edges (Bounce, Wrap sides, Wrap all), folding at a
+      wrapped edge, in a step and on a resize, pairs met at their nearest
+      copies across a seam, the virial pressure where no wall is left,
+      picking and drawing at every copy, and diagnostics for a divider
+      gone round and a fall with no drag.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a lever to tilt the 3D table: grip3 and its drag set
       Gravity through gravityFor, the inverse of tiltFor, the curve the table
@@ -21,19 +28,13 @@
       Dennis's report of a stutter at every bounce: a ball that flies into a
       wall, the divider or another ball between steps is wound back to the
       moment of contact, bounced there and stepped on, so it keeps its path.
-    - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to beef up Collisions: a Divider group (None, Gap, Demon)
-      with an opening, Maxwell's demon at the door with its decisions and the
-      gas's entropy change, four scenes (Newton's cradle, Two temperatures,
-      Two gases mixing, Maxwell's demon), colour by Side, the mean free path
-      against Enskog's, each side's temperature, the mixing of the sides, and
-      their Math, data columns and checks.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
     Hard discs with impulse-based collisions, restitution and Coulomb
-    contact friction, in a box with optional gravity and drag, and an
-    optional wall across the middle with a gap or Maxwell's demon at its door.
+    contact friction, in a box with optional gravity and drag whose edges
+    bounce or wrap round, and an optional wall across the middle with a gap
+    or Maxwell's demon at its door.
 
 ✒ Key Features:
     - Sweep-and-prune broad phase for up to 1500 discs.
@@ -67,6 +68,9 @@
       e = 1 the speed passes down the row and only the last ball leaves.
     - The mean free path, from the collision rate, against Enskog's dense-gas
       formula with the Henderson contact value.
+    - Wrapped edges (Wrap sides, Wrap all): a ball out through one edge comes
+      back in at the other; pairs meet at their nearest copies across a seam;
+      with no wall left, the pressure is read from the collisions, the virial.
 
 ✒ Usage Instructions:
     The registry loads it as the Collisions lab. Scenes set the divider:
@@ -146,7 +150,7 @@ export const collisions = {
   eq: 'J = −(1 + e) μ v<sub>n</sub>',
   eqTex: 'J = -(1 + e)\\,\\mu\\, v_n',
   aria: 'Collision simulation: discs bouncing in a box',
-  blurb: 'Hard discs resolved by impulses along the contact normal, each with mass growing as its area. With e = 1 and no gravity the gas keeps its energy, relaxes into the Maxwell–Boltzmann distribution, and presses on its walls the way the ideal-gas law predicts. Give the contacts friction and every ball also spins. Raise the divider and open a gap in it to watch heat flow and two gases mix, or hand its door to Maxwell\'s demon and watch the gas sort itself, at a price the second law sets.',
+  blurb: 'Hard discs resolved by impulses along the contact normal, each with mass growing as its area. With e = 1 and no gravity the gas keeps its energy, relaxes into the Maxwell–Boltzmann distribution, and presses on its walls the way the ideal-gas law predicts. Give the contacts friction and every ball also spins. Raise the divider and open a gap in it to watch heat flow and two gases mix, or hand its door to Maxwell\'s demon and watch the gas sort itself, at a price the second law sets. Or wrap the table\'s edges, so a ball that leaves one side comes back in at the other.',
   interact: [
     '<b>Grab</b>: drag a ball to throw it, or click empty space to add one and keep dragging to throw it.',
     '<b>Heat</b> and <b>Cool</b> brushes speed up or slow down every ball under them; watch the energy spread out.',
@@ -154,6 +158,7 @@ export const collisions = {
     '<b>Random</b>, under the tools, gives each ball you add a random size, and so a random mass.',
     '<b>Divider</b> raises a wall across the middle. <b>Gap</b> leaves an opening you can widen or close; <b>Demon</b> puts a door in it that opens only for fast balls heading right and slow balls heading left. Colour balls by <b>Side</b> to see where each one started.',
     'In <b>3D</b>, drag the brass <b>lever</b> on the right-hand trunnion to tilt the table: the tilt sets <b>Gravity</b>, and the lever shows the angle and the gravity while you hold it.',
+    '<b>Table edges</b>, under Physics: <b>Bounce</b> keeps the four walls. <b>Wrap sides</b> sends a ball that leaves the left or right edge back in at the other, while the top and bottom still bounce. <b>Wrap all</b> takes every wall away, so the table has no edge at all, like the surface of a doughnut; with gravity on, the balls then fall for ever, until drag holds them at a steady speed.',
   ],
   hint3: 'drag the lever to tilt the table',
   dock: { key: 'tool', label: 'Pointer tool', options: [
@@ -162,19 +167,19 @@ export const collisions = {
     { id: 'cool', label: 'Cool', key: 'c', icon: 'cool', hint: 'Hold over the gas to slow balls down' },
     { id: 'erase', label: 'Erase', key: 'x', icon: 'erase', hint: 'Brush over balls to remove them' },
   ] },
-  p: { tool: 'grab', colorBy: 'speed', count: 260, gravity: 0, e: 1, drag: 0, radius: 9, mu: 0, rand: false, divider: 'none', gap: 60 },
+  p: { tool: 'grab', colorBy: 'speed', count: 260, gravity: 0, e: 1, drag: 0, radius: 9, mu: 0, rand: false, divider: 'none', gap: 60, edges: 'bounce' },
   random: { key: 'rand', label: 'Random new balls', tip: 'Random new balls: a random size and mass each' },
   presetId: 'gas',
   presets: [
-    // Every scene names its divider and its colouring, so each opens on what it is about whatever came before.
-    { id: 'gas', label: 'Ideal gas', params: { gravity: 0, e: 1, drag: 0, count: 260, mu: 0, divider: 'none', colorBy: 'speed' } },
-    { id: 'pile', label: 'Gravity pile', params: { gravity: 900, e: 0.5, drag: 0.02, count: 200, mu: 0.5, divider: 'none', colorBy: 'speed' } },
-    { id: 'pool', label: 'Billiard break', params: { gravity: 0, e: 0.96, drag: 0.35, mu: 0.15, divider: 'none', colorBy: 'speed' } },
-    { id: 'brownian', label: 'Brownian motion', params: { gravity: 0, e: 1, drag: 0, count: 420, mu: 0, divider: 'none', colorBy: 'speed' } },
-    { id: 'cradle', label: 'Newton\'s cradle', params: { gravity: 0, e: 1, drag: 0, mu: 0, divider: 'none', colorBy: 'speed' } },
-    { id: 'heat', label: 'Two temperatures', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'gap', gap: 160, colorBy: 'speed' } },
-    { id: 'mix', label: 'Two gases mixing', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'gap', gap: 110, colorBy: 'side' } },
-    { id: 'demon', label: 'Maxwell\'s demon', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'demon', gap: 80, colorBy: 'speed' } },
+    // Every scene names its divider, its edges and its colouring, so each opens on what it is about whatever came before.
+    { id: 'gas', label: 'Ideal gas', params: { gravity: 0, e: 1, drag: 0, count: 260, mu: 0, divider: 'none', edges: 'bounce', colorBy: 'speed' } },
+    { id: 'pile', label: 'Gravity pile', params: { gravity: 900, e: 0.5, drag: 0.02, count: 200, mu: 0.5, divider: 'none', edges: 'bounce', colorBy: 'speed' } },
+    { id: 'pool', label: 'Billiard break', params: { gravity: 0, e: 0.96, drag: 0.35, mu: 0.15, divider: 'none', edges: 'bounce', colorBy: 'speed' } },
+    { id: 'brownian', label: 'Brownian motion', params: { gravity: 0, e: 1, drag: 0, count: 420, mu: 0, divider: 'none', edges: 'bounce', colorBy: 'speed' } },
+    { id: 'cradle', label: 'Newton\'s cradle', params: { gravity: 0, e: 1, drag: 0, mu: 0, divider: 'none', edges: 'bounce', colorBy: 'speed' } },
+    { id: 'heat', label: 'Two temperatures', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'gap', gap: 160, edges: 'bounce', colorBy: 'speed' } },
+    { id: 'mix', label: 'Two gases mixing', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'gap', gap: 110, edges: 'bounce', colorBy: 'side' } },
+    { id: 'demon', label: 'Maxwell\'s demon', params: { gravity: 0, e: 1, drag: 0, count: 300, mu: 0, divider: 'demon', gap: 80, edges: 'bounce', colorBy: 'speed' } },
   ],
   groups: [
     { id: 'setup', label: 'Setup', icon: 'flag' },
@@ -190,6 +195,7 @@ export const collisions = {
     { type: 'range', key: 'e', label: 'Restitution e', min: 0, max: 1, step: 0.01, group: 'physics' },
     { type: 'range', key: 'mu', label: 'Contact friction μ', min: 0, max: 1, step: 0.01, note: 'Friction at contacts and walls turns sliding into spin.', group: 'physics' },
     { type: 'range', key: 'drag', label: 'Air drag', min: 0, max: 2, step: 0.01, unit: '/s', group: 'physics' },
+    { type: 'seg', key: 'edges', label: 'Table edges', options: [['bounce', 'Bounce'], ['sides', 'Wrap sides'], ['all', 'Wrap all']], note: 'A wrapped edge sends a ball out one side and back in at the other.', group: 'physics' },
     { type: 'seg', key: 'divider', label: 'Wall across the middle', options: [['none', 'None'], ['gap', 'Gap'], ['demon', 'Demon']], group: 'divider' },
     { type: 'range', key: 'gap', label: 'Opening in the divider', min: 0, max: 240, step: 2, qty: 'len', note: 'With Demon, the door lets fast balls go right and slow ones go left.', group: 'divider' },
     { type: 'range', key: 'radius', label: 'Radius of new balls', min: 3, max: 30, step: 1, qty: 'len', group: 'spawn' },
@@ -213,7 +219,8 @@ export const collisions = {
   units: { len: 'px', m: PX_M }, scaleNote: 'In Collisions one pixel is 1.09 cm, as in Fluid and Cloth: 900 px/s² of gravity is 9.81 m/s². Masses and energies stay in simulation units, with a disc of radius r weighing r².',
   n: 0, w: 800, h: 600, tracer: -1, trail: new Float32Array(1800), tn: 0, th: 0, trailClock: 0,
   grab: null, brush: null, hits: 0, hitTime: 0, hitRate: 0, vel: velocityTracker(),
-  wallImp: 0, wallTime: 0, Z: NaN, KE0: 0,
+  // The pressure's tallies: momentum handed to the walls, and with no walls (Wrap all) the collisions' virial, Σ dJ.
+  wallImp: 0, vir: 0, wallTime: 0, Z: NaN, KE0: 0,
   // The demon's decisions since the divider last changed, and the lab time its door last opened; collisions counted
   // for the mean free path, over the time they took, and the smoothed free path itself.
   dec: 0, gateT: -1, mfpHits: 0, mfpT: 0, mfp: NaN,
@@ -258,7 +265,7 @@ export const collisions = {
     }
   },
   build(preset, w, h) {
-    Object.assign(this, { w, h, n: 0, tracer: -1, tn: 0, th: 0, grab: null, brush: null, hits: 0, hitTime: 0, hitRate: 0, wallImp: 0, wallTime: 0, Z: NaN, sel: null, nextUid: 0, dec: 0, gateT: -1, mfpHits: 0, mfpT: 0, mfp: NaN });
+    Object.assign(this, { w, h, n: 0, tracer: -1, tn: 0, th: 0, grab: null, brush: null, hits: 0, hitTime: 0, hitRate: 0, wallImp: 0, vir: 0, wallTime: 0, Z: NaN, sel: null, nextUid: 0, dec: 0, gateT: -1, mfpHits: 0, mfpT: 0, mfp: NaN });
     const N = Math.round(this.p.count);
     if (preset === 'gas') this.jitterGrid(N, 5, 170);
     else if (preset === 'pile') {
@@ -297,13 +304,16 @@ export const collisions = {
   // The middle moves with the box, so each ball's side is read afresh rather than held against the old middle. A
   // smaller box sets back inside it the balls it left out, which a paused gas would otherwise leave off the table until
   // its next step, and keeps only the newest run of the tracer's path that lies inside it, so none is drawn off the
-  // table.
+  // table. Across a wrapped edge a ball may rightly stand partway through, so there it is folded back into the box, as
+  // a step would fold it, rather than pushed off the seam.
   onResize(w, h) {
     this.w = w; this.h = h;
-    const X = this.x, Y = this.y, R = this.r, T = this.trail;
+    const X = this.x, Y = this.y, R = this.r, T = this.trail, wx = this.wrapX(), wy = this.wrapY();
+    const fold = (v, s) => { v %= s; if (v < 0) v += s; return v >= s ? 0 : v; };
     for (let i = 0; i < this.n; i++) {
       const r = R[i];
-      X[i] = clamp(X[i], r, Math.max(r, w - r)); Y[i] = clamp(Y[i], r, Math.max(r, h - r));
+      X[i] = wx ? fold(X[i], w) : clamp(X[i], r, Math.max(r, w - r));
+      Y[i] = wy ? fold(Y[i], h) : clamp(Y[i], r, Math.max(r, h - r));
       this.side[i] = X[i] < w / 2 ? -1 : 1;
     }
     for (let c = 0; c < this.tn; c++) {
@@ -312,10 +322,26 @@ export const collisions = {
     }
   },
   worldRect() { return { w: this.w, h: this.h }; },
+  /* Which edges wrap: Wrap sides joins the left edge to the right, the top and bottom still bouncing; Wrap all joins
+     the top to the bottom as well, so the table has no walls at all and is, in effect, the surface of a doughnut. */
+  wrapX() { return this.p.edges === 'sides' || this.p.edges === 'all'; },
+  wrapY() { return this.p.edges === 'all'; },
+  /* Where ball i shows: f(x, y) at its centre, and with wrapped edges again for a copy across each edge it overlaps,
+     so a ball half out through the right edge shows its other half at the left. The 2D and 3D tables draw these. */
+  images(i, f) {
+    const x = this.x[i], y = this.y[i], r = this.r[i], w = this.w, h = this.h;
+    const ox = this.wrapX() ? (x < r ? w : x > w - r ? -w : 0) : 0, oy = this.wrapY() ? (y < r ? h : y > h - r ? -h : 0) : 0;
+    f(x, y);
+    if (ox) f(x + ox, y);
+    if (oy) f(x, y + oy);
+    if (ox && oy) f(x + ox, y + oy);
+  },
   onParam(key) {
-    if (key === 'e' || key === 'gravity' || key === 'drag' || key === 'mu') { this.KE0 = this.stats().etot; this.wallImp = 0; this.wallTime = 0; this.Z = NaN; this.mfpHits = 0; this.mfpT = 0; this.mfp = NaN; }
+    if (key === 'e' || key === 'gravity' || key === 'drag' || key === 'mu') { this.KE0 = this.stats().etot; this.wallImp = 0; this.vir = 0; this.wallTime = 0; this.Z = NaN; this.mfpHits = 0; this.mfpT = 0; this.mfp = NaN; }
     // A new divider or opening starts the demon's count afresh, and every ball's call at the door with it.
-    if (key === 'divider' || key === 'gap') { this.dec = 0; this.gateT = -1; this.gate.fill(0); this.wallImp = 0; this.wallTime = 0; this.Z = NaN; }
+    if (key === 'divider' || key === 'gap') { this.dec = 0; this.gateT = -1; this.gate.fill(0); this.wallImp = 0; this.vir = 0; this.wallTime = 0; this.Z = NaN; }
+    // New edges measure the pressure afresh: at other walls, or from the collisions once no walls are left.
+    if (key === 'edges') { this.wallImp = 0; this.vir = 0; this.wallTime = 0; this.Z = NaN; }
   },
   enabled(key) {
     if (key === 'count' && this.presetId === 'pool') return 'Fixed by the 15-ball rack in this scene.';
@@ -326,14 +352,19 @@ export const collisions = {
   },
   step(dt) {
     const n = this.n, g = this.p.gravity, damp = Math.max(0, 1 - this.p.drag * dt), X = this.x, Y = this.y, VX = this.vx, VY = this.vy, R = this.r, IM = this.im;
-    const G = this.grab, ANG = this.ang, OM = this.om, mu = this.p.mu;
+    const G = this.grab, ANG = this.ang, OM = this.om, mu = this.p.mu, w = this.w, h = this.h, wx = this.wrapX(), wy = this.wrapY();
     for (let i = 0; i < n; i++) {
       ANG[i] += OM[i] * dt; OM[i] *= damp;
       if (G && G.i === i) continue;
       VY[i] += g * dt; VX[i] *= damp; VY[i] *= damp; X[i] += VX[i] * dt; Y[i] += VY[i] * dt;
     }
     if (G) {
-      const i = G.i, k = Math.min(1, dt * 30), nx = X[i] + (G.tx - X[i]) * k, ny = Y[i] + (G.ty - Y[i]) * k;
+      // Across a wrapped edge a held ball takes the short way to the pointer, through the edge rather than back across the table.
+      const i = G.i, k = Math.min(1, dt * 30);
+      let gx = G.tx - X[i], gy = G.ty - Y[i];
+      if (wx) gx -= w * Math.round(gx / w);
+      if (wy) gy -= h * Math.round(gy / h);
+      const nx = X[i] + gx * k, ny = Y[i] + gy * k;
       VX[i] = (nx - X[i]) / dt; VY[i] = (ny - Y[i]) / dt; X[i] = nx; Y[i] = ny;
     }
     const B = this.brush;
@@ -345,7 +376,14 @@ export const collisions = {
       }
       this.KE0 = 0;
     }
-    const F = this.fence(), GA = this.gate;
+    const F = this.fence(), GA = this.gate, SD = this.side, xm = F ? F.x : w / 2;
+    /* A ball out past a wrapped edge comes back in at the other. One that crossed the left and right seam is on the
+       other side of the middle without having passed the divider, so the side it is held to is read afresh. */
+    const foldX = i => {
+      let x = X[i] % w; if (x < 0) x += w; if (x >= w) x = 0;
+      X[i] = x; SD[i] = x < xm ? -1 : 1;
+    };
+    const foldY = i => { let y = Y[i] % h; if (y < 0) y += h; if (y >= h) y = 0; Y[i] = y; };
     if (F && F.demon) {
       // The demon's door: a ball arriving at it is let through if it carries more than the mean energy heading right,
       // or less heading left, and that call holds until the ball is clear of the door. Each call is one decision.
@@ -365,16 +403,18 @@ export const collisions = {
        back out by what it would have travelled since, e times how far it overshot, so a bounce costs it no distance
        and its path runs on unbroken. Setting it back on the wall instead, as the contact passes below still do for a
        ball pushed there by others, lost up to a step's travel at every bounce, a hitch in its motion each time. */
-    const e = this.p.e, rest = g > 0 ? g * dt * 3 : 0, w = this.w, h = this.h;
-    let imp = 0;
+    const e = this.p.e, rest = g > 0 ? g * dt * 3 : 0;
+    let imp = 0, vir = 0;
     for (let i = 0; i < n; i++) {
+      if (wx && (X[i] < 0 || X[i] >= w)) foldX(i);
+      if (wy && (Y[i] < 0 || Y[i] >= h)) foldY(i);
       if (G && G.i === i) continue;
       const r = R[i], m = IM[i] ? 1 / IM[i] : 0;
       let jx = 0, jy = 0, nx = 0, ny = 0;
-      if (X[i] < r && VX[i] < 0) { jx = m * (1 + e) * -VX[i]; X[i] = r + (r - X[i]) * e; VX[i] = -VX[i] * e; nx = -1; }
-      else if (X[i] > w - r && VX[i] > 0) { jx = m * (1 + e) * VX[i]; X[i] = w - r - (X[i] - w + r) * e; VX[i] = -VX[i] * e; nx = 1; }
-      if (Y[i] < r && VY[i] < 0) { jy = m * (1 + e) * -VY[i]; Y[i] = r + (r - Y[i]) * e; VY[i] = -VY[i] * e; ny = -1; }
-      else if (Y[i] > h - r && VY[i] > 0) { const ee = VY[i] < rest ? 0 : e; jy = m * (1 + ee) * VY[i]; Y[i] = h - r - (Y[i] - h + r) * ee; VY[i] = -VY[i] * ee; ny = 1; }
+      if (!wx && X[i] < r && VX[i] < 0) { jx = m * (1 + e) * -VX[i]; X[i] = r + (r - X[i]) * e; VX[i] = -VX[i] * e; nx = -1; }
+      else if (!wx && X[i] > w - r && VX[i] > 0) { jx = m * (1 + e) * VX[i]; X[i] = w - r - (X[i] - w + r) * e; VX[i] = -VX[i] * e; nx = 1; }
+      if (!wy && Y[i] < r && VY[i] < 0) { jy = m * (1 + e) * -VY[i]; Y[i] = r + (r - Y[i]) * e; VY[i] = -VY[i] * e; ny = -1; }
+      else if (!wy && Y[i] > h - r && VY[i] > 0) { const ee = VY[i] < rest ? 0 : e; jy = m * (1 + ee) * VY[i]; Y[i] = h - r - (Y[i] - h + r) * ee; VY[i] = -VY[i] * ee; ny = 1; }
       imp += jx + jy;
       if (mu > 0 && IM[i]) { if (nx) this.wallSpin(i, nx, 0, mu * jx); if (ny) this.wallSpin(i, 0, ny, mu * jy); }
       if (F) {
@@ -397,14 +437,22 @@ export const collisions = {
     }
     // Two passes always, and up to four while a pass still meets an overlap deeper than half a pixel: a sparse gas
     // stops at two, a deep pile under gravity takes the extra passes it needs to stand on the floor without sinking.
+    /* With the sides wrapped, the sweep runs on past the right edge into the row again, shifted a table's width (sx),
+       so a ball at the right edge meets those just in at the left; with the top and bottom wrapped, each pair is
+       measured the short way round in y. Positions stay on the table; only the separation is taken across the seam. */
+    const hh = h / 2;
     for (let it = 0; it < 4; it++) {
       let deep = 0;
       for (let a = 0; a < n; a++) {
         const i = O[a], right = X[i] + R[i];
-        for (let b = a + 1; b < n; b++) {
+        for (let b = a + 1, sx = 0; ; b++) {
+          if (b === n) { if (!wx || sx) break; b = 0; sx = w; }
           const j = O[b];
-          if (X[j] - R[j] > right) break;
-          const dx = X[j] - X[i], dy = Y[j] - Y[i], rr = R[i] + R[j], d2 = dx * dx + dy * dy;
+          if (X[j] - R[j] + sx > right) { if (!wx || sx) break; b = -1; sx = w; continue; }
+          if (j === i) continue;
+          let dy = Y[j] - Y[i];
+          if (wy) { if (dy > hh) dy -= h; else if (dy < -hh) dy += h; }
+          const dx = X[j] + sx - X[i], rr = R[i] + R[j], d2 = dx * dx + dy * dy;
           if (d2 >= rr * rr || d2 < 1e-12) continue;
           const wi = IM[i], wj = IM[j], ws = wi + wj;
           if (ws === 0) continue;
@@ -422,7 +470,9 @@ export const collisions = {
           }
           if (tau > 0) {
             X[i] -= VX[i] * tau; Y[i] -= VY[i] * tau; X[j] -= VX[j] * tau; Y[j] -= VY[j] * tau;
-            const cx = X[j] - X[i], cy = Y[j] - Y[i];
+            const cx = X[j] + sx - X[i];
+            let cy = Y[j] - Y[i];
+            if (wy) { if (cy > hh) cy -= h; else if (cy < -hh) cy += h; }
             d = Math.hypot(cx, cy) || rr; nx = cx / d; ny = cy / d; vn = (VX[j] - VX[i]) * nx + (VY[j] - VY[i]) * ny;
           } else {
             const corr = (rr - d) / ws * 0.9;
@@ -432,6 +482,8 @@ export const collisions = {
           if (vn < 0) {
             const ee = -vn < rest ? 0 : e, J = -(1 + ee) * vn / ws;
             VX[i] -= J * nx * wi; VY[i] -= J * ny * wi; VX[j] += J * nx * wj; VY[j] += J * ny * wj;
+            // The pair's virial: the impulse times the distance it acts across, for the pressure with no walls.
+            vir += J * d;
             if (mu > 0) {
               // Coulomb friction: stop the surfaces sliding, never beyond μ times the normal impulse.
               const vt = -(VX[j] - VX[i]) * ny + (VY[j] - VY[i]) * nx - OM[j] * R[j] - OM[i] * R[i], lim = mu * J;
@@ -449,8 +501,8 @@ export const collisions = {
       // last pass, which left the pile's bottom layer overlapping by up to a third of a radius.
       for (let i = 0; i < n; i++) {
         const r = R[i];
-        if (X[i] < r) X[i] = r; else if (X[i] > w - r) X[i] = w - r;
-        if (Y[i] < r) Y[i] = r; else if (Y[i] > h - r) Y[i] = h - r;
+        if (wx) { if (X[i] < 0 || X[i] >= w) foldX(i); } else if (X[i] < r) X[i] = r; else if (X[i] > w - r) X[i] = w - r;
+        if (wy) { if (Y[i] < 0 || Y[i] >= h) foldY(i); } else if (Y[i] < r) Y[i] = r; else if (Y[i] > h - r) Y[i] = h - r;
       }
       if (F) for (let i = 0; i < n; i++) { const p = this.fenceHit(i, F); if (p > 0) { X[i] += this.fnx * p; Y[i] += this.fny * p; } }
       if (it >= 1 && deep < 0.5) break;
@@ -459,9 +511,11 @@ export const collisions = {
     for (let i = 0; i < n; i++) {
       const r = R[i], m = IM[i] ? 1 / IM[i] : 0;
       let jx = 0, jy = 0, nx = 0, ny = 0;
-      if (X[i] <= r) { X[i] = r; if (VX[i] < 0) { jx = m * (1 + e) * -VX[i]; VX[i] = -VX[i] * e; nx = -1; } }
+      if (wx) { if (X[i] < 0 || X[i] >= w) foldX(i); }
+      else if (X[i] <= r) { X[i] = r; if (VX[i] < 0) { jx = m * (1 + e) * -VX[i]; VX[i] = -VX[i] * e; nx = -1; } }
       else if (X[i] >= w - r) { X[i] = w - r; if (VX[i] > 0) { jx = m * (1 + e) * VX[i]; VX[i] = -VX[i] * e; nx = 1; } }
-      if (Y[i] <= r) { Y[i] = r; if (VY[i] < 0) { jy = m * (1 + e) * -VY[i]; VY[i] = -VY[i] * e; ny = -1; } }
+      if (wy) { if (Y[i] < 0 || Y[i] >= h) foldY(i); }
+      else if (Y[i] <= r) { Y[i] = r; if (VY[i] < 0) { jy = m * (1 + e) * -VY[i]; VY[i] = -VY[i] * e; ny = -1; } }
       else if (Y[i] >= h - r) { Y[i] = h - r; if (VY[i] > 0) { const ee = VY[i] < rest ? 0 : e; jy = m * (1 + ee) * VY[i]; VY[i] = -VY[i] * ee; ny = 1; } }
       imp += jx + jy;
       if (mu > 0 && IM[i]) { if (nx) this.wallSpin(i, nx, 0, mu * jx); if (ny) this.wallSpin(i, 0, ny, mu * jy); }
@@ -475,8 +529,8 @@ export const collisions = {
         }
       }
     }
-    this.wallImp += imp; this.wallTime += dt; this.mfpT += dt;
-    { const xm = F ? F.x : w / 2, SD = this.side; for (let i = 0; i < n; i++) SD[i] = X[i] < xm ? -1 : 1; }
+    this.wallImp += imp; this.vir += vir; this.wallTime += dt; this.mfpT += dt;
+    for (let i = 0; i < n; i++) SD[i] = X[i] < xm ? -1 : 1;
     this.hitTime += dt;
     if (this.hitTime >= 0.5) { this.hitRate = this.hits / this.hitTime; this.hits = 0; this.hitTime = 0; }
     if (this.tracer >= 0 && (this.trailClock += dt) >= 1 / 30) {
@@ -536,11 +590,16 @@ export const collisions = {
   },
   after() {
     if (this.wallTime >= 1) {
-      const P = this.wallImp / (2 * (this.w + this.h) * this.wallTime), ke = this.stats().ke;
-      const Z = ke > 0 ? P * this.w * this.h / ke : NaN;
+      /* PA from the momentum handed to the walls per length of wall and second: all four walls, or with the sides
+         wrapped the top and bottom alone. With every edge wrapped no wall is left, and PA comes from the collisions
+         themselves, the virial: PA = NkT + Σ dJ / 2t over every impulse J the balls trade, d apart (in two dimensions
+         NkT is the kinetic energy). Both read the same pressure, the one the gas law and Henderson's equation give. */
+      const ke = this.stats().ke, ed = this.p.edges, t = this.wallTime;
+      const PA = ed === 'all' ? ke + this.vir / (2 * t) : this.wallImp / ((ed === 'sides' ? 2 * this.w : 2 * (this.w + this.h)) * t) * this.w * this.h;
+      const Z = ke > 0 ? PA / ke : NaN;
       // Each second's reading is blended in at a fifth, about five seconds of wall impacts, so a few hundred balls read steady to a few per cent.
       this.Z = Number.isFinite(this.Z) && Number.isFinite(Z) ? this.Z + (Z - this.Z) * 0.2 : Z;
-      this.wallImp = 0; this.wallTime = 0;
+      this.wallImp = 0; this.vir = 0; this.wallTime = 0;
     }
     if (this.mfpT >= 1) {
       // The mean free path: the mean speed over the collision rate per ball, 2 × (collisions per second) / N, each
@@ -553,8 +612,16 @@ export const collisions = {
     }
   },
   hit(p, reach = 6 / camOf(this).z) {
+    // On the table, a ball is measured the short way round any wrapped edge, so its half showing past the seam takes a click too.
+    const w = this.w, h = this.h, wx = this.wrapX() && p.x >= 0 && p.x <= w, wy = this.wrapY() && p.y >= 0 && p.y <= h;
     let best = -1, bd = Infinity;
-    for (let i = 0; i < this.n; i++) { const d = Math.hypot(this.x[i] - p.x, this.y[i] - p.y) - this.r[i]; if (d < bd) { bd = d; best = i; } }
+    for (let i = 0; i < this.n; i++) {
+      let dx = this.x[i] - p.x, dy = this.y[i] - p.y;
+      if (wx) dx -= w * Math.round(dx / w);
+      if (wy) dy -= h * Math.round(dy / h);
+      const d = Math.hypot(dx, dy) - this.r[i];
+      if (d < bd) { bd = d; best = i; }
+    }
     return bd < reach ? best : -1;
   },
   eraseAt(p) { for (let i = this.n - 1; i >= 0; i--) if (Math.hypot(this.x[i] - p.x, this.y[i] - p.y) < 26 + this.r[i] * 0.5) this.remove(i); },
@@ -661,11 +728,24 @@ export const collisions = {
   draw(g, w, h) {
     const xf = camXf(this), z = xf.z, px = 1 / z;
     g.fillStyle = THEME.ink; g.fillRect(0, 0, w, h);
-    g.strokeStyle = THEME.rule; g.lineWidth = 2 * px; g.strokeRect(px, px, w - 2 * px, h - 2 * px);
-    const n = this.n, X = this.x, Y = this.y, R = this.r, OM = this.om;
+    // The walls as solid rules; a wrapped edge as a dashed cyan seam, open for balls to pass through.
+    const wx = this.wrapX(), wy = this.wrapY(), edge = (x0, y0, x1, y1, open) => {
+      g.strokeStyle = open ? THEME.cyan : THEME.rule; g.globalAlpha = open ? 0.55 : 1; g.setLineDash(open ? [6 * px, 5 * px] : []);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    };
+    g.lineWidth = 2 * px; g.lineCap = 'square';
+    edge(px, px, w - px, px, wy); edge(px, h - px, w - px, h - px, wy); edge(px, px, px, h - px, wx); edge(w - px, px, w - px, h - px, wx);
+    g.setLineDash([]); g.globalAlpha = 1; g.lineCap = 'butt';
+    const n = this.n, R = this.r, OM = this.om;
     if (this.tracer >= 0 && this.tn > 1) {
+      // The path breaks where the tracer went out through a wrapped edge and came back in at the other.
       g.strokeStyle = THEME.amber; g.globalAlpha = 0.7; g.lineWidth = 1.3 * px; g.beginPath();
-      for (let k = 0; k < this.tn; k++) { const i = (this.th - this.tn + k + 900) % 900; k ? g.lineTo(this.trail[i * 2], this.trail[i * 2 + 1]) : g.moveTo(this.trail[i * 2], this.trail[i * 2 + 1]); }
+      let lx = 0, ly = 0;
+      for (let k = 0; k < this.tn; k++) {
+        const i = (this.th - this.tn + k + 900) % 900, x = this.trail[i * 2], y = this.trail[i * 2 + 1];
+        if (k && Math.abs(x - lx) < w / 2 && Math.abs(y - ly) < h / 2) g.lineTo(x, y); else g.moveTo(x, y);
+        lx = x; ly = y;
+      }
       g.stroke(); g.globalAlpha = 1;
     }
     const F = this.fence();
@@ -692,26 +772,33 @@ export const collisions = {
     }
     const sprites = this.sprites || (this.sprites = COLL_RGB.map(sphereSprite)), tracerRgb = [242, 165, 65], bySide = mode === 'side', K = this.kind;
     const x0 = -xf.ox / z, y0 = -xf.oy / z, x1 = x0 + view.w / z, y1 = y0 + view.h / z;
-    const seen = (i, r) => X[i] + r >= x0 && X[i] - r <= x1 && Y[i] + r >= y0 && Y[i] - r <= y1;
+    const seen = (x, y, r) => x + r >= x0 && x - r <= x1 && y + r >= y0 && y - r <= y1;
+    // With wrapped edges a ball half through one shows its other half at the opposite edge, and both are cut at the table's edge.
+    const wrapped = wx || wy;
+    if (wrapped) { g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); }
     for (let i = 0; i < n; i++) {
       const r = R[i];
-      if (!seen(i, r)) continue;
       const c = i === this.tracer ? tracerRgb : bySide ? SIDE_RGB[K[i]] : COLL_RGB[bin[i]];
-      if (r * z > 44) drawSphere(g, X[i], Y[i], r, c);
-      else g.drawImage(i === this.tracer || bySide ? sphereSprite(c) : sprites[bin[i]], X[i] - r, Y[i] - r, 2 * r, 2 * r);
+      const sprite = r * z > 44 ? null : i === this.tracer || bySide ? sphereSprite(c) : sprites[bin[i]];
+      this.images(i, (x, y) => {
+        if (!seen(x, y, r)) return;
+        if (sprite) g.drawImage(sprite, x - r, y - r, 2 * r, 2 * r); else drawSphere(g, x, y, r, c);
+      });
     }
     if (this.p.mu > 0 || this.spinning) {
       g.fillStyle = 'rgba(10,14,20,0.5)'; g.beginPath();
       for (let i = 0; i < n; i++) {
         const r = R[i];
-        if (r * z < 4 || !seen(i, r)) continue;
-        const a = this.ang[i], mx = X[i] + Math.cos(a) * r * 0.52, my = Y[i] + Math.sin(a) * r * 0.52, mr = r * 0.2;
-        g.moveTo(mx + mr, my); g.arc(mx, my, mr, 0, TAU);
+        if (r * z < 4) continue;
+        const a = this.ang[i], ox = Math.cos(a) * r * 0.52, oy = Math.sin(a) * r * 0.52, mr = r * 0.2;
+        this.images(i, (x, y) => { if (seen(x, y, r)) { g.moveTo(x + ox + mr, y + oy); g.arc(x + ox, y + oy, mr, 0, TAU); } });
       }
       g.fill();
     }
-    if (this.tracer >= 0) { const t = this.tracer; g.strokeStyle = THEME.ink; g.lineWidth = 2 * px; g.beginPath(); g.arc(X[t], Y[t], R[t], 0, TAU); g.stroke(); }
-    if (this.grab) { const i = this.grab.i; g.strokeStyle = THEME.text; g.lineWidth = 1.5 * px; g.beginPath(); g.arc(X[i], Y[i], R[i] + 4 * px, 0, TAU); g.stroke(); }
+    const ring = (i, extra, col, lw) => { g.strokeStyle = col; g.lineWidth = lw * px; g.beginPath(); this.images(i, (x, y) => { g.moveTo(x + R[i] + extra, y); g.arc(x, y, R[i] + extra, 0, TAU); }); g.stroke(); };
+    if (this.tracer >= 0) ring(this.tracer, 0, THEME.ink, 2);
+    if (this.grab) ring(this.grab.i, 4 * px, THEME.text, 1.5);
+    if (wrapped) g.restore();
     const tool = this.p.tool, hv = this.brush || this.hover;
     if (tool === 'heat') brushRing(g, hv, 70, THEME.amber);
     else if (tool === 'cool') brushRing(g, hv, 70, THEME.cyan);
@@ -772,13 +859,17 @@ export const collisions = {
       const q = (this.r[this.grab.i] - ez) / dz;
       return q > 0 ? { x: ex + dx * q, y: ey + dy * q } : stage3d.pick3.call(this, s);
     }
-    const dd = dx * dx + dy * dy + dz * dz;
+    const dd = dx * dx + dy * dy + dz * dz, W = this.w, H = this.h, wx = this.wrapX(), wy = this.wrapY();
     let best = Infinity;
+    // Each image of a ball across a wrapped edge, and only where it shows: the table cuts every ball at its edge.
     for (let i = 0; i < this.n; i++) {
-      const r = this.r[i], ox = ex - this.x[i], oy = ey - this.y[i], oz = ez - r, b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - r * r, h = b * b - dd * c;
-      if (h < 0) continue;
-      const q = (-b - Math.sqrt(h)) / dd;
-      if (q > 0 && q < best) best = q;
+      const r = this.r[i];
+      this.images(i, (x, y) => {
+        const ox = ex - x, oy = ey - y, oz = ez - r, b = ox * dx + oy * dy + oz * dz, c = ox * ox + oy * oy + oz * oz - r * r, h = b * b - dd * c;
+        if (h < 0) return;
+        const q = (-b - Math.sqrt(h)) / dd, px = ex + dx * q, py = ey + dy * q;
+        if (q > 0 && q < best && !(wx && (px < 0 || px > W)) && !(wy && (py < 0 || py > H))) best = q;
+      });
     }
     return best < Infinity ? { x: ex + dx * best, y: ey + dy * best } : stage3d.pick3.call(this, s);
   },
@@ -793,10 +884,14 @@ export const collisions = {
     };
     g.save(); g.lineCap = 'round';
     if (tool === 'grab' && G) {
-      const i = G.i, x = this.x[i], y = this.y[i], r = this.r[i], lift = r * k, c = at(x, y, lift), m = at(G.tx, G.ty, lift);
+      const i = G.i, x = this.x[i], y = this.y[i], r = this.r[i], lift = r * k, c = at(x, y, lift);
       g.strokeStyle = THEME.text; g.lineWidth = 1.5; g.globalAlpha = 0.9; circle(x, y, r + 3, lift); g.stroke();
-      // The spring: a coil from the ball to where the pointer is pulling it.
-      const dx = G.tx - x, dy = G.ty - y, L = Math.hypot(dx, dy);
+      // The spring: a coil from the ball to where the pointer is pulling it, the short way round any wrapped edge, as the ball is pulled.
+      let dx = G.tx - x, dy = G.ty - y;
+      if (this.wrapX()) dx -= this.w * Math.round(dx / this.w);
+      if (this.wrapY()) dy -= this.h * Math.round(dy / this.h);
+      const L = Math.hypot(dx, dy);
+      const m = at(x + dx, y + dy, lift);
       if (L > 2 && c && m) {
         const turns = Math.max(3, Math.min(10, Math.round(L / 14))), ux = dx / L, uy = dy / L, A = Math.min(5, L / 6);
         g.strokeStyle = THEME.cyan; g.lineWidth = 1.4; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(c.x, c.y);
@@ -897,9 +992,19 @@ export const collisions = {
       else if (Number.isFinite(ratio) && Math.abs(Math.log(ratio)) > 0.1) out.push({ id: 'c-heat', level: 'info', title: 'Heat is flowing through the gap', body: `kT is <b>${fmtSI(sd.kTL)}</b> on the left and <b>${fmtSI(sd.kTR)}</b> on the right. Balls crossing the opening carry energy both ways, but more from the hot side, so the two converge; a wider opening shares it faster.` });
     }
     if (this.p.gravity === 0 && this.p.divider === 'none' && Number.isFinite(this.Z) && this.n > 30) {
-      out.push({ id: 'c-z', level: 'info', title: 'Ideal-gas check', body: `PA / NkT = <b>${this.Z.toFixed(2)}</b>. An ideal gas gives 1; hard discs covering ${pct(s.phi)} of the box add excluded-area pressure: Henderson's hard-disc equation gives (1 + φ²/8) / (1 − φ)² = ${henderson(s.phi).toFixed(2)}.` });
+      out.push({ id: 'c-z', level: 'info', title: 'Ideal-gas check', body: `PA / NkT = <b>${this.Z.toFixed(2)}</b>${this.p.edges === 'all' ? ', read from the collisions, with no walls left to push on' : ''}. An ideal gas gives 1; hard discs covering ${pct(s.phi)} of the box add excluded-area pressure: Henderson's hard-disc equation gives (1 + φ²/8) / (1 − φ)² = ${henderson(s.phi).toFixed(2)}.` });
     }
     if (this.p.mu > 0 && s.kr > 0 && s.etot > 0) out.push({ id: 'c-spin', level: 'info', title: 'Friction is spinning the balls', body: `<b>${pct(s.kr / s.etot)}</b> of the kinetic energy is now rotation. Friction trades sliding for spin at every contact, and it also dissipates energy while surfaces slide, so even with e = 1 the total slowly falls.` });
+    // Wrapped top and bottom: nothing stops a fall, so only drag sets the speed the balls end at.
+    if (this.wrapY() && this.p.gravity > 0) {
+      const d = this.p.drag;
+      out.push({ id: 'c-fall', level: 'info', title: 'The balls fall for ever', body: d > 0
+        ? `With every edge wrapped there is no floor: a ball falls out of the bottom and back in at the top. Drag of ${d}/s holds it at the terminal speed g / drag = <b>${fmtQ(this, 'speed', this.p.gravity / d)}</b>, where drag takes speed away as fast as gravity adds it.`
+        : 'With every edge wrapped there is no floor, and with no drag nothing stops the balls speeding up: soon each one passes through others between steps. Add drag and they settle at the terminal speed g / drag.',
+      fixes: d > 0 ? [] : [{ label: 'Add drag of 1/s', run() { setParam(collisions, 'drag', 1); } }] });
+    }
+    if (F && this.wrapX()) out.push({ id: 'c-seam', level: 'info', title: 'The seam joins the two sides', body: 'With the sides wrapped, a ball that leaves the right edge comes back in at the left, so the two halves meet around the back as well as through the divider\'s opening: the divider no longer keeps them apart.',
+      fixes: [{ label: 'Bounce at the edges', run() { setParam(collisions, 'edges', 'bounce'); } }] });
     if (this.n > 1000) out.push({ id: 'c-many', level: 'info', title: 'Large population', body: `${this.n} balls: sort-and-sweep keeps contact search near linear, but every extra ball still costs work four times per frame.` });
     return out;
   },
@@ -989,9 +1094,9 @@ export const collisions = {
       plotLabel: 'Histogram of ball speeds against the Maxwell–Boltzmann curve for the same mean energy',
     },
     gas: {
-      vars: L => { const s = L.stats(); return [['N', String(L.n), 'Balls in the box.'], ['φ', `${(s.phi * 100).toFixed(1)} %`, 'Packing fraction: the share of the box the balls cover.'], ['PA / NkT', Number.isFinite(L.Z) ? L.Z.toFixed(3) : '—', 'Measured from the momentum the balls deliver to the walls.']]; },
+      vars: L => { const s = L.stats(); return [['N', String(L.n), 'Balls in the box.'], ['φ', `${(s.phi * 100).toFixed(1)} %`, 'Packing fraction: the share of the box the balls cover.'], ['PA / NkT', Number.isFinite(L.Z) ? L.Z.toFixed(3) : '—', L.p.edges === 'all' ? 'With no walls left, measured from the collisions themselves: the virial.' : 'Measured from the momentum the balls deliver to the walls.']]; },
       check: L => (L.p.gravity !== 0 ? { text: 'Set gravity to 0: the law describes a gas at rest in an empty box.' } : L.p.divider !== 'none' ? { text: 'Set Divider to None: the law describes one gas filling the whole box.' }
-        : { what: 'PA / NkT against hard discs', theory: henderson(L.stats().phi), sim: L.Z, fmt: v => v.toFixed(3), tol: 0.06, wait: 'PA / NkT: collecting wall impacts…' }),
+        : { what: 'PA / NkT against hard discs', theory: henderson(L.stats().phi), sim: L.Z, fmt: v => v.toFixed(3), tol: 0.06, wait: L.p.edges === 'all' ? 'PA / NkT: collecting collisions…' : 'PA / NkT: collecting wall impacts…' }),
     },
     mfp: {
       vars: L => {
@@ -1043,6 +1148,9 @@ export const collisions = {
     <div class="f" data-tex="P A = N k T, \\qquad k T = \\langle \\tfrac12 m v^2 \\rangle"></div>
     <p>Hard discs cover part of the box, φ, the packing fraction, and push harder than points would. Henderson’s equation of state for hard discs starts as 1 + 2φ at low density and matches the pressure measured in this box to about 1 % up to a fifth full and 4 % up to half full, mixed sizes included; the panel sets it beside the pressure measured at the walls:</p>
     <div class="f" data-live="gas" data-tex="\\frac{P A}{N k T} = \\frac{1 + \\varphi^2 / 8}{(1 - \\varphi)^2} = 1 + 2\\varphi + 3.125\\,\\varphi^2 + \\dots"></div>
+    <p>Wrap every edge and no wall is left to push on, yet the gas still has its pressure. The virial theorem reads it from the collisions themselves: each impulse <i>J</i> two balls trade, acting across the distance <i>d</i> between their centres, adds to it, and in two dimensions, over a time <i>t</i>:</p>
+    <div class="f" data-tex="P A = N k T + \\frac{1}{2t} \\sum_{\\text{collisions}} d\\,J"></div>
+    <p>This is how simulations of bulk matter measure pressure: their boxes wrap at every edge, so no wall disturbs the gas beside it.</p>
     <p>In the Brownian scene the heavy disc’s mean-squared displacement grows linearly with time, ⟨Δr<sup>2</sup>⟩ ∝ t.</p>
     <p>With contact friction μ, a tangential impulse stops the two surfaces sliding past each other, but never more than μ times the normal impulse (Coulomb’s law). Each ball is a uniform disc, I = ½ m r², so the impulse also spins it:</p>
     <div class="f" data-live="friction" data-tex="\\begin{aligned} J_t &amp;= -\\frac{v_t}{3\\,(1/m_1 + 1/m_2)}, \\quad |J_t| \\le \\mu J \\\\ \\Delta\\omega_k &amp;= -\\frac{J_t\\, r_k}{I_k} \\end{aligned}"></div>
@@ -1063,9 +1171,9 @@ export const collisions = {
 Object.assign(collisions, genericState, {
   histBudget: 16e6, histInterval: 0.25,
   snapshot() {
-    const n = this.n, a = new Float64Array(n * 8), { gravity, e, drag, mu, divider, gap } = this.p;
+    const n = this.n, a = new Float64Array(n * 8), { gravity, e, drag, mu, divider, gap, edges } = this.p;
     for (let i = 0; i < n; i++) { const o = i * 8; a[o] = this.x[i]; a[o + 1] = this.y[i]; a[o + 2] = this.vx[i]; a[o + 3] = this.vy[i]; a[o + 4] = this.r[i]; a[o + 5] = this.ang[i]; a[o + 6] = this.om[i]; a[o + 7] = this.kind[i]; }
-    return { n, a, stride: 8, uid: this.uid.slice(0, n), tracer: this.tracer, KE0: this.KE0, dec: this.dec, p: { gravity, e, drag, mu, divider, gap } };
+    return { n, a, stride: 8, uid: this.uid.slice(0, n), tracer: this.tracer, KE0: this.KE0, dec: this.dec, p: { gravity, e, drag, mu, divider, gap, edges } };
   },
   restore(s) {
     Object.assign(this.p, s.p);
@@ -1079,7 +1187,9 @@ Object.assign(collisions, genericState, {
     }
     if (s.uid) { this.uid.set(s.uid.subarray(0, this.n)); for (let k = 0; k < this.n; k++) if (this.uid[k] > this.nextUid) this.nextUid = this.uid[k]; }
     if (!s.p.divider) Object.assign(this.p, { divider: 'none' });
-    Object.assign(this, { tracer: s.tracer, KE0: s.KE0, dec: s.dec || 0, gateT: -1, grab: null, brush: null, tn: 0, th: 0, wallImp: 0, wallTime: 0, mfpHits: 0, mfpT: 0 });
+    // Saves from before the edges could wrap had four walls.
+    if (!s.p.edges) Object.assign(this.p, { edges: 'bounce' });
+    Object.assign(this, { tracer: s.tracer, KE0: s.KE0, dec: s.dec || 0, gateT: -1, grab: null, brush: null, tn: 0, th: 0, wallImp: 0, vir: 0, wallTime: 0, mfpHits: 0, mfpT: 0 });
     return true;
   },
   dataColumns: ['t_s', 'balls', 'kinetic_energy', 'momentum', 'rms_speed', 'max_speed', 'packing_fraction', 'pressure_ratio_PA_over_NkT', 'collisions_per_s', 'spin_energy', 'mean_free_path', 'kT_left', 'kT_right', 'mixing', 'demon_decisions'],
@@ -1092,7 +1202,7 @@ Object.assign(collisions, genericState, {
     rms_speed: ['px/s', 'Root-mean-square speed of the balls.', 'm/s', PX_M],
     max_speed: ['px/s', 'Speed of the fastest ball.', 'm/s', PX_M],
     packing_fraction: ['1', 'Share of the box\'s area the discs cover.'],
-    pressure_ratio_PA_over_NkT: ['1', 'Measured wall pressure times area, over N·kT with kT the mean kinetic energy per ball: 1 for an ideal 2D gas, more as the discs crowd. Empty while gravity is on, when the walls feel weight too.'],
+    pressure_ratio_PA_over_NkT: ['1', 'Measured pressure times area, over N·kT with kT the mean kinetic energy per ball: 1 for an ideal 2D gas, more as the discs crowd. Read at the walls, the top and bottom alone with the sides wrapped, and with every edge wrapped from the collisions themselves (the virial). Empty while gravity is on, when the walls feel weight too, and while the divider stands.'],
     collisions_per_s: ['1/s', 'Ball-on-ball collisions per second of simulated time, counted over half-second windows.', '1/s', 1],
     spin_energy: ['sim energy', 'Rotational kinetic energy, ¼m²ω² for each disc: zero without contact friction.'],
     mean_free_path: ['px', 'Mean distance a ball runs between collisions: the mean speed over the collisions per ball per second, smoothed over about five seconds. Empty while gravity is on.', 'm', PX_M],
@@ -1111,7 +1221,7 @@ Object.assign(collisions, genericState, {
     spin: ['rad/s', 'Angular velocity of the ball\'s spin, with the sign of the stage\'s axes (x right, y down). Zero without contact friction.', 'rad/s', 1],
     tracer: ['flag', '1 for the Brownian scene\'s large tracer ball, 0 for every other ball.'],
   },
-  dataNote: 'Positions are in the stage\'s world: x to the right and y downward, from the box\'s top-left corner. One pixel is 1.09 cm, set so the 900 px/s² of gravity is 9.81 m/s². The tracks follow every ball, so speed distributions, mean free paths and the tracer\'s random walk can all be read from them.',
+  dataNote: 'Positions are in the stage\'s world: x to the right and y downward, from the box\'s top-left corner. One pixel is 1.09 cm, set so the 900 px/s² of gravity is 9.81 m/s². The tracks follow every ball, so speed distributions, mean free paths and the tracer\'s random walk can all be read from them. With wrapped edges a ball that leaves one side comes back in at the other, and its position jumps by the box\'s width or height there: add those back before measuring how far a ball has wandered.',
   /* The box and the balls when a recording starts. */
   dataContext() {
     let lo = Infinity, hi = 0;
@@ -1119,7 +1229,8 @@ Object.assign(collisions, genericState, {
     return { facts: [['Box', `${this.w.toFixed(0)} × ${this.h.toFixed(0)} px (${(this.w * PX_M).toFixed(2)} × ${(this.h * PX_M).toFixed(2)} m)`], ['Balls', this.n],
       ['Radii', this.n ? `${lo.toFixed(1)} to ${hi.toFixed(1)} px` : 'none'], ['Tracer', this.tracer >= 0 ? `ball ${this.uid[this.tracer]}` : 'none'],
       ['Gravity', this.p.gravity ? `${this.p.gravity} px/s² downward` : 'off'], ['Restitution e', this.p.e], ['Contact friction μ', this.p.mu],
-      ['Divider', this.p.divider === 'none' ? 'none' : `${this.p.divider === 'demon' ? 'Maxwell\'s demon at a door' : 'an opening'} ${this.p.gap} px wide at x = ${(this.w / 2).toFixed(0)} px`]] };
+      ['Divider', this.p.divider === 'none' ? 'none' : `${this.p.divider === 'demon' ? 'Maxwell\'s demon at a door' : 'an opening'} ${this.p.gap} px wide at x = ${(this.w / 2).toFixed(0)} px`],
+      ['Edges', { sides: 'left and right wrap, top and bottom bounce', all: 'all four wrap: no walls' }[this.p.edges] || 'four walls that bounce']] };
   },
   dataRow() {
     const s = this.stats(), sd = this.sides();

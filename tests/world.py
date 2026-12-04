@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.25)
+    - Title: 3D Mode Test (digiSpace Edition - v2.26)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for wrapped edges: a ball across an edge is drawn at
+      both edges and at all four across a corner, the tracer too; curtains
+      stand on the wrapped edges only; the balls are two-sided only while
+      an edge wraps. The roll check takes the balls, not the tracer, now
+      that both are instanced, and the path check lets its window settle
+      before the next check.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls for Collisions: the lever takes the pointer, tilts the
       table and sets Gravity and its control; tiltFor and gravityFor undo each
@@ -523,7 +530,7 @@ with sync_playwright() as p:
     # The balls roll: moved a quarter of the way round, a ball has turned a quarter turn about the axis across its
     # path, its turn kept in its instance matrix, which stays a rotation at the ball's own scale. The floor's mirror
     # leaves out everything on the bed, which nothing under the table can see.
-    ROLL = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('collisions'); let m = null; S.scene.traverse(o => {{ if (o.isInstancedMesh && o.material.type === 'MeshPhysicalMaterial') m = o; }});
+    ROLL = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('collisions'); let m = null; S.scene.traverse(o => {{ if (!m && o.isInstancedMesh && o.material.type === 'MeshPhysicalMaterial') m = o; }});
       return Array.from(m.instanceMatrix.array.slice(0, 16)); }})()"""
     pg.evaluate(f"(() => {{ {P}.preset('gas'); {P}.pause(); }})()"); pg.wait_for_timeout(800)
     m0 = pg.evaluate(ROLL); r = pg.evaluate(f"{P}.active.r[0]") * pg.evaluate(f"{P}.active.plane3().k")
@@ -549,8 +556,29 @@ with sync_playwright() as p:
       for (let c = 0; c < L.tn; c++) {{ const k = (L.th - 1 - c + 900) % 900, x = L.trail[k * 2], y = L.trail[k * 2 + 1]; if (x < 0 || x > L.w || y < 0 || y > L.h) out++; }}
       for (let i = 0; i < L.n; i++) if (L.x[i] < L.r[i] || L.x[i] > L.w - L.r[i] || L.y[i] < L.r[i] || L.y[i] > L.h - L.r[i]) balls++;
       return {{ w: L.w, h: L.h, tn: L.tn, out, balls }}; }})()""")
-    pg.set_viewport_size(VIEW)
+    pg.set_viewport_size(VIEW); pg.wait_for_timeout(1200)
     ok("collisions_path_stays_on_the_table", (path["w"] < was["w"] or path["h"] < was["h"]) and 0 < path["tn"] < 400 and path["out"] == 0 and path["balls"] == 0, (was, path))
+
+    # Wrapped edges on the table: a ball across an edge is drawn at both edges (one across a corner at all four), the
+    # tracer as well; a curtain stands on each wrapped edge and on no other; the balls turn two-sided only while an edge
+    # wraps; and Bounce puts everything back.
+    WRAP = f"""(edges => {{ const L = {P}.active, S = {P}.mode.world.engine.sceneOf('collisions'); L.p.edges = edges; L.onParam('edges');
+      const W = L.w, H = L.h; L.x[2] = W - 1; L.y[2] = H / 2; L.x[3] = 1; L.y[3] = 1; L.x[L.tracer] = W / 2; L.y[L.tracer] = 1;
+      let want = 0, hero = 0; for (let i = 0; i < L.n; i++) L.images(i, () => {{ if (i === L.tracer) hero++; else want++; }});
+      return {{ want, hero }}; }})"""
+    SEEN = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('collisions'); let balls = null, hero = null, seams = 0;
+      S.scene.traverse(o => {{ if (o.isInstancedMesh && o.material.type === 'MeshPhysicalMaterial') {{ if (!balls) balls = o; else hero = o; }}
+        if (o.isMesh && !o.isInstancedMesh && o.renderOrder === 3 && o.visible) seams++; }});
+      return {{ balls: balls.count, hero: hero.count, seams, two: balls.material.side === 2 && hero.material.side === 2 }}; }})()"""
+    pg.evaluate(f"(() => {{ {P}.preset('brownian'); {P}.pause(); }})()")
+    seen = {}
+    for edges in ["all", "sides", "bounce"]:
+        want = pg.evaluate(WRAP, edges); pg.wait_for_timeout(700); seen[edges] = (want, pg.evaluate(SEEN))
+    n = pg.evaluate(f"{P}.active.n")
+    a, s_, o_ = seen["all"], seen["sides"], seen["bounce"]
+    ok("collisions_wrap_on_the_table", a[0]["want"] == n + 3 and a[1]["balls"] == a[0]["want"] and a[1]["hero"] == 2 and a[1]["seams"] == 4 and a[1]["two"]
+       and s_[1]["balls"] == s_[0]["want"] == n and s_[1]["hero"] == 1 and s_[1]["seams"] == 2 and s_[1]["two"]
+       and o_[1]["balls"] == n - 1 and o_[1]["hero"] == 1 and o_[1]["seams"] == 0 and not o_[1]["two"], (n, seen))
     ctx.close()
 
     # Every apparatus can be walked around, front and back.

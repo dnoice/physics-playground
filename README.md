@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.25)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.26)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls: the release badge at 2.26.0; Wrapped edges under
+      Collisions, in the labs table, the checks and the datasets; the
+      drilled air holes. On Dennis's call to keep names out of rendered
+      text, the credits line names the author by role.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls for the Collisions table: the release badge at 2.25.0;
       the lever, the rolling balls and the path that stays on the table under
@@ -199,8 +204,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.25.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.25.0">
+    <img src="https://img.shields.io/badge/release-v2.26.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.26.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -345,7 +350,7 @@ pictured below; each image is a 3D capture from the playground.
 | Key | Lab | What it simulates | Scenes |
 | --- | --- | --- | --- |
 | 1 | Gravity | 3D Newtonian N-body gravity with a leapfrog integrator and substepped moons | Star system, Our Solar System, Kepler ellipses, Binary star, Figure-eight, Accretion disk, Tilted orbits, Gravity well, Empty sky |
-| 2 | Collisions | Hard discs with restitution and contact friction, and a divider with a gap or Maxwell's demon | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
+| 2 | Collisions | Hard discs with restitution and contact friction, a divider with a gap or Maxwell's demon, and edges that bounce or wrap round | Ideal gas, Gravity pile, Billiard break, Brownian motion, Newton's cradle, Two temperatures, Two gases mixing, Maxwell's demon |
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface, floats that ride by Archimedes, and a map of where the energy is | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision, Floats |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source, Standing waves, Elliptical mirror, Beats |
 | 5 | Chaos | Double pendulums and their phase map | Sensitive start, Near inverted, Small swing, Normal mode |
@@ -409,8 +414,47 @@ balls roll as they cross the slate: each carries twelve faint spots that
 turn with it, as a ball rolling without slipping would, and the one the 2D
 view uses as its spin dot grows while spin is shown. The simulation's discs
 still slide on air, as on a real air table; the rolling is how they are
-drawn. Make the window smaller and the balls and the tracer's path stay on
-the table.
+drawn. The bed's air holes are drilled bores: each shows a wall lit on the
+side away from the lamp and a dark throat, so the slate reads as drilled
+rather than printed. Make the window smaller and the balls and the tracer's
+path stay on the table.
+
+### Collisions: wrapped edges
+
+**Table edges**, under Physics, decides what the box's edges do.
+
+- **Bounce**, the default, keeps all four walls.
+- **Wrap sides** opens the left and right edges. A ball that leaves through
+  one comes back in at the other, on the same line and at the same speed.
+  The floor and the ceiling stay, so a pile under gravity keeps its floor.
+- **Wrap all** opens every edge. With no wall anywhere, the box is a patch
+  of an endless gas, the way physicists study a gas without its walls.
+
+What changes with the edges:
+
+- **Balls meet across a seam.** A ball partway through an edge shows at
+  both edges and collides with balls at either, and every distance is taken
+  the short way round. Dragging a ball across a seam works the same way.
+- **The pressure has no walls to read.** With every edge wrapped, the
+  pressure comes from the collisions themselves, the virial: PA = NkT + Σ
+  dJ / 2t over every impulse J two balls trade, d apart. It reads the same
+  Henderson pressure the walls do. With only the sides wrapped, the floor
+  and the ceiling carry it.
+- **A gas can fall for ever.** Wrap all under gravity gives a gas that falls
+  without end. Add drag and it settles to its terminal speed, gravity over
+  drag, which the narrator watches for. With no drag, a diagnostic offers
+  **Add drag of 1/s**.
+- **The divider still stands**, but a ball can go round it through the
+  seam, so the two sides no longer stay apart. A diagnostic offers
+  **Bounce at the edges**.
+- **The tracer's random walk** is measured on its unwrapped path, so a walk
+  that crosses a seam is not cut short.
+- **In 2D** a wrapped edge is a dashed cyan line. **On the 3D table** a
+  faint curtain of light stands on it. A ball crossing it is cut at the
+  edge, with its two parts at the two edges and a solid face where it is
+  cut.
+- **Saved states and datasets** keep the setting: a saved state restores
+  it, and a dataset's context names it.
 
 ### Fluid: floats and the energy map
 
@@ -992,7 +1036,7 @@ a capture or a warning, is also announced to screen readers.
 | Lab | What its narrator tells |
 | --- | --- |
 | Gravity | Each throw or drop and the orbit it starts, measured against the escape speed; a giant pulling the barycentre out of the star, the star's wobble speed and period, and how little that tide disturbs the planets close in; orbits that drift, naming the likely perturber by its tide; passes through a Hill sphere with their slingshot, flybys and their bending angle; captured and lost moons, binaries forming; mergers and what they formed, falls into the star, ejections; mean-motion resonances, crossing orbits and pairs packed closer than 2√3 mutual Hill radii; ellipses turning; first orbits timed against Kepler's law; a disk clearing; energy holding; and, once a scene, why the drawn sizes are larger than life |
-| Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the wall pressure against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
+| Collisions | The gas relaxing to Maxwell–Boltzmann; kinetic energy halving and falling to a tenth, against Haff's law; a pile forming and how tightly it packs; the pressure, from the walls or, with every edge wrapped, from the collisions, against Henderson's hard-disc equation; the break; the tracer's random walk; the cradle's one ball in, one ball out; heat crossing the divider until the sides agree; the two gases mixed; the demon's sorting against Landauer's bill |
 | Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; each float at rest against Archimedes, and a sinker reaching the floor; a surge's energy spreading through the liquid; the liquid settling |
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus; the cavity's nodes, resonances and quiet between them; the elliptical mirror's far focus; beats timed by a probe; what a probe counts |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes; damping |
@@ -1180,7 +1224,7 @@ What each lab tracks, every object with a stable number:
 | Lab | Tracks | The scene in the README |
 | --- | --- | --- |
 | Gravity | Every body: position, velocity, mass, name, class, what it orbits, temperature and starlight | The bodies at the start, G, softening |
-| Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ and the divider |
+| Collisions | Every ball: position, velocity, radius, mass, spin, whether it is the tracer, and the side it started on | The box, the radii, gravity, e, μ, the divider and the edges |
 | Fluid | One particle in eight, chosen by number: position, velocity, density | The tank, the spacing, gravity and tilt, every post and float |
 | Waves | The detector line's intensity profile | The grid, the detector line, the slits, every source and probe |
 | Chaos | Every copy's angles, angular velocities and lower bob | The arms and bobs, g, the spread, every copy's start |
@@ -1356,7 +1400,7 @@ describes.
 ## Credits and license
 
 Brought to you by **digiSpace Studio**, and made with epic amounts of
-coffee by Dennis 'dendogg' Smaltz.
+coffee by its author.
 
 Physics Playground is licensed under the Apache License 2.0: see
 [LICENSE](LICENSE). Third-party licences are listed in
@@ -1374,7 +1418,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.25.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.26.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

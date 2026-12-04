@@ -1,17 +1,24 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.24)
+    - Title: Physics Check (digiSpace Edition - v2.26)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.26.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call for wrapped edges: a ball comes back on its line, a
+      pair meets across the seam, a ball crosses the top, a divider lets
+      the seam through, a resize folds rather than clamps; a wrapped gas
+      keeps its energy, stays in the box, overlaps nothing and meets
+      Henderson's equation by the virial; a pile keeps its floor with the
+      sides wrapped; a fall reaches terminal speed.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks
       that a bounce keeps its path: one ball against the folded billiard path,
       and four pairs against the exact elastic answer. Checks Waves' new
@@ -210,6 +217,67 @@ with sync_playwright() as p:
     r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions, phi = c.stats().phi, n = c.n / (c.w * c.h), g = (1 - 7 * phi / 16) / (1 - phi) ** 2;
       return { sim: c.mfp, theory: 1 / (2 * Math.SQRT2 * n * 2 * c.r[0] * g) } }""")
     ok("free_path_matches_enskog", abs(r["sim"] / r["theory"] - 1) < 0.08, (round(r["sim"], 1), round(r["theory"], 1)))
+
+    # ---- collisions: wrapped edges. A ball out through one edge comes back in at the other on the same line and at
+    # the same speed; a pair meets across the seam as it would anywhere else; and a divider never mistakes a ball
+    # coming round through the seam for one crossing its rail.
+    r = pg.evaluate("""() => {
+      const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('gas'); const c = P.active, h = c.dt(), out = {};
+      Object.assign(c.p, { gravity: 0, e: 1, drag: 0, mu: 0, divider: 'none', edges: 'sides' }); c.onParam('edges');
+      c.n = 0; c.add(c.w - 20, 200, 600, 100, 10);
+      for (let k = 0; k < 240; k++) c.step(h);
+      out.side = Math.hypot(c.x[0] - (c.w - 20 + 600) % c.w, c.y[0] - 300) + Math.hypot(c.vx[0] - 600, c.vy[0] - 100);
+      c.n = 0; c.add(c.w - 30, 300, 400, 0, 10); c.add(30, 300, -400, 0, 10);
+      for (let k = 0; k < 60; k++) c.step(h);
+      out.pair = Math.abs(c.vx[0] + 400) + Math.abs(c.vx[1] - 400);
+      c.p.edges = 'all'; c.n = 0; c.add(300, 15, 0, -500, 10);
+      for (let k = 0; k < 24; k++) c.step(h);
+      out.top = Math.abs(c.y[0] - (15 - 50 + c.h)) + Math.abs(c.vy[0] + 500);
+      P.preset('mix'); c.p.edges = 'sides'; c.onParam('edges');
+      c.n = 0; c.add(c.w - 15, 50, 500, 0, 8);
+      for (let k = 0; k < 24; k++) c.step(h);
+      out.divider = Math.abs(c.x[0] - 35) + Math.abs(c.vx[0] - 500);
+      // A resize leaves a ball partway through a wrapped edge where it is, and folds one a smaller box left out back
+      // in at the other side; a bouncing edge still sets it back inside its wall.
+      const W = c.w, H = c.h; c.p.edges = 'all'; c.n = 0; c.add(W - 2, 3, 0, 0, 10); c.add(W - 5, H / 2, 0, 0, 10);
+      c.onResize(W, H); const kept = Math.abs(c.x[0] - (W - 2)) + Math.abs(c.y[0] - 3);
+      c.onResize(W - 40, H); const folded = Math.abs(c.x[1] - 35);
+      c.p.edges = 'bounce'; c.x[0] = W - 50; c.onResize(W - 60, H); const walled = Math.abs(c.x[1] - 35) + Math.abs(c.x[0] - (W - 60 - 10));
+      c.onResize(W, H); out.resize = kept + folded + walled;
+      P.preset('gas'); return out;
+    }""")
+    ok("wrap_ball_comes_back_on_its_line", r["side"] < 1e-6, r["side"])
+    ok("wrap_pair_meets_across_the_seam", r["pair"] < 1e-6, r["pair"])
+    ok("wrap_all_crosses_the_top", r["top"] < 1e-6, r["top"])
+    ok("wrap_divider_lets_the_seam_through", r["divider"] < 1e-6, r["divider"])
+    ok("wrap_resize_folds_rather_than_clamps", r["resize"] < 1e-6, r["resize"])
+    # The gas with every edge wrapped: no walls, so its energy is exact, every ball stays in the box, none overlaps
+    # another across a seam, and the pressure, read from the collisions alone (the virial), meets Henderson's equation.
+    e0 = pg.evaluate("() => { const P = PhysicsPlayground; P.pause(); P.select('collisions'); P.preset('gas'); const c = P.active; c.p.edges = 'all'; c.onParam('edges'); return c.stats().etot }")
+    run("wrap_gas", "collisions", None, 30)
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions, W = c.w, H = c.h; let out = 0, ov = 0;
+      for (let i = 0; i < c.n; i++) { if (!(c.x[i] >= 0 && c.x[i] < W && c.y[i] >= 0 && c.y[i] < H)) out++;
+        for (let j = i + 1; j < c.n; j++) { let dx = c.x[j] - c.x[i], dy = c.y[j] - c.y[i]; dx -= W * Math.round(dx / W); dy -= H * Math.round(dy / H);
+          ov = Math.max(ov, c.r[i] + c.r[j] - Math.hypot(dx, dy)); } }
+      const phi = c.stats().phi; return { e: c.stats().etot, out, ov, Z: c.Z, hend: (1 + phi * phi / 8) / (1 - phi) ** 2 } }""")
+    ok("wrap_gas_keeps_its_energy", abs(r["e"] / e0 - 1) < 1e-9, r["e"] / e0 - 1)
+    ok("wrap_gas_stays_in_the_box", r["out"] == 0, r["out"])
+    ok("wrap_gas_no_overlap_across_seams", r["ov"] < 0.5, round(r["ov"], 3))
+    ok("wrap_gas_virial_matches_henderson", abs(r["Z"] / r["hend"] - 1) < 0.03, (round(r["Z"], 4), round(r["hend"], 4)))
+    # Under gravity: with the sides wrapped a pile keeps its floor; with every edge wrapped and drag, the gas falls
+    # for ever at terminal speed, g / drag less the step's own share of drag.
+    run("wrap_pile", "collisions", "pile", 8, {"edges": "sides"})
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions; let low = 0, ov = 0;
+      for (let i = 0; i < c.n; i++) { low = Math.max(low, c.y[i] + c.r[i]);
+        for (let j = i + 1; j < c.n; j++) { let dx = c.x[j] - c.x[i]; dx -= c.w * Math.round(dx / c.w); ov = Math.max(ov, c.r[i] + c.r[j] - Math.hypot(dx, c.y[j] - c.y[i])); } }
+      return { rms: c.stats().vrms, low, h: c.h, ov } }""")
+    ok("wrap_pile_keeps_its_floor", r["low"] <= r["h"] + 0.5 and r["rms"] < 60, (round(r["low"], 1), r["h"], round(r["rms"], 1)))
+    ok("wrap_pile_overlap_small", r["ov"] < 3, round(r["ov"], 2))
+    run("wrap_fall", "collisions", "gas", 8, {"edges": "all", "gravity": 900, "drag": 1})
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.collisions, h = c.dt(); let m = 0, p = 0;
+      for (let i = 0; i < c.n; i++) { const mi = c.r[i] ** 2; m += mi; p += mi * c.vy[i]; } return { v: p / m, vt: 900 * (1 - h) } }""")
+    ok("wrap_fall_reaches_terminal_speed", abs(r["v"] / r["vt"] - 1) < 0.01, (round(r["v"], 1), round(r["vt"], 1)))
+    pg.evaluate("() => PhysicsPlayground.preset('gas')")
 
     # ---- waves: stability + fringes
     run("double", "waves", "double", 15)

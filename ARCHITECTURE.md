@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.25)
+    - Title: Architecture Guide (digiSpace Edition - v2.26)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls: Collisions' wrapped edges in the solver (folding,
+      the minimum image, the divider's side), the pressure (the virial)
+      and the 3D table (copies, the shader's cut and its solid face, the
+      seams, the ribbon's break); the haze's closed cone. On Dennis's call
+      to keep names out of rendered text, the colophon's credits named by
+      role.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls for the Collisions table: the grip3 hooks a 3D lab may
       give the stage, the scene's lever3 and how the lever sets Gravity, the
@@ -448,7 +455,10 @@ so it edges the apparatus without a streak across the floor. Around that:
   ending at the axis's floor point, it drew a straight edge of light across
   the backdrop from a table's end. The mesh is set out so its facets hold
   the whole cone, and with the eye inside the beam its inner faces carry the
-  walk.
+  walk. The cone is closed at both ends: left open, a line of sight from
+  inside the beam that left through the far end met no face, so it drew no
+  haze though the beam filled it, and the open end's rim showed as a hard
+  arc of light (as a dark one in Fields' home view).
 - **The floor's mirror pass leaves out what the floor cannot see**
   (`studio.floor.hide`): the studio's own haze and contact pools, and
   whatever a scene adds, as Collisions adds everything on its bed, which
@@ -497,6 +507,27 @@ view's spin dot sits grows while spin is shown. It is cosmetic: the
 simulation's discs slide on air, as on an air table. The orientation is
 kept by slot and checked against each ball's `uid`, so a ball moved into
 a removed ball's slot keeps its own; a new ball starts at a random turn.
+
+A wrapped edge in 3D:
+
+- **Every ball across an edge is drawn twice**, once at each edge, so the
+  instanced balls, their decals and reflections hold up to twice the lab's
+  ball cap (`IMG_CAP`); the tracer is an instanced mesh of four, for a
+  corner.
+- **The balls are cut at the edge in the shader.** `clipBall` carries each
+  vertex into the table's own frame (`uTabInv`), and a fragment past a
+  wrapped edge (`uClip`, the bed's half sizes, or a far reach where the edge
+  bounces) is discarded. The shadow pass uses a depth material with the
+  same cut, and the reflections cut with the balls.
+- **A cut ball shows a solid face.** While an edge wraps, the ball
+  materials are two-sided, with shadows kept to the back faces, and a back
+  face (seen only through a cut) is shaded flat in the ball's colour with
+  the seam's light, so it reads as the face of the cut and not a hollow
+  shell. A bouncing table stays one-sided and pays nothing for it.
+- **The seams** are additive curtains just inside the liner, brightest at
+  the bed and fading upward, shown on the wrapped edges only.
+- **The tracer's ribbon** breaks where the path jumps by more than half the
+  box, so a crossing never draws a line across the table.
 
 ### Graphics tiers
 
@@ -954,6 +985,25 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   the ball is clear of the door; every call adds one to `dec`. `sides()`
   reads each half's kT, how far the starting sides (`kind`) have mixed, and
   the 2-D ideal-gas entropy against an even gas.
+- Collisions' edges (`p.edges`: `bounce`, `sides` or `all`; `wrapX()`,
+  `wrapY()`) can be periodic. A wrapped axis folds a ball's position back
+  into the box (`%`, with a ball landing exactly on the far edge set to 0)
+  instead of bouncing it, in the wall passes and at the end of the step, and
+  a fold across x resets the ball's `side`, so the divider never mistakes a
+  ball come round through the seam for one crossing its rail. Pairs use the
+  minimum image: in y the separation is folded to the nearer copy; in x the
+  sweep over the sorted list runs on past its end into the list again,
+  shifted by the box's width, so a pair straddling the seam is found once.
+  The moment-of-contact rewind and the grab's spring use the same short
+  separations. `images(i, f)` calls `f` at a ball's centre and at each copy
+  across an edge it overlaps, for the drawing and the picking.
+- The pressure with wrapped edges: with the sides wrapped only the floor
+  and the ceiling take impulses, so `wallImp` is spread over `2w` of wall,
+  not the perimeter. With every edge wrapped there is no wall, and `after()`
+  reads the virial instead, PA = KE + Σ d·J / 2t, with `vir` the sum of
+  each pair impulse times the pair's distance (in two dimensions NkT is the
+  kinetic energy). It meets Henderson's equation to a fraction of a per
+  cent, closer than the walls, which add their own surface effect.
 - Collisions counts ball-on-ball contacts in the first pass only, so each
   collision counts once; the mean free path is the mean speed over the
   collisions per ball per second, blended in at a fifth a second like the
@@ -961,7 +1011,10 @@ default), US customary, and Simulation (the lab's own pixels or cells).
 - A smaller Collisions box (`onResize`) sets the balls it left outside back
   inside it, which a paused gas would otherwise leave off the table until
   its next step, and keeps only the newest run of the tracer's path that
-  lies inside, so none of it is drawn over the void past the rail.
+  lies inside, so none of it is drawn over the void past the rail. Across a
+  wrapped edge a ball may rightly stand partway through, so there it is
+  folded back into the box, as a step folds it, rather than pushed off the
+  seam.
 - Fluid's floats live in `obs` beside its posts, told apart by a density
   (`rho`, against water's). A float's mass in particles (`floatMass()`) is
   its density times the liquid its disc, r + ¼ spacing, would displace at a
@@ -1650,7 +1703,7 @@ queries to the tile's width, not the window's. Grid tracks use `minmax(0, …)` 
 the body grid is pinned to the viewport width, so no content can resize
 the stage. The body grid has three rows: the top bar, the console, and the
 colophon, which focus mode hides. The colophon's two credits, digiSpace
-Studio and Dennis Smaltz, sit in equal columns either side of the engine's
+Studio's and the author's, sit in equal columns either side of the engine's
 release (from `js/core/version.js`, linked to the changelog), so the release
 falls on the page's centre line; below 800 px the three stack.
 
