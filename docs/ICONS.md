@@ -1,17 +1,21 @@
 <!--
 ✒ Metadata
-    - Title: Interface Icon Inventory (digiSpace Edition - v2.24)
+    - Title: Interface Icon Inventory (digiSpace Edition - v2.26)
     - File Name: ICONS.md
     - Relative Path: docs/ICONS.md
     - Artifact Type: docs
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.26.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to keep names out of rendered text: the coffee glyph's
+      row describes the colophon's credit rather than quoting it. No new
+      glyphs: the subset stays at 89.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: Waves' Probe tool
       (point_scan), the beats moment (monitor_heart) and the probe moment;
@@ -281,7 +285,7 @@ tabs.
 | Glyph | Control | Notes | Source |
 | --- | --- | --- | --- |
 | `orbit` | "Brought to you by digiSpace Studio" | Filled | `index.html` |
-| `coffee` | "Made with epic amounts of coffee by Dennis Smaltz" | Filled | `index.html` |
+| `coffee` | The colophon's coffee credit for the author | Filled | `index.html` |
 
 The engine's release between the two credits is text, not a glyph.
 

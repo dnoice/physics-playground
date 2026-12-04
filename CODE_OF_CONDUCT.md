@@ -1,17 +1,20 @@
 <!--
 ✒ Metadata
-    - Title: Code of Conduct (digiSpace Edition - v2.13)
+    - Title: Code of Conduct (digiSpace Edition - v2.26)
     - File Name: CODE_OF_CONDUCT.md
     - Relative Path: CODE_OF_CONDUCT.md
     - Artifact Type: docs
-    - Version: 2.13.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.26.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call to keep names out of rendered text: the maintainer is
+      reached by GitHub handle.
     - 2.13.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       on Dennis's call for welcoming community documents as the project
       began to draw contributors.
@@ -72,8 +75,7 @@ someone represents the project elsewhere.
 ## Reporting
 
 If someone's behaviour worries you, or you are unsure whether it crosses a
-line, please tell the maintainer, Dennis Smaltz (`dnoice` on GitHub),
-privately:
+line, please tell the maintainer (`dnoice` on GitHub) privately:
 
 - If the maintainer's [GitHub profile](https://github.com/dnoice) lists a
   way to get in touch, use it.

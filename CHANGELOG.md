@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.25)
+    - Title: Changelog (digiSpace Edition - v2.26)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] —
+      Release 2.26.0: drilled air holes, wrapped edges, the pan inside the
+      corner caps and the haze's closed cone. On Dennis's call, the
+      rendered history no longer names the author: the tag lines are gone
+      from the release sections, and the text is reworded where it named
+      the author.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.25.0: the Collisions table's tilt lever, a slate without splotches,
       balls that roll, a cheaper crowded table, the haze without its hard
@@ -118,11 +124,121 @@ The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
 
+## 2.26.0 (12/04/2026)
+
+Four requests for the Collisions table and the 3D studio:
+
+- give the bed's air holes some depth, so they look drilled;
+- add a setting where a ball that reaches the table's edge comes out at the
+  opposite side instead of bouncing off;
+- keep the frame under the table from poking out past the brass corner
+  caps;
+- redo the haze beam's hard edge, which turned out to be shared by every
+  lab with a studio.
+
+And one for the documents: the rendered text of the changelog, the README,
+the architecture notes, the code of conduct and the icon inventory no
+longer names the project's author. Authorship stays in each file's header,
+and the page's colophon keeps its coffee credit.
+
+### Drilled air holes
+
+The holes were painted into the bed's texture, a dark dot with a light
+crescent: flat at every angle, and soft close up. They are now drilled in
+the bed's shader, so they keep their depth at any zoom.
+
+- **On the 2D view's grid**: 20 px apart, in rows 17.32 px apart, every
+  other row offset by half.
+- **A bore under a countersink.** Each is a bore 1.3 px in radius under a
+  45° countersink out to 2.05 px. The countersink leans toward the bore, so
+  the lamp lights its far side and leaves its near side dark, and it shines
+  a little more than the honed slate.
+- **Depth with true parallax.** The line of sight is followed down the bore
+  to where it meets the wall. The lamp lights the wall only where its own
+  light comes in through the opening, the room's light fades with depth,
+  and a line that clears the plate's 7 px finds the dark plenum below.
+- **No shimmer far off.** Under a pixel, a bore fades to a faint dot and
+  its countersink to flat slate.
+
+### Wrapped edges
+
+**Table edges**, a new control under Physics, decides what the box's edges
+do: **Bounce** (the default, and every scene's), **Wrap sides** or **Wrap
+all**. A wrapped edge sends a ball out one side and back in at the other,
+on the same line and at the same speed. Wrap sides keeps the floor and the
+ceiling, so a pile under gravity keeps its floor; Wrap all leaves no wall
+at all, a patch of an endless gas.
+
+- **The solver.** A wrapped axis folds a ball back into the box where a
+  wall would bounce it. Pairs are found and bounced at their nearest
+  copies: across y by folding the separation, across x by running the
+  sorted sweep on past its end into the list again, shifted by the box's
+  width. The moment-of-contact rewind uses the same short separations, so
+  a pair that meets across a seam bounces exactly as anywhere else.
+- **The divider.** A ball that comes round through the seam has crossed
+  the middle without crossing the rail, so the fold resets the side it
+  remembers and the divider lets it be. It can now go round the divider,
+  so the sides no longer stay apart, and a diagnostic says so and offers
+  **Bounce at the edges**.
+- **The pressure.** With the sides wrapped, the floor and the ceiling alone
+  take the impulses, so their wall pressure is spread over twice the width,
+  not the whole perimeter. With every edge wrapped there is no wall to
+  read, so the pressure comes from the collisions, the virial: PA = NkT +
+  Σ d·J / 2t over every impulse J the balls trade, d apart. It meets
+  Henderson's equation as the walls do. The Math page gives the formula,
+  and the gas law's text and its wait message say where the reading comes
+  from.
+- **Falling for ever.** Wrap all under gravity has no floor, so the gas
+  falls without end. With drag it settles to its terminal speed, g over
+  the drag, and the narrator says so once it holds for three checks, in a
+  new beat, **Falling at terminal speed**. With no drag, a diagnostic
+  offers **Add drag of 1/s**.
+- **The tracer's random walk** is measured on its unwrapped path, so a walk
+  that crosses a seam is not cut short, and the pressure beat is titled
+  **The gas law with no walls** under Wrap all.
+- **Picking and dragging** take the short way: a ball partway through an
+  edge can be picked at either edge, and the grab's spring pulls across a
+  seam rather than across the box.
+- **In 2D** a wrapped edge is a dashed cyan line, and each ball, its spin
+  mark and the tracer's and the grab's rings are drawn at every edge they
+  overlap. The
+  tracer's path breaks where it jumps a seam.
+- **On the 3D table** a faint curtain of light stands on each wrapped edge,
+  brightest at the bed. A ball crossing it is cut at the edge, in the
+  shader, with its two parts at the two edges; its shadow, its decal and
+  its reflection are cut with it, and its cut shows a solid face in the
+  ball's own colour rather than a hollow shell. The tracer's ribbon breaks
+  at a seam.
+- **Saved states and datasets** keep the setting: a saved state restores
+  it (an older one reads as Bounce), and a dataset's context names it.
+
+### The corners
+
+The steel pan under the table, 0.08 inside the skirt, was a box with its
+edges eased by 0.04, so in plan its corners were square. Under each brass
+corner cap it stood 0.1 proud of the cap's curve, and its corner showed
+below the crown. The pan is now a slab
+whose corners are arcs about the same centres as the caps', so none of it
+reaches out from under a cap.
+
+### The haze's hard edge, from inside the beam
+
+2.25.0 ran the beam on past the floor, so its far end never drew a line
+across the backdrop. A hard arc of light remained from views inside the
+beam. The cone was open at both ends: a line of sight from inside that left
+through the open far end met no face to carry its walk, so it drew no haze
+though the beam filled it, and the rim of the open end showed as an arc
+between lit lines and dark ones. The cone is now closed, so every line
+through the beam is walked.
+
+The haze is the studio's, so this touches every lab that has one: Chaos,
+Cloth, Collisions, Fields, Fluid and Waves (Gravity, in space, has none).
+Each was compared with 2.25.0, and the fix also removed a dark arc that
+crossed Fields' home view.
+
 ## 2.25.0 (12/04/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Six things for the Collisions lab's 3D table, all asked for by Dennis:
+Six things for the Collisions lab's 3D table:
 
 - make the brass handle at the table's end a lever that tilts the table;
 - clear the splotches off the slate;
@@ -300,14 +416,12 @@ icon subset at 89 glyphs, and the staged site with its twelve stamps at
 
 ## 2.24.0 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Dennis asked for three things, with a screenshot of the Waves tank: soften
-the haze beam, which met the floor in a hard-edged cone; make the Waves lab
-more involved, as Collisions and Fluid became in 2.22.0 and 2.23.0; and,
-taking up an idea from the last round, let a still Fluid pool flow freely.
-Partway through, Dennis added a fourth: balls in Collisions stuttered every
-time one hit something and turned.
+This round took three requests, made with a screenshot of the Waves tank:
+soften the haze beam, which met the floor in a hard-edged cone; make the
+Waves lab more involved, as Collisions and Fluid became in 2.22.0 and
+2.23.0; and, taking up an idea from the last round, let a still Fluid pool
+flow freely. A fourth came partway through: balls in Collisions stuttered
+every time one hit something and turned.
 
 ### A softer haze beam
 
@@ -468,7 +582,7 @@ theory (3.4 to 3.7 s against 5.1 s). Measured fixes:
   shimmer; changing the pressure constants alone does not help.
 
 None is a clear win, so the solver is unchanged in this release and the
-choice is Dennis's.
+choice is left to the maintainer.
 
 ### Checks
 
@@ -558,13 +672,10 @@ icon subset at 89 glyphs, and the staged site with its twelve stamps at
 
 ## 2.23.0 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Dennis's call was to move on to Fluid and make it more involved, as
-Collisions became in 2.22.0. Partway through he added an aesthetic ask: a
-visual readout of where the fluid's energy is concentrated or spread, on
-the back of the tank where the grid is, "sort of like we have with the
-waves readout".
+This round moves on to Fluid and makes it more involved, as Collisions
+became in 2.22.0. Partway through came an aesthetic ask: a visual readout of
+where the fluid's energy is concentrated or spread, on the back of the tank
+where the grid is, "sort of like we have with the waves readout".
 
 ### The energy map, on the back of the tank
 
@@ -771,13 +882,10 @@ icon subset at 89 glyphs, and the staged site with its twelve stamps at
 
 ## 2.22.0 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Two of Dennis's calls in one round. The first was the gravity well where
-the sun and the worlds meet the mesh. His screenshots showed the sun caged
-in the funnel, the sheet slicing through it and the throat poking out
-below. The second was to make Collisions, the next lab in line, "a bit
-more involved".
+Two requests in one round. The first was the gravity well where the sun and
+the worlds meet the mesh: screenshots showed the sun caged in the funnel,
+the sheet slicing through it and the throat poking out below. The second was
+to make Collisions, the next lab in line, "a bit more involved".
 
 ### The gravity well: a sheet that holds what rests on it
 
@@ -791,10 +899,10 @@ the plane floats clear and is not wrapped. `pickY3` marches down the sheet
 as drawn, so a click lands where the cloth is seen.
 
 **Dents.** A world's own well is a few thousandths of its star's, so an
-Earth's would never show on the sheet. This was Dennis's suggestion, held
-over from 2.21.1. **Dents** is a new switch under Display, on by default
-and in the Gravity well scene. With it on, each body with mass presses a
-dimple shaped like its own ball potential. The dimple's depth constant is
+Earth's would never show on the sheet. This was a suggestion held over from
+2.21.1. **Dents** is a new switch under Display, on by default and in the
+Gravity well scene. With it on, each body with mass presses a dimple shaped
+like its own ball potential. The dimple's depth constant is
 D = R²(0.8 + 0.25 log₁₀(m/m⊕)):
 
 - 0.8 R² for an Earth;
@@ -1013,13 +1121,10 @@ icon subset, and the staged site with its twelve stamps at `?v=2.22.0`.
   100,000. It passes on the rerun. Making the check compare numbers rather
   than text is left as a follow-up.
 
-
 ## 2.21.1 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A round of refinements on Dennis's calls, after 2.21.0 went live. It starts
-with a defect he found: the hover ring sat off its star in 3D.
+A round of refinements after 2.21.0 went live. It starts with a reported
+defect: the hover ring sat off its star in 3D.
 
 ### The release in every late module's address
 
@@ -1076,7 +1181,7 @@ value, so 0.99996 reads 1.00 and 9.9996 reads 10.0.
 
 ### Chase: a camera that can hold still
 
-Dennis found the camera's ride after a fast inner planet too much. **Chase**,
+The camera's ride after a fast inner planet was too much to watch. **Chase**,
 a new button beside Follow in the stage rail, decides whether the camera
 rides with a selected body. On (the default, as before) it does. Off, the
 view holds still while the body's ring and the head-up target stay on it,
@@ -1085,7 +1190,7 @@ in 2D and in 3D. A pan or a frame keeps the selection. The choice is kept in
 
 ### A deck that shows a part whole or not at all
 
-Dennis asked for the instruments deck to show something fully or nothing
+The request was for the instruments deck to show something fully or nothing
 at all, however far the grip is dragged. Before, a short deck cut the
 readings in half, squeezed the plot to a strip and cut Inspect's text off
 mid-line.
@@ -1126,8 +1231,8 @@ that close; the glow carries the depth there.
 
 ### Deferred
 
-Dennis suggested each body pressing its own local well into the sheet,
-and asked to leave it for a later round.
+A suggestion that each body press its own local well into the sheet is left
+for a later round.
 
 ### Checks
 
@@ -1178,12 +1283,10 @@ entrance and pass in full, with the counts above.
 
 ## 2.21.0 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Dennis's call: a gravity well simulation scene. His gravity well banner and
-its Blender build (design 2026-023) set the maths, the look and the camera.
-Of the two directions offered, he chose this scene now and a lab of marbles
-rolling on a funnel for a later round.
+This release adds a gravity well simulation scene. A gravity well banner
+and its Blender build (design 2026-023) set the maths, the look and the
+camera. Of the two directions offered, this scene was chosen for
+now, and a lab of marbles rolling on a funnel for a later round.
 
 ### The gravity well
 
@@ -1318,9 +1421,7 @@ of them.
 
 ## 2.20.0 (12/03/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Dennis's first round of refinements, on four calls:
+A first round of refinements, on four requests:
 
 - the engine's release moves down into the colophon, with the foot kept in
   balance around it;
@@ -1333,9 +1434,9 @@ Dennis's first round of refinements, on four calls:
 ### The engine's release, in the colophon
 
 - **The top bar keeps the name alone.** The release now sits at the centre
-  of the colophon, between "Brought to you by digiSpace Studio" and "Made
-  with epic amounts of coffee by Dennis Smaltz", with a ✦ either side. It
-  still reads from `js/core/version.js` and still links to this changelog.
+  of the colophon, between "Brought to you by digiSpace Studio" and the
+  author's coffee credit, with a ✦ either side. It still reads from
+  `js/core/version.js` and still links to this changelog.
 - **Balanced on the page's centre line.** The colophon is a three-column
   grid whose outer columns are equal. The release falls on the centre line
   however long the credits are, and each credit leans in toward it.
@@ -1479,12 +1580,10 @@ the five labs that show the dice.
 
 ## 2.19.0 (11/17/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's call for a thorough duplication sweep, and for easier ways to
-pick things out of a busy run. Selecting a body meant pausing the run, or
-clicking fast and hoping, and a missed click could drop a brown dwarf into
-the middle of an epic run. He also asked for:
+A thorough duplication sweep, and easier ways to pick things out of a busy
+run. Selecting a body meant pausing the run, or clicking fast and hoping,
+and a missed click could drop a brown dwarf into the middle of an epic run.
+Also requested:
 
 - the capture buttons beside the timeline;
 - drag handles on the panels;
@@ -1672,9 +1771,7 @@ there.
 
 ## 2.18.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Four features on Dennis's call, built side by side and merged:
+Four features, built side by side and merged:
 
 - worlds that take their climate from their stars;
 - an Insights pane that narrates the run as it happens;
@@ -1862,13 +1959,11 @@ were fixed before merging.
 
 ## 2.17.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's call to go over every simulation's export logic, after
-Gravity's: every lab's dataset now stands on its own for someone who never
-saw the run. An audit recorded each lab and found three that kept no record
-of their objects at all, and none that said where its charges, sources,
-posts or copies began.
+A review of every simulation's export logic, following Gravity's: every
+lab's dataset now stands on its own for someone who never saw the run. An
+audit recorded each lab and found three that kept no record of their objects
+at all, and none that said where its charges, sources, posts or copies
+began.
 
 ### Every lab tracks its objects
 
@@ -1927,16 +2022,13 @@ The data package keeps the same facts and tables, for software.
 
 ## 2.16.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's call, after analysing a 17-body Gravity run in Excel: a
-dataset must make sense to someone who never saw the run. His files
-carried bare column names in the engine's units, with no scene, settings,
-scale or body names. His per-body tracks had silently stopped at under
-half the run. Also on his call: README badges that are easy to read, and a
-contents table in place of a row of links. A fix for clips that froze part
-way, which he found in a 7-minute recording. And the engine's release shown
-beside the name.
+Prompted by a 17-body Gravity run analysed in Excel: a dataset must make
+sense to someone who never saw the run. That run's files carried bare column
+names in the engine's units, with no scene, settings, scale or body names,
+and its per-body tracks had silently stopped at under half the run. Also
+requested: README badges that are easy to read, and a contents table in
+place of a row of links. A fix for clips that froze part way, found in a
+7-minute recording. And the engine's release shown beside the name.
 
 ### Datasets that explain themselves
 
@@ -1979,8 +2071,8 @@ beside the name.
 
 - **The bug.** The recorder stopped writing tracks at 400,000 rows and said
   nothing. A 17-body run at 60 Hz reached that limit after about 23,500
-  samples. Dennis's 50,369-sample run kept per-body tracks for only its
-  first 48 %.
+  samples. The 50,369-sample run behind this release kept per-body tracks
+  for only its first 48 %.
 - **The fix.** When the tracks fill, every other sample's rows are dropped
   and the stride doubles. So the tracks thin evenly and always reach the
   end of the run. The README, the Details and the save notice say how far
@@ -2040,15 +2132,12 @@ beside the name.
 
 ## 2.15.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's call to go over every simulation's world: the room around
-each apparatus, its textures, lighting and realism, a camera that goes all
-the way round, and the finish of every apparatus. Also on his call: a
-graphics tier system that weighs the whole machine, the CPU and memory as
-well as the GPU. A fix for the Pluto orbit line he caught hula-hooping.
-And, on his call, a Library page restructured so that what is what is
-obvious at a glance.
+A pass over every simulation's world: the room around each apparatus, its
+textures, lighting and realism, a camera that goes all the way round, and
+the finish of every apparatus. Also requested: a graphics tier system that
+weighs the whole machine, the CPU and memory as well as the GPU. A fix for
+the Pluto orbit line, which was caught hula-hooping. And a Library page
+restructured so that what is what is obvious at a glance.
 
 ### Gravity: Pluto's orbit holds still
 
@@ -2197,13 +2286,10 @@ obvious at a glance.
 
 ## 2.14.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's call: no more accidental highlighting of words and sentences
-across the interface, done as one standard rule rather than one-off fixes,
-and covering short labels too, such as "Collisions · Ideal gas". And a fix
-for the Star system, whose moons were occasionally lost, found by this
-release's full test run.
+No more accidental highlighting of words and sentences across the interface,
+done as one standard rule rather than one-off fixes, and covering short
+labels too, such as "Collisions · Ideal gas". And a fix for the Star system,
+whose moons were occasionally lost, found by this release's full test run.
 
 ### Selection
 
@@ -2274,16 +2360,14 @@ release's full test run.
 
 ## 2.13.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-On Dennis's report that a body placed in a system with larger bodies and a
+Prompted by a report that a body placed in a system with larger bodies and a
 host star often sailed straight off into space, as if nothing were around
 it. And, as the repository began to draw stars and forks, a welcome for
 contributors.
 
 ### Gravity: throws and drops that obey the system
 
-- **The bug (Dennis's report).** A body thrown into a system often sailed
+- **The bug (as reported).** A body thrown into a system often sailed
   straight out of it as if nothing were there.
   - Nothing was wrong with its gravity. It was thrown far too fast.
   - A throw's speed was the drag's length in the world, times 1.6 a second,
@@ -2364,10 +2448,8 @@ contributors.
 
 ## 2.12.0 (11/16/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Two follow-ups, on Dennis's call: steady the flaky pile test at its cause,
-and redesign the Star system so its worlds vary instead of six alike giants.
+Two follow-ups: steady the flaky pile test at its cause, and redesign the
+Star system so its worlds vary instead of six alike giants.
 
 ### Collisions: a pile that stands on the floor
 
@@ -2463,11 +2545,9 @@ and redesign the Star system so its worlds vary instead of six alike giants.
 
 ## 2.11.0 (11/14/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A refinement pass over the thumbwheel dials, on Dennis's call that they
-looked busy and cluttered, and that they should sit balanced and equal in
-size wherever they can, not stacked one on another.
+A refinement pass over the thumbwheel dials, after feedback that they looked
+busy and cluttered and should sit balanced and equal in size wherever they
+can, not stacked one on another.
 
 ### The dials
 
@@ -2526,10 +2606,8 @@ size wherever they can, not stacked one on another.
 
 ## 2.10.0 (11/14/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A polish pass over Gravity's scenes, on Dennis's report of glitchy orbit lines
-in Our Solar System, and his call for more flexible zoom there.
+A polish pass over Gravity's scenes, after a report of glitchy orbit lines
+in Our Solar System and a request for more flexible zoom there.
 
 ### Orbit lines
 
@@ -2595,11 +2673,9 @@ in Our Solar System, and his call for more flexible zoom there.
 
 ## 2.9.0 (11/14/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Gravity's planet types, on Dennis's research. "By mass" had called every body
-under 1.1 Jupiter masses a rocky or an ocean world, alternating by id, so a
-Saturn could be "rocky". His research reference,
+Gravity's planet types, rebuilt on a research reference. "By mass" had
+called every body under 1.1 Jupiter masses a rocky or an ocean world,
+alternating by id, so a Saturn could be "rocky". The reference,
 `docs/research/md/PLANETARY_CLASSIFICATION_REFERENCE.md`, now in the
 repository, sets out the five planet classes with the firmest footing, their
 physics and their data. Gravity now uses them.
@@ -2711,11 +2787,9 @@ physics and their data. Gravity now uses them.
 
 ## 2.8.0 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Our own Solar System as a Gravity scene, on Dennis's call to put our home in
-the lab: from the Sun to the moons of Jupiter, the Kuiper belt and beyond,
-with real orbits, masses and sizes, started at noon on 1 January 2000.
+Our own Solar System as a Gravity scene, putting our home in the lab: from
+the Sun to the moons of Jupiter, the Kuiper belt and beyond, with real
+orbits, masses and sizes, started at noon on 1 January 2000.
 
 ### Our Solar System
 
@@ -2832,13 +2906,11 @@ with real orbits, masses and sizes, started at noon on 1 January 2000.
 
 ## 2.7.0 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A head-up display over the stage, on Dennis's call: the stage is the biggest
-thing on the page, but reading any number meant looking away from it, to the
-deck below or the inspector beside it. Now the numbers that matter sit on the
-run itself, like a cockpit HUD, in thin phosphor-cyan lines at an opacity of
-his choosing.
+A head-up display over the stage: the stage is the biggest thing on the
+page, but reading any number meant looking away from it, to the deck below
+or the inspector beside it. Now the numbers that matter sit on the run
+itself, like a cockpit HUD, in thin phosphor-cyan lines at an opacity of the
+user's choosing.
 
 ### Head-up display
 
@@ -2908,9 +2980,7 @@ his choosing.
 
 ## 2.6.0 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A refinement release on Dennis's brief for an application-wide sweep and an
+A refinement release on a brief for an application-wide sweep and an
 audit of every simulation, one at a time, putting scientific correctness
 first. Each lab was read against its equations, run in the browser and
 fixed where a check, readout or text claimed more than the run showed.
@@ -3034,12 +3104,10 @@ glass blur stays out.
 
 ## 2.5.0 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A notebook wired to the simulations, and a page with light in it, on
-Dennis's call for more interactive Math and Guide pages, less empty space,
-new features where they help, and a subtle sheen, texture and glass. Then,
-on his further call: compact dials in place of the long sliders, random
+A notebook wired to the simulations, and a page with light in it, after a
+request for more interactive Math and Guide pages, less empty space, new
+features where they help, and a subtle sheen, texture and glass. Then, on a
+further request: compact dials in place of the long sliders, random
 placement in every lab that places things, and new parameters.
 
 ### Live Math
@@ -3164,12 +3232,9 @@ placement in every lab that places things, and new parameters.
 
 ## 2.4.1 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-The README's badges regrouped on Dennis's report that they broke up its
-flow: ten badges in two rows under the tagline wrapped unevenly on GitHub,
-leaving the coffee badge alone on a third line between the tagline and the
-links.
+The README's badges regrouped after a report that they broke up its flow:
+ten badges in two rows under the tagline wrapped unevenly on GitHub, leaving
+the coffee badge alone on a third line between the tagline and the links.
 
 - One row of four under the tagline: live demo, Pages status, release and
   licence, the badges about the project itself.
@@ -3181,11 +3246,9 @@ links.
 
 ## 2.4.0 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-One interaction architecture for the whole workspace, on Dennis's brief for
-viewport navigation, the Chaos views and an exploration workspace, plus the
-real-world units he asked for with simulation pixels kept as an option.
+One interaction architecture for the whole workspace, on a brief for
+viewport navigation, the Chaos views and an exploration workspace, plus
+real-world units, with simulation pixels kept as an option.
 
 ### Stage rail
 
@@ -3278,10 +3341,8 @@ real-world units he asked for with simulation pixels kept as an option.
 
 ## 2.3.1 (11/10/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-The README's pictures, captured on Dennis's call in the cloud session he
-switched to for it, rather than on his own machine as 2.3.0 planned.
+The README's pictures, captured in a cloud session opened for the job, not
+on a local machine with a GPU as 2.3.0 planned.
 
 - All nine pictures are in `docs/media/`: the banner, the workspace hero,
   six labs in 3D (Chaos in its new phase view) and the 2D and 3D pair of
@@ -3297,18 +3358,16 @@ switched to for it, rather than on his own machine as 2.3.0 planned.
 
 ## 2.3.0 (11/09/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-An interaction pass on Dennis's direction: make the Chaos phase space
-something you can see and use, give the controls a more intuitive and
-cohesive structure, stop Fluid's obstacles vanishing when a parameter
-changes, and smooth out the quirks found along the way.
+An interaction pass: make the Chaos phase space something you can see and
+use, give the controls a more intuitive and cohesive structure, stop Fluid's
+obstacles vanishing when a parameter changes, and smooth out the quirks
+found along the way.
 
 ### Chaos: the phase space, rebuilt
 
-Dennis found the Phase Space view extremely hard to read or use. It
-replaced the pendulum with a flat plate of faint dots, the 3D torus beside
-it was a ghost, and nothing tied a dot to a pose.
+The Phase Space view proved extremely hard to read or use. It replaced the
+pendulum with a flat plate of faint dots, the 3D torus beside it was a
+ghost, and nothing tied a dot to a pose.
 
 - **The pendulum stays.** The view is now split: the pendulum on one side,
   its map on the other. Arcs on the pendulum draw θ₁ in amber at the pivot
@@ -3336,8 +3395,8 @@ it was a ghost, and nothing tied a dot to a pose.
 
 ### Controls in sections
 
-On Dennis's call for a more intuitive, elegant and cohesive layout, the
-Controls page is no longer one long list of sliders.
+For a more intuitive, elegant and cohesive layout, the Controls page is no
+longer one long list of sliders.
 
 - Each lab declares its sections: Setup or Starting conditions, Physics,
   Forces or Medium, New bodies, balls or particles, Sources, Fabric,
@@ -3353,14 +3412,13 @@ Controls page is no longer one long list of sliders.
 
 ### Fluid keeps its posts
 
-Dennis reported that placing obstacles in the 3D tank and then changing
-Particles removed them. Every rebuild started from the scene as written,
-discarding anything placed by hand. A rebuild a parameter asks for now
-carries the user's edits through the lab's `keep()` hook, and Fluid places
-the kept posts before it pours the liquid, so no particle starts inside
-one. Loading a scene, Reset and recovery still start clean. Rewind is
-unchanged: going back to before a post was placed removes it, because a
-replay restores the world as it was.
+Placing obstacles in the 3D tank and then changing Particles removed them.
+Every rebuild started from the scene as written, discarding anything placed
+by hand. A rebuild a parameter asks for now carries the user's edits through
+the lab's `keep()` hook, and Fluid places the kept posts before it pours the
+liquid, so no particle starts inside one. Loading a scene, Reset and
+recovery still start clean. Rewind is unchanged: going back to before a post
+was placed removes it, because a replay restores the world as it was.
 
 ### Smoothed along the way
 
@@ -3371,19 +3429,17 @@ replay restores the world as it was.
   page screenshots instead of waiting for elements to settle, which never
   happens under a fake clock on a busy software renderer. A headless
   software capture of the Ultra tier still proved too slow to finish in the
-  session that built this release, so on Dennis's call the pictures are
-  captured on a machine with a GPU: `--headed` renders there, and
-  `docs/media/MANIFEST.md` lists every picture and how to make it. The
-  Chaos picture shows the new phase view.
+  session that built this release, so the pictures are captured on a
+  machine with a GPU: `--headed` renders there, and `docs/media/MANIFEST.md`
+  lists every picture and how to make it. The Chaos picture shows the new
+  phase view.
 
 ## 2.2.0 (11/09/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-A presentation and delivery pass on Dennis's direction: lift the look of
-the documentation with screenshots, thematic borders and badges, verify and
-harden the GitHub Pages build, and credit digiSpace Studio in the page. The
-simulations are unchanged.
+A presentation and delivery pass: lift the look of the documentation with
+screenshots, thematic borders and badges, verify and harden the GitHub Pages
+build, and credit digiSpace Studio in the page. The simulations are
+unchanged.
 
 ### Documentation
 
@@ -3433,21 +3489,19 @@ beside the page, with nothing checked first.
 
 ### The colophon
 
-On Dennis's request the page now credits its makers: "Brought to you by
-digiSpace Studio ✦ Made with epic amounts of coffee by Dennis Smaltz",
-with the orbit mark and a coffee cup from the same Material Symbols set as
-every other icon. It sits in its own row under the console, so it never
-overlaps the stage; it stacks on phones and steps aside in focus mode.
+The page now credits its makers: "Brought to you by digiSpace Studio" and a
+coffee credit for its author, with the orbit mark and a coffee cup from the
+same Material Symbols set as every other icon. It sits in its own row under
+the console, so it never overlaps the stage; it stacks on phones and steps
+aside in focus mode.
 
 ## 2.1.0 (11/06/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-An audit of the whole project, then a 3D mode on Dennis's direction: two
-global modes, a realistic rendered environment for every lab held to his
-standard that beautiful blobs are fine and amateur ones are not, and a
-graphics tier system. Every finding was fixed, on his standing instruction
-not to pause for permission or leave open flags.
+An audit of the whole project, then a 3D mode: two global modes, a realistic
+rendered environment for every lab held to the standard that beautiful blobs
+are fine and amateur ones are not, and a graphics tier system. Every finding
+was fixed, under a standing instruction not to pause for permission or leave
+open flags.
 
 ### Two modes
 
@@ -3484,8 +3538,8 @@ not to pause for permission or leave open flags.
 
 ### Instruments
 
-On Dennis's call that the chart, readouts and diagnostics took more room than
-they gave back, the three tiles became one, and the stage grew.
+Since the chart, readouts and diagnostics took more room than they gave
+back, the three tiles became one, and the stage grew.
 
 - Every reading is a tile with a sparkline. Clicking one plots it, up to four
   together, on a shared time axis.
@@ -3496,8 +3550,8 @@ they gave back, the three tiles became one, and the stage grew.
 
 ### The console
 
-On Dennis's call that the workspace was mostly empty boxes and read as
-underdeveloped, the layout was rebuilt around the stage.
+Since the workspace was mostly empty boxes and read as underdeveloped, the
+layout was rebuilt around the stage.
 
 - One large stage, an instruments deck beneath it and a full-height Inspector
   beside them, replacing the Scene, Tools, Parameters and notebook tiles.
@@ -3516,20 +3570,20 @@ underdeveloped, the layout was rebuilt around the stage.
 
 ### Type and labels
 
-On Dennis's call that the old stack read as elongated, Raleway and JetBrains
-Mono replace Instrument Serif and IBM Plex. Raleway is set with lining figures,
-because its default numerals bounce on the baseline, and JetBrains ligatures are
-off, so symbols stay as typed. Faces load before a 3D scene paints text into its
-textures.
+Since the old stack read as elongated, Raleway and JetBrains Mono replace
+Instrument Serif and IBM Plex. Raleway is set with lining figures, because
+its default numerals bounce on the baseline, and JetBrains ligatures are
+off, so symbols stay as typed. Faces load before a 3D scene paints text into
+its textures.
 
-Also on his call, labels now name what they measure: Distance became Distance
-from the star, and Speed became Speed relative to the star. Orbit figures read in
-plain terms, with the formal name in a hover: Time for one orbit, Orbit size,
-Orbit shape, Orbit tilt.
+Labels also now name what they measure: Distance became Distance from the
+star, and Speed became Speed relative to the star. Orbit figures read in
+plain terms, with the formal name in a hover: Time for one orbit, Orbit
+size, Orbit shape, Orbit tilt.
 
 ### Moving around in 3D
 
-Dennis reported the Collisions camera as all over the place. The cause was
+The Collisions camera was reported as all over the place. The cause was
 shared by every plane lab, and the tall, wide table showed it worst.
 
 - Zooming out pushed the orbit pivot away from the cursor with no limit, so a
@@ -3540,14 +3594,13 @@ shared by every plane lab, and the tall, wide table showed it worst.
 - Panning a tilted view lagged the pointer; the plane now slides one to one.
 - Any resize threw away the user's angle; now it only rescales the view.
 - Dragging the empty space around an apparatus orbits, as a 3D viewer should.
-- Chaos orbits all the way around, on Dennis's call to see the model front and
-  back.
+- Chaos orbits all the way around, so the model can be seen front and back.
 
 ### Graphics tiers
 
 - Ultra, High, Medium, Low and Lite set resolution, antialiasing, shadows,
-  reflections, post effects and mesh detail, on Dennis's call for a tier
-  system. A Graphics menu shows the detected device and what a tier costs.
+  reflections, post effects and mesh detail, as a tier system. A Graphics
+  menu shows the detected device and what a tier costs.
 - Auto starts from the GPU and adapts to the frame rate. A step down that buys
   nothing is undone, because the limit is then the solver or the display.
 
@@ -3592,14 +3645,11 @@ and a resource soak.
 
 ## 2.0.0 (11/05/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Fourth pass, on Dennis's direction to implement the recommendations from
-the previous review, give the growing codebase a proper separation of
-concerns and a formal stack, bring in third-party CDNs for the heavy
-lifting, use Google icons for a cohesive look, and consolidate the page
-into a sectioned layout. He chose the bento workspace and the project
-folder.
+Fourth pass, to implement the recommendations from the previous review, give
+the growing codebase a proper separation of concerns and a formal stack,
+bring in third-party CDNs for the heavy lifting, use Google icons for a
+cohesive look, and consolidate the page into a sectioned layout. Of the
+options offered, the bento workspace and the project folder were chosen.
 
 ### Stack and structure
 
@@ -3666,47 +3716,38 @@ folder.
 
 ## 1.3.0 (11/05/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Third pass on Dennis's call for mass and geometry in the bodies and
-controls in the canvas. Adds a shared camera for every lab (wheel zoom at
-the cursor, middle, right or Space-drag pan, pinch on touch), a stage
-gizmo with zoom, pan, frame, an overview map and a scale bar, and a WebGL
-2 Relief 3D view of the ripple tank with an orbit axis ball and picking.
-Bodies gain volume: star-lit planets with click-to-follow, spinning discs
-with Coulomb friction, steel pendulum bobs sized by mass, and shaded cloth
-that shows folds and its lining.
+Third pass, for mass and geometry in the bodies and controls in the canvas.
+Adds a shared camera for every lab (wheel zoom at the cursor, middle, right
+or Space-drag pan, pinch on touch), a stage gizmo with zoom, pan, frame, an
+overview map and a scale bar, and a WebGL 2 Relief 3D view of the ripple
+tank with an orbit axis ball and picking. Bodies gain volume: star-lit
+planets with click-to-follow, spinning discs with Coulomb friction, steel
+pendulum bobs sized by mass, and shaded cloth that shows folds and its
+lining.
 
 ## 1.2.0 (11/05/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Sidebar restyle on Dennis's call that it read too dense: roomier spacing
-and line height, equations typeset as stacked fractions in their own
-scrollable formula cards, ruled readout wells, a tiered transport with a
-contextual rewind hint, and a storage meter in the Library.
+Sidebar restyle, since it read too dense: roomier spacing and line height,
+equations typeset as stacked fractions in their own scrollable formula
+cards, ruled readout wells, a tiered transport with a contextual rewind
+hint, and a storage meter in the Library.
 
 ## 1.1.0 (11/05/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Second pass on Dennis's direction: usability, interaction, features,
-styling and performance. Adds a frame-time budget, live diagnostics with
-one-click fixes, a stage tool dock, resettable and typeable sliders, a
-resizable panel, gravity field view, gas pressure, fluid obstacles, a
-phased array, phase space and a cloth collider. Mid-pass, Dennis asked to
-capture runs he could not get back: added rewind history, video clips,
-datasets, saved states and a durable library. On his call that the fluid
-read as a pixelated blob, it now renders as a GPU liquid surface. Fixes
-the cloth runaway he caught at extreme wind. The header follows the
-doctype because the artifact host rejects pages that do not begin with it.
+Second pass: usability, interaction, features, styling and performance. Adds
+a frame-time budget, live diagnostics with one-click fixes, a stage tool
+dock, resettable and typeable sliders, a resizable panel, gravity field
+view, gas pressure, fluid obstacles, a phased array, phase space and a cloth
+collider. Mid-pass came a request to capture runs that could not be got
+back: added rewind history, video clips, datasets, saved states and a
+durable library. Since the fluid read as a pixelated blob, it now renders as
+a GPU liquid surface. Fixes the cloth runaway caught at extreme wind. The
+header follows the doctype because the artifact host rejects pages that do
+not begin with it.
 
 ## 1.0.0 (11/05/2026)
 
-[dendogg + Anthropic - Claude Opus 5.5]
-
-Initial build to Dennis's brief: six interactive labs (gravity,
-collisions, fluid, waves, chaos, cloth) on one shared loop, panel and
-chart layer.
+Initial build to the brief: six interactive labs (gravity, collisions,
+fluid, waves, chaos, cloth) on one shared loop, panel and chart layer.
 
 <!-- ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once! -->

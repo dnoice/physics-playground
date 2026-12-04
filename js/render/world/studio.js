@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: World Studio (digiSpace Edition - v2.25)
+    - Title: World Studio (digiSpace Edition - v2.26)
     - File Name: studio.js
     - Relative Path: js/render/world/studio.js
     - Artifact Type: javascript
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's report of the hard edge seen from inside the beam: the
+      haze's cone is closed at both ends, so every line through the beam
+      is walked. Open, a line that left through the far end drew no haze
+      and the rim showed as an arc. Every lab with a studio shares the
+      fix.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's report of a hard light edge across the Collisions backdrop: the
       haze ended at the floor under its axis, where its wide, leaning cone was
@@ -21,11 +27,6 @@
       Dennis's call to soften the sharp, sudden light beam: the haze is traced
       as a volume through the key's cone, with the key's own penumbra and a
       fade at the floor, so its edges stay soft from every angle.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for graphics settings of one's own: shadows switched off
-      free their map, the floor's mirror pass gives the contact pools and the
-      haze back as it found them, and a pool fitted later follows the budget,
-      so contact shadows switched off stay off.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -51,7 +52,8 @@
       given by the scene; a haze beam from the key on High and Ultra, traced
       as a volume with the key's own penumbra, so its edges are soft from
       every angle, running on past the floor under its axis to fade out, so
-      no edge crosses the backdrop.
+      no edge crosses the backdrop, in a cone closed at both ends, so every
+      line through the beam is walked.
     - A scene can leave out of the floor's mirror pass what the floor cannot
       see (floor.hide), as Collisions does with everything on its bed.
     - Every expensive part reads the active graphics tier.
@@ -161,8 +163,9 @@ function createContact() {
    brightest along its core and thins to nothing at its rim; it rises gently from the lamp and fades into the floor
    over the lowest quarter of the lamp's height. The beam is wide and leans, so where its axis meets the floor its
    upper side is still well above it: the beam runs on past that point and fades out on the way, so no plane ever
-   cuts it off. The cone's surface only gives each pixel one fragment: its outside while the camera is outside, its
-   inside while the camera stands in the beam. Added light, never drawn into depth; the walk starts at a different
+   cuts it off. The cone is a closed volume whose surface gives each pixel one fragment: its outside while the camera
+   is outside, its inside while the camera stands in the beam, caps included, so every line through the beam is
+   walked. Added light, never drawn into depth; the walk starts at a different
    point in each pixel so its steps do not band. */
 const HAZE_RUN = 1.45;
 function createHaze(O) {
@@ -170,9 +173,11 @@ function createHaze(O) {
   // How far the axis runs to the floor; the beam runs on to HAZE_RUN times that, fading to nothing over the extra.
   const reach = Math.min(60, from.y / Math.max(0.2, -dir.y)), len = reach * HAZE_RUN, tan = Math.tan(O.keyAngle);
   const soft = Math.tan(O.keyAngle * (1 - (O.keyPenumbra ?? 0.85))) / tan;
-  // The facets are chords, so the rim is set out to the circle's tangents and the mesh holds the whole cone.
+  // The facets are chords, so the rim is set out to the circle's tangents and the mesh holds the whole cone. It is
+  // closed at both ends: from inside the beam, a line of sight that left through an open far end met no face, so it
+  // drew no haze though the beam filled it to the floor, and the open end's rim showed as a hard arc of light.
   const r0 = 0.18, r1 = tan * len / Math.cos(Math.PI / 48);
-  const geo = new THREE.CylinderGeometry(r0, r1, len, 48, 1, true);
+  const geo = new THREE.CylinderGeometry(r0, r1, len, 48, 1, false);
   geo.translate(0, -len / 2, 0);
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,

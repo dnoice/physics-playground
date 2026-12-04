@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Scene (digiSpace Edition - v2.25)
+    - Title: Collisions Scene (digiSpace Edition - v2.26)
     - File Name: collisions.js
     - Relative Path: js/render/world/scenes/collisions.js
     - Artifact Type: javascript
-    - Version: 2.25.0
+    - Version: 2.26.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,13 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's calls: the bed's air holes drilled in its shader, a bore
+      under a countersink with depth at any zoom; the steel pan's corners
+      follow the brass caps; with wrapped edges, balls cut at the edge
+      with a solid face and drawn at both edges, their shadows, decals and
+      reflections cut with them, and a curtain of light on each wrapped
+      edge.
     - 2.25.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls: the quadrant's pointer is a lever with a knob, which the
       lab drags to tilt the table (lever3) and which warms under the pointer;
@@ -24,8 +31,6 @@
       brass gate under a lintel that lifts and glows amber as it lets a ball
       through; balls glint off the rail and a shut door, and take the Side
       colours.
-    - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      for the 3D mode: the collisions lab as a tilting laboratory air table.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -40,7 +45,9 @@
 ✒ Key Features:
     - Slate bed painted once for each world size: a quiet cloud of its own,
       drawn square so nothing in it stretches, under a grain of one value per
-      texel, with its air holes and a graticule ruled in the lab's pixels.
+      texel, with a graticule ruled in the lab's pixels. Its air holes are
+      drilled in the shader, a bore under a countersink with true parallax,
+      lit by the lamp through the opening and fading out under a pixel.
     - One instanced draw for the balls and one for their contact decals,
       which ground every ball at every tier; sphere detail follows the tier.
     - Balls roll: each is turned by the ground it covers, as a ball rolling
@@ -63,6 +70,9 @@
       eased toward the lab's gate and snapped with reduced motion.
     - Balls glint off the rail and off a shut door that refused them, and
       colour by Side takes the lab's own coral and cyan.
+    - Wrapped edges: a ball across one is drawn at both edges and cut at the
+      edge in the shader, its shadow and reflection with it, with a solid
+      face where it is cut; a curtain of light stands on each wrapped edge.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -82,7 +92,7 @@ import { createStudio } from '../studio.js';
 
 /* The rail in section, in scene units measured out from the sim's wall. */
 const LINER = 0.05, RAIL = 0.42, STEP = 0.12, TOP = 0.18, SKIRT = 0.3, CORNER = 0.06, OUT = LINER + RAIL + STEP;
-const TRAIL_POINTS = 910, DECAL_REACH = 1.8, GLINTS = 96, GLINT_LIFE = 0.24;
+const TRAIL_POINTS = 910, DECAL_REACH = 1.8, GLINTS = 96, GLINT_LIFE = 0.24, SEAM_H = 0.34;
 const LINER_TOP = TOP - 0.03;
 /* The divider stands as tall as the liner; the demon's posts rise above it to carry the lintel its door hangs from. */
 const FENCE_H = LINER_TOP, POST_H = 2.3 * FENCE_H, DOOR_HOLD = 0.12;
@@ -130,6 +140,15 @@ function capShape(R, ri, leg) {
   s.absarc((R + ri) / 2, -leg, (R - ri) / 2, Math.PI, Math.PI * 2, false);
   return s;
 }
+/* A flat slab of thickness t, w by d in plan, whose corners are arcs of radius r, with its edges eased; it lies in the
+   (x, z) plane, centred on the origin. The steel pan under the table is one, so its corners follow the brass caps. */
+function slab(w, d, r, t, ease) {
+  const s = new THREE.Shape(), x = w / 2 - r, z = d / 2 - r;
+  s.moveTo(x, -d / 2); s.absarc(x, -z, r, -Math.PI / 2, 0, false); s.absarc(x, z, r, 0, Math.PI / 2, false);
+  s.absarc(-x, z, r, Math.PI / 2, Math.PI, false); s.absarc(-x, -z, r, Math.PI, Math.PI * 1.5, false);
+  const g = new THREE.ExtrudeGeometry(s, { depth: t - 2 * ease, bevelEnabled: true, bevelThickness: ease, bevelSize: ease, bevelOffset: -ease, bevelSegments: 3, curveSegments: 16 });
+  return g.rotateX(-Math.PI / 2).translate(0, -t / 2 + ease, 0);
+}
 /* An end standard: a flared casting in the (z, y) plane, with a window through it. */
 function trestle(H) {
   const b = 1.66, y0 = 0.27, t = 0.37, s = new THREE.Shape();
@@ -149,7 +168,7 @@ function trestle(H) {
   return g;
 }
 
-/* The bed: honed slate with its air holes, and a graticule ruled every 50 of the lab's pixels. */
+/* The bed: honed slate and a graticule ruled every 50 of the lab's pixels. Its air holes are drilled by drillBed. */
 /* A cell-hashed grain, one value per texel, so it never forms a shape at any size. */
 const grainAt = (x, y) => { let s = ((x * 374761393 + y * 668265263) | 0) ^ 0x5bd1e995; s = Math.imul(s ^ (s >>> 13), 1274126177); return ((s ^ (s >>> 16)) >>> 0) / 4294967296; };
 let slateCloud = null, slateGrain = null;
@@ -172,11 +191,6 @@ function paintBed(renderer, W) {
   const wash = g.createRadialGradient(cw / 2, ch * 0.46, ch * 0.1, cw / 2, ch / 2, Math.hypot(cw, ch) * 0.56);
   wash.addColorStop(0, 'rgba(84,100,124,0.62)'); wash.addColorStop(0.7, 'rgba(50,62,78,0.6)'); wash.addColorStop(1, 'rgba(10,13,19,0.72)');
   g.fillStyle = wash; g.fillRect(0, 0, cw, ch);
-  const pitch = 20 * S, rise = pitch * 0.866;
-  for (let row = 0, y = rise / 2; y < ch; row++, y += rise) for (let x = row % 2 ? pitch : pitch / 2; x < cw; x += pitch) {
-    g.fillStyle = 'rgba(190,205,225,0.13)'; g.beginPath(); g.arc(x + 0.5, y + 1, 2.7, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(3,5,8,0.92)'; g.beginPath(); g.arc(x, y, 2.3, 0, Math.PI * 2); g.fill();
-  }
   e.fillStyle = '#000'; e.fillRect(0, 0, cw, ch);
   const rule = (x0, y0, x1, y1, a, w) => { e.strokeStyle = `rgba(214,184,130,${a})`; e.lineWidth = w; e.beginPath(); e.moveTo(x0, y0); e.lineTo(x1, y1); e.stroke(); };
   for (let x = 50; x < W.w; x += 50) { const major = x % 100 === 0; rule(x * S, 0, x * S, ch, major ? 0.16 : 0.07, major ? 1.6 : 1); }
@@ -192,10 +206,91 @@ function paintBed(renderer, W) {
   return { map: tex(c, true), lines: tex(l, true) };
 }
 
+/* The air holes, drilled in the bed's shader rather than painted, so they have depth at any zoom. They sit on the
+   hex grid the 2D view's table implies, 20 of the lab's pixels apart in rows 17.32 apart, every other row offset by
+   half. Each is a bore of radius 1.3 px under a 45° countersink out to 2.05 px. The countersink turns its normal
+   toward the bore, so the lamp lights its far side and leaves its near side dark, and polishes it a little. Inside,
+   the line of sight is followed down the bore to where it meets the wall, so the wall shows with true parallax: the
+   lamp lights it where its own line to the wall leaves through the opening, the room's light fades with depth, and a
+   line that clears the plate's 7 px finds the plenum below, near black. Under a pixel, the bore fades to a faint dot
+   and the countersink to the flat bed, so a far table never shimmers. */
+const BORE = { pitch: 20, rise: 17.3205, r: 1.3, rim: 2.05, depth: 7 };
+function drillBed(mat, U) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      varying vec3 vBedL; varying vec3 vEyeL; varying vec3 vAxX; varying vec3 vAxY; varying vec3 vAxZ;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vBedL = position; vEyeL = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+      vAxX = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vAxY = normalize(normalMatrix * vec3(0.0, 1.0, 0.0)); vAxZ = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vBedL; varying vec3 vEyeL; varying vec3 vAxX; varying vec3 vAxY; varying vec3 vAxZ;
+      uniform float uLabK; uniform vec2 uLabC; uniform vec3 uKeyL;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      float holeTone = 1.0;
+      {
+        const float PITCH = ${BORE.pitch.toFixed(4)}, RISE = ${BORE.rise.toFixed(4)}, RB = ${BORE.r.toFixed(4)}, RC = ${BORE.rim.toFixed(4)}, HD = ${BORE.depth.toFixed(4)};
+        vec2 hp = vBedL.xz / uLabK + uLabC;
+        float fw = max(length(fwidth(hp)) * 0.7, 1e-4);
+        float row = floor(hp.y / RISE), off = 0.5 * PITCH * (1.0 + mod(row, 2.0));
+        vec2 hq = hp - vec2(off + floor((hp.x - off) / PITCH + 0.5) * PITCH, (row + 0.5) * RISE);
+        float hr = length(hq);
+        // The countersink, a 45° cone from the rim down to the bore, while it spans more than a pixel or so.
+        float sink = clamp((RC - hr) / fw + 0.5, 0.0, 1.0) * clamp((hr - RB) / fw + 0.5, 0.0, 1.0) * (1.0 - smoothstep(0.35, 0.9, fw / (RC - RB)));
+        if (sink > 0.0) {
+          vec2 rd = hq / max(hr, 1e-4);
+          vec3 nl = normalize(vec3(-rd.x, 1.0, -rd.y));
+          normal = normalize(mix(normal, normalize(vAxX * nl.x + vAxY * nl.y + vAxZ * nl.z), sink));
+          roughnessFactor = mix(roughnessFactor, 0.4, sink);
+        }
+        // The bore: follow the line of sight down from the opening to the wall, or past the plate to the plenum.
+        float cover = clamp((RB - hr) / fw + 0.5, 0.0, 1.0) * min(1.0, 1.6 * (RB / fw) * (RB / fw));
+        if (cover > 0.0) {
+          vec3 dv = normalize(vBedL - vEyeL);
+          vec2 dh = dv.xz; float dn = max(-dv.y, 1e-3);
+          float a = dot(dh, dh), b = dot(hq, dh), c = min(dot(hq, hq) - RB * RB, 0.0);
+          float t = a > 1e-8 ? (-b + sqrt(max(b * b - a * c, 0.0))) / a : 1e6, z = dn * t;
+          float tone = 0.015;
+          if (z < HD) {
+            vec2 w = hq + dh * t;
+            vec3 nw = vec3(-w.x, 0.0, -w.y) / RB, toKey = normalize(uKeyL - vec3(vBedL.x, 0.0, vBedL.z));
+            float lit = 0.0;
+            if (toKey.y > 0.02) {
+              float e = length(w + toKey.xz / toKey.y * z);
+              lit = (1.0 - smoothstep(RB - fw, RB + fw, e)) * min(max(dot(nw, toKey), 0.0) / toKey.y, 1.6);
+            }
+            tone = 0.3 * exp(-z / (1.1 * RB)) + 0.6 * lit * exp(-z / (4.0 * RB));
+          }
+          holeTone = mix(1.0, mix(0.06, tone, 1.0 - smoothstep(0.3, 1.2, fw / RB)), cover);
+        }
+      }`)
+      .replace('#include <opaque_fragment>', `outgoingLight *= holeTone;
+      #include <opaque_fragment>`);
+  };
+}
+
 /* The balls' shared shading: twelve spots at an icosahedron's corners, carried round as a ball rolls so its turning
    shows; the one where the 2D view's spin dot sits grows and darkens while spin is shown; and a glow fed per instance. */
+/* The table's wrapped edges cut every ball there, so one half out through an edge shows only on the table, its other
+   half coming back in at the opposite edge. Each vertex is carried into the table's own frame (uTabInv undoes the
+   table's place in the scene, so the instanced balls and the tracer, a mesh of its own, land in the same frame), and
+   a fragment past a wrapped edge is dropped: uClip holds the bed's half sizes, or a far reach where the edge bounces. */
+function clipBall(sh, U) {
+  sh.uniforms.uClip = U.uClip; sh.uniforms.uTabInv = U.uTabInv;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+    varying vec3 vTab; uniform mat4 uTabInv;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+    vec4 tabP = vec4(transformed, 1.0);
+    #ifdef USE_INSTANCING
+    tabP = instanceMatrix * tabP;
+    #endif
+    vTab = (uTabInv * modelMatrix * tabP).xyz;`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    varying vec3 vTab; uniform vec2 uClip;`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (abs(vTab.x) > uClip.x || abs(vTab.z) > uClip.y) discard;`);
+}
 function shadeBall(mat, U) {
   mat.onBeforeCompile = sh => {
+    clipBall(sh, U);
     sh.uniforms.uMark = U.uMark;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       varying vec3 vBall; varying float vGlow;
@@ -211,6 +306,7 @@ function shadeBall(mat, U) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vBall; varying float vGlow; uniform float uMark;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 capC = diffuseColor.rgb;
       vec3 nb = normalize(vBall), ab = abs(nb);
       float spotC = sqrt(max(0.0, 2.0 - 2.0 * max(dot(ab, vec3(0.0, 0.5257, 0.8507)), max(dot(ab, vec3(0.5257, 0.8507, 0.0)), dot(ab, vec3(0.8507, 0.0, 0.5257)))))), spotW = fwidth(spotC) + 0.008;
       float markD = distance(nb, vec3(0.5257, 0.8507, 0.0)), markW = fwidth(markD) + 0.008;
@@ -218,7 +314,13 @@ function shadeBall(mat, U) {
       // A billiard spot: cream on the dark end of the ramp, ink on the light end.
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.9, 0.82, 0.68), vec3(0.012, 0.016, 0.024), smoothstep(0.34, 0.52, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)))), markOn);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      totalEmissiveRadiance += diffuseColor.rgb * vGlow;`);
+      totalEmissiveRadiance += diffuseColor.rgb * vGlow;`)
+      /* While an edge wraps the balls are drawn two-sided, so a cut ball's inside shows through the cut; shaded flat,
+         in its own colour lit by the seam's light, the inside reads as the solid face of the cut, not a hollow shell. */
+      .replace('#include <opaque_fragment>', `#ifdef DOUBLE_SIDED
+      if (!gl_FrontFacing) outgoingLight = capC * (0.55 + vGlow) + vec3(0.3, 0.74, 0.84) * 0.14;
+      #endif
+      #include <opaque_fragment>`);
   };
 }
 
@@ -243,6 +345,8 @@ export function createScene(E, lab) {
   const trimBrass = M.brass().clone(); trimBrass.roughnessMap = null; trimBrass.roughness = 0.34; trimBrass.envMapIntensity = 1.3; trimBrass.emissive.set(0x4a3212); trimBrass.emissiveIntensity = 0.32;
   const woodMesh = solid(new THREE.Mesh(none, walnut)), trimMesh = solid(new THREE.Mesh(none, trimBrass)), steelMesh = solid(new THREE.Mesh(none, blacked));
   const bedMat = new THREE.MeshPhysicalMaterial({ emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.68, metalness: 0.05, specularIntensity: 0.16, envMapIntensity: 0.7 });
+  const bedU = { uLabK: { value: 1 }, uLabC: { value: new THREE.Vector2() }, uKeyL: { value: new THREE.Vector3(0, 10, 0) } };
+  drillBed(bedMat, bedU);
   const bed = new THREE.Mesh(none, bedMat); bed.receiveShadow = true;
   table.add(woodMesh, trimMesh, steelMesh, bed);
   const standSteel = solid(new THREE.Mesh(none, blacked)), standBrass = solid(new THREE.Mesh(none, trimBrass));
@@ -296,9 +400,11 @@ export function createScene(E, lab) {
       for (const [y, z] of [[-0.12, -0.42], [0.12, -0.42], [-0.12, 0.42], [0.12, 0.42]]) trim.push([head, place(s * (Xp + 0.028), y, z, 0, 0, -s * Math.PI / 2)]);
     }
 
-    const liner = rail(w, h, LINER, -0.03, LINER_TOP, 0.014, 0.008), pan = roundedBox(w + 2 * (OUT - 0.08), 0.1, h + 2 * (OUT - 0.08), 0.04, 3);
+    const liner = rail(w, h, LINER, -0.03, LINER_TOP, 0.014, 0.008), pan = slab(w + 2 * (OUT - 0.08), h + 2 * (OUT - 0.08), OUT - 0.08 - LINER + CORNER, 0.1, 0.02);
     const ribX = roundedBox(w + 2 * OUT - 0.5, 0.12, 0.14, 0.03, 2), ribZ = roundedBox(0.14, 0.12, h + 2 * OUT - 0.5, 0.03, 2), boss = turned([[0.3, 0], [0.31, 0.02], [0.24, 0.05], [0.16, 0.08], [0.15, 0.2], [0.17, 0.22], [0.17, 0.27], [0.12, 0.29], [0, 0.29]], 28, 4);
     const axle = new THREE.CylinderGeometry(0.1, 0.1, 0.82, 28), dome = turned([[0.13, 0], [0.135, 0.03], [0.11, 0.07], [0.06, 0.1], [0, 0.11]], 28, 5);
+    // The pan sits 0.08 inside the skirt all round: its corners are arcs about the same centres as the brass caps',
+    // so none of it reaches out from under a cap; square, they stood 0.1 proud of each cap's curve.
     const steel = [[liner, frameAt(-0.03, LINER_TOP)], [pan, place(0, -SKIRT - 0.03, 0)]];
     for (const z of [-0.5, 0, 0.5]) steel.push([ribX, place(0, -SKIRT - 0.13, z * h * 0.92)]);
     for (const x of [-0.5, -0.25, 0.25, 0.5]) steel.push([ribZ, place(x * w * 0.96, -SKIRT - 0.13, 0)]);
@@ -340,22 +446,33 @@ export function createScene(E, lab) {
   }
 
   /* ---------- balls ---------- */
-  const U = { uMark: { value: 0 } };
+  // A ball across a wrapped edge is drawn again at the opposite edge, so the instances can outnumber the balls.
+  const U = { uMark: { value: 0 }, uClip: { value: new THREE.Vector2(1e6, 1e6) }, uTabInv: { value: new THREE.Matrix4() } }, IMG_CAP = 2 * COLL_CAP;
   const resin = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, specularIntensity: 0.6, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.95 });
   shadeBall(resin, U); resin.customProgramCacheKey = () => 'collisions-resin';
-  const glow = new Float32Array(COLL_CAP), aGlow = new THREE.InstancedBufferAttribute(glow, 1).setUsage(THREE.DynamicDrawUsage);
+  // Shadows keep the back faces whether or not the balls are drawn two-sided, so a ball never shades itself.
+  resin.shadowSide = THREE.BackSide;
+  const glow = new Float32Array(IMG_CAP), aGlow = new THREE.InstancedBufferAttribute(glow, 1).setUsage(THREE.DynamicDrawUsage);
   const spheres = new Map(), sphere = seg => {
     if (!spheres.has(seg)) { const g = new THREE.SphereGeometry(1, seg * 2, seg); g.setAttribute('aGlow', aGlow); spheres.set(seg, g); }
     return spheres.get(seg);
   };
-  const balls = solid(new THREE.InstancedMesh(sphere(16), resin, COLL_CAP));
+  const balls = solid(new THREE.InstancedMesh(sphere(16), resin, IMG_CAP));
   balls.instanceMatrix.setUsage(THREE.DynamicDrawUsage); balls.frustumCulled = false; balls.count = 0;
-  balls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(COLL_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  balls.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(IMG_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  // Their shadows are cut at a wrapped edge too, or a ball's hidden half would still shade the rail.
+  const ballDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  ballDepth.onBeforeCompile = sh => clipBall(sh, U); ballDepth.customProgramCacheKey = () => 'collisions-ball-depth';
+  balls.customDepthMaterial = ballDepth;
   table.add(balls);
 
   const brassBall = M.brass().clone(); brassBall.color.set(0xe0b463); brassBall.roughness = 0.17; brassBall.clearcoat = 0.7; brassBall.clearcoatRoughness = 0.05; brassBall.envMapIntensity = 1.5;
-  shadeBall(brassBall, U); brassBall.customProgramCacheKey = () => 'collisions-brass';
-  const heroGeo = new THREE.SphereGeometry(1, 72, 48), hero = solid(new THREE.Mesh(heroGeo, brassBall)); hero.visible = false; table.add(hero);
+  shadeBall(brassBall, U); brassBall.customProgramCacheKey = () => 'collisions-brass'; brassBall.shadowSide = THREE.BackSide;
+  // The tracer, finer and brass: up to four instances, itself and its copies across wrapped edges at a corner.
+  const heroGeo = new THREE.SphereGeometry(1, 72, 48);
+  heroGeo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(4), 1));
+  const hero = solid(new THREE.InstancedMesh(heroGeo, brassBall, 4)); hero.count = 0; hero.frustumCulled = false; hero.customDepthMaterial = ballDepth;
+  hero.instanceMatrix.setUsage(THREE.DynamicDrawUsage); table.add(hero);
 
   /* Contact decals: dark at the touch point, with the ball's colour bouncing off the bed around it. */
   const decalMat = new THREE.ShaderMaterial({
@@ -373,25 +490,27 @@ export function createScene(E, lab) {
       }`,
   });
   const decalGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const decals = new THREE.InstancedMesh(decalGeo, decalMat, COLL_CAP);
+  const decals = new THREE.InstancedMesh(decalGeo, decalMat, IMG_CAP);
   decals.instanceMatrix.setUsage(THREE.DynamicDrawUsage); decals.frustumCulled = false; decals.count = 0; decals.renderOrder = 1;
-  decals.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(COLL_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  decals.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(IMG_CAP * 3), 3).setUsage(THREE.DynamicDrawUsage);
   table.add(decals);
 
   /* The bed's reflection of the balls: each ball mirrored in the bed, then slid along the view ray onto it, so it
      lands exactly where a mirror would show it, tilted or not, and takes its depth from the bed. */
   const ghostMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
-    uniforms: { uEye: { value: new THREE.Vector3() }, uGain: { value: 2.4 } },
-    vertexShader: `uniform vec3 uEye; varying vec3 vC, vV; varying float vH;
+    uniforms: { uEye: { value: new THREE.Vector3() }, uGain: { value: 2.4 }, uClip: U.uClip },
+    vertexShader: `uniform vec3 uEye; varying vec3 vC, vV, vP; varying float vH;
       void main(){
-        vec4 p = instanceMatrix * vec4(position, 1.0);
+        vec4 p = instanceMatrix * vec4(position, 1.0); vP = p.xyz;
         vec3 m = vec3(p.x, -p.y, p.z), q = uEye + (m - uEye) * (uEye.y - 0.002) / (uEye.y - m.y);
         vC = instanceColor; vV = uEye - q; vH = p.y / length(instanceMatrix[0].xyz);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0);
       }`,
-    fragmentShader: `uniform float uGain; varying vec3 vC, vV; varying float vH;
+    fragmentShader: `uniform float uGain; uniform vec2 uClip; varying vec3 vC, vV, vP; varying float vH;
       void main(){
+        // The reflection of a ball's half past a wrapped edge is cut with the ball.
+        if (abs(vP.x) > uClip.x || abs(vP.z) > uClip.y) discard;
         float F = 0.05 + 0.95 * pow(1.0 - clamp(normalize(vV).y, 0.0, 1.0), 4.0);
         gl_FragColor = vec4(vC * min(0.3, uGain * F) * pow(smoothstep(1.7, 0.1, vH), 1.6), 1.0);
         #include <colorspace_fragment>
@@ -399,8 +518,8 @@ export function createScene(E, lab) {
   });
   const ghosts = new THREE.InstancedMesh(sphere(10), ghostMat, 1);
   ghosts.instanceMatrix = balls.instanceMatrix; ghosts.instanceColor = balls.instanceColor;
-  const heroGhost = new THREE.InstancedMesh(sphere(16), ghostMat, 1); heroGhost.count = 0;
-  heroGhost.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+  const heroGhost = new THREE.InstancedMesh(sphere(16), ghostMat, 4); heroGhost.count = 0;
+  heroGhost.instanceMatrix = hero.instanceMatrix; heroGhost.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(12), 3);
   for (const g of [ghosts, heroGhost]) { g.frustumCulled = false; g.renderOrder = 0.5; table.add(g); }
   const eye = new THREE.Vector3();
 
@@ -433,13 +552,15 @@ export function createScene(E, lab) {
       let vs = 0;
       for (let i = 0; i < n; i++) vs += VX[i] * VX[i] + VY[i] * VY[i];
       const ref = 2.2 * Math.sqrt(vs / Math.max(1, n)) || 1, floor = Math.max(30, ref * 0.2), hw = P.hw + LINER / 2, hh = P.hh + LINER / 2;
+      const wx = lab.wrapX(), wy = lab.wrapY();
       for (let i = 0; i < n; i++) {
         const r = R[i], vx = VX[i], vy = VY[i], x = (X[i] - P.cx) * k, z = (Y[i] - P.cy) * k;
-        // Moving off a wall it could have reached since the last frame: the bounce itself is not recorded.
-        if (vx > floor && X[i] - r < vx * step) emit(-hw, z, false, Math.min(1, vx / ref));
-        else if (-vx > floor && w - X[i] - r < -vx * step) emit(hw, z, false, Math.min(1, -vx / ref));
-        if (vy > floor && Y[i] - r < vy * step) emit(x, -hh, true, Math.min(1, vy / ref));
-        else if (-vy > floor && h - Y[i] - r < -vy * step) emit(x, hh, true, Math.min(1, -vy / ref));
+        // Moving off a wall it could have reached since the last frame: the bounce itself is not recorded. A wrapped
+        // edge has no wall, and a ball just in through it is moving away from it.
+        if (!wx && vx > floor && X[i] - r < vx * step) emit(-hw, z, false, Math.min(1, vx / ref));
+        else if (!wx && -vx > floor && w - X[i] - r < -vx * step) emit(hw, z, false, Math.min(1, -vx / ref));
+        if (!wy && vy > floor && Y[i] - r < vy * step) emit(x, -hh, true, Math.min(1, vy / ref));
+        else if (!wy && -vy > floor && h - Y[i] - r < -vy * step) emit(x, hh, true, Math.min(1, -vy / ref));
         // Off the divider's rail, or off the demon's door when it turned the ball away.
         if (F) {
           const dx = X[i] - F.x;
@@ -473,6 +594,33 @@ export function createScene(E, lab) {
   }
 
   const trail = createRibbons(TRAIL_POINTS, { width: 1.7 }); trail.mesh.renderOrder = 2; table.add(trail.mesh);
+
+  /* ---------- the seams ---------- */
+  /* A wrapped edge is open: a curtain of faint light stands on it, brightest at the bed and fading upward, and the
+     balls pass into it and out of the curtain at the opposite edge, cut where they cross (clipBall). */
+  const seamMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 vQ; void main(){ vQ = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec2 vQ;
+      void main(){
+        float a = (0.5 * exp(-vQ.y * 9.0) + 0.16 * exp(-vQ.y * 2.4)) * smoothstep(0.0, 0.03, min(vQ.x, 1.0 - vQ.x));
+        gl_FragColor = vec4(vec3(0.3, 0.74, 0.84) * a, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const seamGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const seams = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(seamGeo, seamMat); m.visible = false; m.renderOrder = 3; table.add(m); return m; });
+  function syncSeams(P) {
+    const wx = lab.wrapX(), wy = lab.wrapY();
+    for (let s = 0; s < 4; s++) {
+      const m = seams[s], across = s < 2, sg = s % 2 ? 1 : -1;
+      m.visible = across ? wx : wy;
+      if (!m.visible) continue;
+      // Just inside the liner, so the curtain lies on the steel's face rather than in it.
+      if (across) { m.position.set(sg * (P.hw - 0.002), 0, 0); m.rotation.set(0, Math.PI / 2, 0); m.scale.set(2 * P.hh, SEAM_H, 1); }
+      else { m.position.set(0, 0, sg * (P.hh - 0.002)); m.rotation.set(0, 0, 0); m.scale.set(2 * P.hw, SEAM_H, 1); }
+    }
+  }
 
   /* ---------- the divider ---------- */
   // Two lengths of blackened rail across the bed, brass posts at the opening's ends, and for the demon a lintel and a
@@ -543,6 +691,7 @@ export function createScene(E, lab) {
     turn(q, dz * ir, -da, -dx * ir);
   }
   let seg = 0, reflective = false;
+  const IMG = new Float64Array(8);
   function pickDetail(n, rmax) {
     const want = (rmax * 0.6 + 7.5) * (0.4 + 0.75 * E.tier.detail), cap = Math.sqrt(300000 * E.tier.detail / Math.max(40, n) / 4);
     let s = LOD[0];
@@ -563,44 +712,58 @@ export function createScene(E, lab) {
     pickDetail(n, rtop);
     const vref = 2.2 * Math.sqrt(v2 / Math.max(1, n)) || 1, sref = 2.2 * Math.sqrt(s2 / Math.max(1, n)) || 1, eref = 5 * ke / Math.max(1, n) || 1;
     U.uMark.value = lab.p.mu > 0 || s2 / Math.max(1, n) > 4 ? 1 : 0;
-    const mb = balls.instanceMatrix.array, cb = balls.instanceColor.array, md = decals.instanceMatrix.array, cd = decals.instanceColor.array;
-    let c = 0;
+    const mb = balls.instanceMatrix.array, cb = balls.instanceColor.array, md = decals.instanceMatrix.array, cd = decals.instanceColor.array, mh = hero.instanceMatrix.array;
+    // Each ball's images: itself, and with wrapped edges a copy across each edge it overlaps (offsets in the lab's px).
+    const wx = lab.wrapX(), wy = lab.wrapY(), W = lab.w, H = lab.h;
+    let c = 0, e = 0, h = 0;
     for (let i = 0; i < n; i++) {
       const r = R[i] * k, x = (X[i] - cx) * k, z = (Y[i] - cy) * k, sp = Math.hypot(VX[i], VY[i]);
       const t = mode === 'speed' ? sp / vref : mode === 'spin' ? Math.abs(OM[i] * R[i]) / sref : (rmax > rmin ? (R[i] - rmin) / (rmax - rmin) : 0.5);
       const b = Math.min(BINS - 1, (t * BINS) | 0) * 3, hot = i === tr, sc = mode === 'side' ? sideL[lab.kind[i]] : null;
       const cr = hot ? heroL[0] : sc ? sc[0] : rampL[b], cg = hot ? heroL[1] : sc ? sc[1] : rampL[b + 1], cl = hot ? heroL[2] : sc ? sc[2] : rampL[b + 2];
-      const q = i * 16, s = r * DECAL_REACH;
-      md[q] = s; md[q + 5] = 1; md[q + 10] = s; md[q + 12] = x - 0.1 * r; md[q + 13] = 0.004; md[q + 14] = z + 0.06 * r; md[q + 15] = 1;
-      cd[i * 3] = cr; cd[i * 3 + 1] = cg; cd[i * 3 + 2] = cl;
+      const ox = wx ? (X[i] < R[i] ? W : X[i] > W - R[i] ? -W : 0) : 0, oy = wy ? (Y[i] < R[i] ? H : Y[i] > H - R[i] ? -H : 0) : 0;
+      let m = 2; IMG[0] = 0; IMG[1] = 0;
+      if (ox) { IMG[m++] = ox * k; IMG[m++] = 0; }
+      if (oy) { IMG[m++] = 0; IMG[m++] = oy * k; }
+      if (ox && oy) { IMG[m++] = ox * k; IMG[m++] = oy * k; }
       roll(i, X, Y, A);
       const qi = i * 4, a = quat[qi], bq = quat[qi + 1], cq = quat[qi + 2], d = quat[qi + 3];
-      if (hot) { hero.position.set(x, r, z); hero.scale.setScalar(r); hero.quaternion.set(a, bq, cq, d); continue; }
-      const a2 = a + a, b2 = bq + bq, c2 = cq + cq, aa = a * a2, ab = a * b2, ac = a * c2, bb = bq * b2, bc = bq * c2, cc = cq * c2, da = d * a2, db = d * b2, dc = d * c2, o = c * 16;
-      mb[o] = (1 - bb - cc) * r; mb[o + 1] = (ab + dc) * r; mb[o + 2] = (ac - db) * r; mb[o + 3] = 0;
-      mb[o + 4] = (ab - dc) * r; mb[o + 5] = (1 - aa - cc) * r; mb[o + 6] = (bc + da) * r; mb[o + 7] = 0;
-      mb[o + 8] = (ac + db) * r; mb[o + 9] = (bc - da) * r; mb[o + 10] = (1 - aa - bb) * r; mb[o + 11] = 0; mb[o + 12] = x; mb[o + 13] = r; mb[o + 14] = z; mb[o + 15] = 1;
-      cb[c * 3] = cr; cb[c * 3 + 1] = cg; cb[c * 3 + 2] = cl;
-      glow[c] = Math.min(1, R[i] * R[i] * sp * sp / eref) * 0.32;
-      c++;
+      const a2 = a + a, b2 = bq + bq, c2 = cq + cq, aa = a * a2, ab = a * b2, ac = a * c2, bb = bq * b2, bc = bq * c2, cc = cq * c2, da = d * a2, db = d * b2, dc = d * c2;
+      const gl = Math.min(1, R[i] * R[i] * sp * sp / eref) * 0.32, s = r * DECAL_REACH;
+      for (let g = 0; g < m; g += 2) {
+        const ix = x + IMG[g], iz = z + IMG[g + 1];
+        if (e < IMG_CAP) {
+          const q = e * 16;
+          md[q] = s; md[q + 5] = 1; md[q + 10] = s; md[q + 12] = ix - 0.1 * r; md[q + 13] = 0.004; md[q + 14] = iz + 0.06 * r; md[q + 15] = 1;
+          cd[e * 3] = cr; cd[e * 3 + 1] = cg; cd[e * 3 + 2] = cl; e++;
+        }
+        let M = mb, o = c * 16;
+        if (hot) { M = mh; o = h * 16; h++; } else if (c >= IMG_CAP) continue; else { cb[c * 3] = cr; cb[c * 3 + 1] = cg; cb[c * 3 + 2] = cl; glow[c] = gl; c++; }
+        M[o] = (1 - bb - cc) * r; M[o + 1] = (ab + dc) * r; M[o + 2] = (ac - db) * r; M[o + 3] = 0;
+        M[o + 4] = (ab - dc) * r; M[o + 5] = (1 - aa - cc) * r; M[o + 6] = (bc + da) * r; M[o + 7] = 0;
+        M[o + 8] = (ac + db) * r; M[o + 9] = (bc - da) * r; M[o + 10] = (1 - aa - bb) * r; M[o + 11] = 0; M[o + 12] = ix; M[o + 13] = r; M[o + 14] = iz; M[o + 15] = 1;
+      }
     }
-    hero.visible = tr >= 0; wasN = n;
-    balls.count = ghosts.count = c; decals.count = n;
-    if (tr >= 0) {
-      heroGhost.count = 1; hero.updateMatrix(); heroGhost.instanceMatrix.array.set(hero.matrix.elements); heroGhost.instanceMatrix.needsUpdate = true;
-      heroGhost.instanceColor.array.set(heroL); heroGhost.instanceColor.needsUpdate = true;
-    } else heroGhost.count = 0;
-    flag(balls.instanceMatrix, c * 16); flag(balls.instanceColor, c * 3); flag(aGlow, c); flag(decals.instanceMatrix, n * 16); flag(decals.instanceColor, n * 3);
+    wasN = n;
+    balls.count = ghosts.count = c; decals.count = e; hero.count = heroGhost.count = h;
+    if (h) { flag(hero.instanceMatrix, h * 16); for (let g = 0; g < h; g++) heroGhost.instanceColor.array.set(heroL, g * 3); heroGhost.instanceColor.needsUpdate = true; }
+    flag(balls.instanceMatrix, c * 16); flag(balls.instanceColor, c * 3); flag(aGlow, c); flag(decals.instanceMatrix, e * 16); flag(decals.instanceColor, e * 3);
   }
   function syncTrail(view, P) {
     trail.setResolution(view.w * view.pr, view.h * view.pr); trail.begin();
-    const tn = lab.tn, T = lab.trail, k = P.k;
+    const tn = lab.tn, T = lab.trail, k = P.k, W = lab.w / 2, H = lab.h / 2;
     if (lab.tracer >= 0 && tn > 1) {
+      // A new strip wherever the tracer went out through a wrapped edge and came back in at the other.
+      let lx = NaN, ly = NaN;
+      const at = (x, y, a, wd) => {
+        if (Math.abs(x - lx) > W || Math.abs(y - ly) > H) trail.strip();
+        trail.point((x - P.cx) * k, 0.012, (y - P.cy) * k, 1.1, 0.62, 0.2, a, wd); lx = x; ly = y;
+      };
       for (let c = 0; c < tn; c++) {
         const i = (lab.th - tn + c + 900) % 900, f = c / (tn - 1);
-        trail.point((T[i * 2] - P.cx) * k, 0.012, (T[i * 2 + 1] - P.cy) * k, 1.1, 0.62, 0.2, 0.2 + 0.65 * f * f, 0.7 + 0.8 * f);
+        at(T[i * 2], T[i * 2 + 1], 0.2 + 0.65 * f * f, 0.7 + 0.8 * f);
       }
-      trail.point((lab.x[lab.tracer] - P.cx) * k, 0.012, (lab.y[lab.tracer] - P.cy) * k, 1.1, 0.62, 0.2, 0.85, 1.5);
+      at(lab.x[lab.tracer], lab.y[lab.tracer], 0.85, 1.5);
       trail.strip();
     }
     trail.end();
@@ -657,7 +820,7 @@ export function createScene(E, lab) {
   const lever3 = lab.lever3;
   // Under the table nothing on the bed can be seen in the floor's mirror, so the mirror pass leaves it all out: with
   // a crowded table it was redrawing every ball, decal and reflection a second time for nothing.
-  if (studio.floor) studio.floor.hide.push(balls, hero, decals, ghosts, heroGhost, glints, trail.mesh, ...fenceParts);
+  if (studio.floor) studio.floor.hide.push(balls, hero, decals, ghosts, heroGhost, glints, trail.mesh, ...fenceParts, ...seams);
 
   return {
     scene, studio, exposure: 1, bloom: { strength: 0.12, radius: 0.5, threshold: 1 },
@@ -668,11 +831,18 @@ export function createScene(E, lab) {
       table.position.set(P.o[0], P.o[1], P.o[2]); table.rotation.x = P.a; table.updateMatrixWorld();
       cam = view.camera; vw = view.w; vh = view.h;
       eye.copy(view.camera.position); table.worldToLocal(eye); ghostMat.uniforms.uEye.value.copy(eye);
+      // The bores read the lab's pixels and where the lamp stands, in the table's own frame.
+      bedU.uLabK.value = P.k; bedU.uLabC.value.set(P.cx, P.cy); table.worldToLocal(studio.key.getWorldPosition(bedU.uKeyL.value));
       ghosts.visible = heroGhost.visible = reflective && eye.y > 0.05;
+      // A wrapped edge cuts the balls at the bed's edge; a bouncing one never needs to.
+      U.uTabInv.value.copy(table.matrixWorld).invert(); U.uClip.value.set(lab.wrapX() ? P.hw : 1e6, lab.wrapY() ? P.hh : 1e6);
+      // Two-sided only while an edge wraps, so a bouncing table pays nothing for the cut balls' faces.
+      const side = lab.wrapX() || lab.wrapY() ? THREE.DoubleSide : THREE.FrontSide;
+      if (resin.side !== side) { resin.side = brassBall.side = side; resin.needsUpdate = brassBall.needsUpdate = true; }
       const want = lab.lever ? 1 : lab.leverHot ? 0.6 : 0;
       leverGlow = reduceMotion ? want : leverGlow + (want - leverGlow) * (1 - Math.exp(-view.dt * 14));
       leverBrass.emissive.copy(leverRest).lerp(leverHot, leverGlow); leverBrass.emissiveIntensity = 0.32 + 0.4 * leverGlow;
-      syncBalls(P); syncGlints(P, view.dt); syncTrail(view, P); syncFence(P, view.dt);
+      syncBalls(P); syncGlints(P, view.dt); syncTrail(view, P); syncFence(P, view.dt); syncSeams(P);
     },
     onTier(tier) { reflective = tier.reflect > 0; decalMat.uniforms.uBleed.value = reflective ? 0.22 : 0.14; },
     dispose() {
@@ -680,9 +850,9 @@ export function createScene(E, lab) {
       studio.dispose(); fill.dispose(); trail.dispose(); resin.dispose(); leverBrass.dispose(); brassBall.dispose(); blacked.dispose(); bedMat.dispose(); walnut.dispose(); trimBrass.dispose(); decalMat.dispose(); glintMat.dispose(); ghostMat.dispose(); poolMat.dispose(); poolTex.dispose();
       for (const g of spheres.values()) g.dispose();
       for (const m of [woodMesh, trimMesh, steelMesh, bed, standSteel, standBrass, lever]) if (m.geometry !== none) m.geometry.dispose();
-      heroGeo.dispose(); decalGeo.dispose(); poolGeo.dispose(); none.dispose(); unitBox.dispose(); unitPost.dispose(); doorBrass.dispose();
+      heroGeo.dispose(); decalGeo.dispose(); seamGeo.dispose(); seamMat.dispose(); ballDepth.dispose(); poolGeo.dispose(); none.dispose(); unitBox.dispose(); unitPost.dispose(); doorBrass.dispose();
       if (bedTex.map) { bedTex.map.dispose(); bedTex.lines.dispose(); }
-      heroGhost.dispose(); balls.dispose(); decals.dispose(); glints.dispose();
+      heroGhost.dispose(); hero.dispose(); balls.dispose(); decals.dispose(); glints.dispose();
     },
   };
 }
