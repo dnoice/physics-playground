@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.28)
+    - Title: Architecture Guide (digiSpace Edition - v2.29)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      inverse masses and weights, each link's tension and the pins' pull,
+      the Hanging chain and Loaded span as lines with their fits, weights
+      as objects, and the lines and weights in 3D.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       light gate, section, fan and twins, flip map and its hover reading,
       the gate as the object 'gate' and its 3D grip, gate3 among what a
@@ -701,7 +705,7 @@ lab's own fields:
   `numberPosts` for states saved before posts had them), Waves' source and
   probe ids (one counter, `srcId`, so an id names either),
   Chaos's copy index (fixed for a scene) with its light gate, `'gate'`, and
-  Cloth's pinned point index.
+  Cloth's pinned point index, with a weight as `CL_WID` plus its point's.
 - **One way in.** `chooseObject(lab, id)` in `js/shell/details.js` calls
   `lab.select(id)`, announces the change and redraws Inspect at once; the
   close button, the Select tool and the list all use it. A lab's own tool
@@ -1164,6 +1168,43 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   At the Poincaré section's energy the one large island lies at the
   section's centre, θ₂ = 0 and ω₂ = 0, where Land on an island sends the
   copies; a scan of the section found most other starts in the sea.
+- Cloth gives every point an inverse mass `im`: 1 for a bare 5 g point
+  (`CL_PT_G`), and 5/(5 + g) for one carrying g grams (`setWeight()`, which
+  keeps the grams in `wt`). A link's correction c = (d − L₀)/(w_a + w_b),
+  with w zero at a pin or a held point, moves each end by its own share w.
+  The wind's push is scaled by w as well, since it pushes on the cloth and
+  not on the weight; gravity is not, and every point falls at g.
+- `T[k]` sums link k's corrections c over one step's passes, so T/Δt² is the
+  link's tension in point masses times px/s², and `tensionN(k)` gives it in
+  newtons (`N_PER`, 5 g at 9.81/900 m a pixel). `pinPullN()` adds up the
+  upward part of every link with one end on a pin; `hungN()` is g times the
+  mass of every free point, weights and deck included. `weighable()` names
+  what keeps the two apart, or returns null: no pins, wind, a held point or
+  the ball, a point on the floor, or a point still moving faster than
+  1 px/s.
+- The Hanging chain and the Loaded span are lines. `buildLine()` lays one
+  row of points between pins at both ends, `line` names which, and
+  `hL[k] = k` names the links. The chain's links are equal, ℓ/L each, with
+  ℓ 1.46 times the span D. The span's are the chords, at equal steps of x,
+  of the parabola whose length is ℓ, its sag found by bisection; every inner
+  point carries `DECK_G` (40 g), its step of the deck (`deckG(i)`), so a
+  weight's own grams are `wt` less that (`hungG(i)`). Both start in a V.
+- `lineFit()`, cached per step and point count, fits the catenary and the
+  parabola through a line's pins and lowest point and gives the RMS
+  distance of the points from each as a share of D (`rmsCat`, `rmsPar`).
+  It also gives the catenary of the line's own length and span (`aL` and
+  its sag `hL`, from 2a sinh(D/2a) = ℓ by bisection), whether the load is
+  even, and the fastest point's speed. It is null unless the line is whole
+  and pinned at both ends and nowhere else. The prototype that set the
+  tolerances found the chain within 0.025 % of D of its catenary, the span
+  within 0.023 % of its parabola, each about 1.5 % off the other curve,
+  and the pins' pull within 0.1 % of the weight.
+- In 3D a line keeps no relief: the scene skips its solve, lays every point
+  on the plane and draws the links as cords with a bead at every point
+  (the pools named `cords` and `knots`). The chain hangs from the
+  hammock's posts; the span adds a deck at `deckY` and a steel hanger from
+  every inner point (`hangers`). On any scene each weight is a brass body
+  (`weights`) on a hook below its point, sized by `bobOf()`.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.28)
+    - Title: Changelog (digiSpace Edition - v2.29)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.29.0: the cloth's 3D stage kept from going black after a tear, and
+      Cloth made more involved, with the Weight tool, each link's tension
+      and the pins' pull, the hanging chain and the loaded span against the
+      catenary and the parabola, and both in 3D.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
       2.28.0: Chaos made more involved, with a light gate, the Poincaré
       section and a fan of copies with their twins, the flip map, and the
@@ -131,6 +136,152 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.29.0 (12/04/2026)
+
+Two requests. The first was a bug report: in 3D the cloth's stage could go
+black after a tear, once the view was moved or zoomed. The second, from the
+overnight brief: take Cloth through the same pass that made Collisions,
+Fluid, Waves and Chaos more involved. The lab gains an instrument, the
+Weight tool, and two scenes whose shapes the Math page can name: the
+hanging chain and the loaded span.
+
+### The black stage after a tear
+
+- A tear can leave a node of the sheet with both side links cut, so its
+  spans collapse or run parallel and their cross product is zero. The
+  shader normalized that zero to NaN, and the bloom, which blurs the frame
+  at half float, spread one NaN pixel until the whole stage was black. On
+  software GL the frame stopped changing instead.
+- Every normal now starts as (0, 0, 1), and a node with no span of its own
+  keeps its last normal, so none is ever zero. A cord between two nodes on
+  one spot is drawn as a short stub rather than a matrix with no axis, and
+  Waves' wall tops take a fallback normal where two segments double back.
+- Measured on a GPU at Ultra: before the fix, the stage went black on the
+  third cut. After it, 48 cuts across 8 curtains left no zero normal, and
+  the darkest frame kept a mean of 34.7 of 255.
+
+### The Weight tool
+
+**Weight** (W) joins Cloth's tools, with a weight glyph. Click a point to
+hang a brass weight from it, and click the point or its weight again to
+take it off. The **Weight** slider, in a new Weights group, sets what it
+hangs, from 10 g to 1 kg, and **Take off every weight** clears them.
+
+- **Each point has its own mass.** Every point of the cloth weighs 5 g, and
+  a weight adds its grams to its point's. The solver keeps an inverse mass
+  for each point, and a link moves its two ends in proportion to them, so a
+  weighted point gives way less than a bare one. The wind's push is scaled
+  the same way; gravity is not.
+- **Each link's tension.** Every step, each link adds up the corrections it
+  makes; over the step squared, that is its tension. The links from the
+  pins give the pins' pull in newtons, and at rest it is the weight of
+  everything below them. **Hung weight** and **Pins pull up** join the
+  readouts, and `weights`, `hung_N` and `pin_pull_N` join the datasets.
+- **When it weighs.** The reading waits for still air, a cloth clear of the
+  floor, nothing held and every point at rest; until then the Math page
+  says which is missing.
+- **Inspect.** Click a weight with any tool, or pick it in the objects
+  list, now **Pins and weights**. It reads the weight's mass, its weight,
+  and the pull and stretch of the link above it, with Take off this weight.
+- **In 3D** each weight is a turned brass body on a hook below its point,
+  on any scene.
+
+### Two new scenes
+
+- **Hanging chain** hangs a chain of equal links between two pins, 1.46
+  times as long as the span. It starts in a V and settles on the catenary
+  through its pins and lowest point, 0.025 % of the span off it, with its
+  sag within 0.05 % of the one its length and span predict. The parabola
+  through the same points is 1.5 % off.
+- **Loaded span** hangs a walnut deck from a cable, on a steel hanger at
+  every point, at equal steps across the span; each step of the deck weighs
+  40 g. That load is spread evenly across the span rather than along the
+  cable, so the cable takes the parabola, 0.023 % of the span off it, and
+  the catenary is the curve 1.5 % off.
+- **In 3D** both hang between the hammock's turned posts as a cord with a
+  bead at every point, in the plane, with no relief. The span's deck rides
+  on steel stringers below the cable.
+- **Catenary and parabola** (in Display, on by default) draws both curves
+  through a chain's or span's pins and lowest point, with how far the line
+  lies off each, labelled in the bowl between the pins.
+
+### The Math page, the Story and the experiment
+
+- **Three checks.** The chain's sag against the catenary of its length and
+  span, to 1 %; the span's cable against the parabola, to 0.2 % of the
+  span; and the pins' pull against the weight they hold, to 1 %. Each says
+  why it waits: another scene, a broken line, an uneven load, a cloth still
+  moving.
+- The constraint's formula now carries the inverse masses,
+  w_a/(w_a + w_b).
+- **The Story** tells when the chain settles on its catenary and the span
+  on its parabola, each with math rows (the curve, a from the length, the
+  predicted and measured sag, and how far off each curve), and when the
+  pins carry every gram hung.
+- **Weigh a weight by its pins**, in Hanging chain: hang 200 g or more, let
+  the chain come to rest, and the pins' pull must meet the weight within
+  1 %.
+
+### Around the lab
+
+- Every scene sets its own damping, gusts and tearing, since a preset sets
+  only what it names. The chain and the span run 24 passes with a damping
+  of 0.03.
+- Snapshots carry every point's weight and the Weight slider.
+- The icon subset gains `weight`, the 92nd glyph, for the tool, the Weights
+  group and the weighed moment; the catenary and parabola moments use
+  `linear_scale`. The icon guide also lists Chaos's `grain` and `sensors`,
+  which 2.28.0 added to the subset.
+- Cloth's 3D pools carry names, `cords`, `knots`, `weights` and `hangers`,
+  for the checks to find.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The lines.** `chain_hangs_as_catenary` settles the chain for 8 s and finds it within 0.1 % of the span of its catenary, over 1 % off the parabola, with its sag within 0.2 % of the one its length predicts; `span_hangs_as_parabola` finds the reverse for the span. **The weight.** `pins_carry_the_weight` hangs 200 g at the chain's middle and meets its weight with the pins' pull within 0.5 %, the load no longer even; `weighing_waits_for_still_air` turns on the wind and finds the reading held back with a reason. |
+| `notebook.py` | **Cloth's panels.** `cloth_catenary_check_agrees`, `cloth_parabola_check_agrees` and `cloth_pins_check_agrees` run each scene and read its Math check as agreeing. |
+| `interact.py` | **The tool.** `weight_tool_hangs_a_weight` presses W and clicks the chain's lowest point, and finds the slider's 100 g hung there; `weight_tool_takes_it_off` clicks it again and finds no weight. |
+| `world.py` | **The black stage.** `cloth_torn_node_keeps_a_normal` cuts both side links of one node at Low, with bloom, and finds every drawn normal of unit length; `cloth_stage_lit_after_the_tear` finds the stage lit and changing with a zoom. **The lines in 3D.** `span_3d_hangs_its_deck` finds the span as cords and beads with no sheet, a hanger from every inner point and no weight; `chain_3d_draws_its_weights` hangs two weights and finds two bodies on two hooks, every matrix finite and the stage lit. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 92 glyphs, and the staged site with its twelve stamps at
+`?v=2.29.0`.
+
+**These pass in full:**
+
+- check 128
+- notebook 36
+- interact 26
+- workspace 108
+- labs3 41
+- boot 47
+- nav 45, run alone
+- planets 38
+- hud 22
+- capture 70, on its fourth run
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 142 of 143: `video_saves_from_3d`, as in 2.25.0.
+- **shell**, 175 of 180: the same five as 2.27.0's and 2.28.0's, from a
+  headless page drawing under 10 frames a second.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **nav** missed `gravity_wheel_syncs_zoom` by a point, reading 93 % while
+  the readout showed 92 %, while other suites ran beside it. Run alone it
+  passes 45 of 45.
+- **capture** stopped three times at the Library, where the figure-eight's
+  dataset had not been saved, once on a build of 2.28.0 with only the
+  black-stage fix. It passed 70 of 70 on the fourth run. Gravity's capture
+  is untouched here; the save is worth a look when the machine is loaded.
+- **world**'s check of the fix ran first on a build with only the fix, where
+  it passed 140 of 141, `video_saves_from_3d` aside.
 
 ## 2.28.0 (12/04/2026)
 

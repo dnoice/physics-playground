@@ -15,7 +15,9 @@
     - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       cloth's black stage: a node with both side links cut keeps a unit
       normal at a tier with bloom, and the stage still draws and changes
-      with a zoom after the tear.
+      with a zoom after the tear. The chain and span hang as beaded cords
+      with no sheet, the span with a hanger from every inner point, and two
+      weights on the chain are drawn on hooks of their own.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       light gate on the 3D dial: the grab cursor and a brighter beam on its
       post, a drag round the pivot that turns, selects and announces it,
@@ -862,6 +864,25 @@ with sync_playwright() as p:
     lit1 = pg.evaluate(LIT)
     ok("cloth_torn_node_keeps_a_normal", nm["bloom"] and nm["used"] > 0 and nm["off"] == 0, nm)
     ok("cloth_stage_lit_after_the_tear", lit0 > 0.02 and abs(lit1 - lit0) > 0.01, (round(lit0, 3), round(lit1, 3)))
+    ctx.close()
+
+    # The chain and the span hang as cords with a bead at every point and no sheet. The span's deck hangs from every
+    # inner point; a weight on the chain is a body below its point, on a hook of its own.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="high", lab="cloth")
+    settle(pg, IS3D, 30000)
+    LINE3 = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('cloth').scene, L = {P}.active; let sheet = null;
+      S.traverse(o => {{ if (o.isMesh && o.geometry.attributes.aFold) sheet = o; }});
+      const n = k => S.getObjectByName(k), w = n('weights'), m = w.instanceMatrix.array;
+      let fin = true; for (let j = 0; j < w.count * 16; j++) if (!Number.isFinite(m[j])) fin = false;
+      return {{ line: L.line, n: L.n, sheet: sheet.visible, cords: n('cords').count, knots: n('knots').count, weights: w.count, hangers: n('hangers').count, fin }}; }})()"""
+    pg.evaluate(f"{P}.preset('span')"); pg.wait_for_timeout(1500)
+    r = pg.evaluate(LINE3)
+    ok("span_3d_hangs_its_deck", r["line"] == "span" and not r["sheet"] and r["cords"] == r["n"] - 1 and r["knots"] == r["n"] and r["hangers"] == r["n"] - 2 and r["weights"] == 0, r)
+    pg.evaluate(f"{P}.preset('chain')"); pg.wait_for_timeout(1000)
+    pg.evaluate(f"(() => {{ const L = {P}.active; L.setWeight(L.n >> 1, 300); L.setWeight(5, 100); }})()"); pg.wait_for_timeout(1500)
+    r, lit = pg.evaluate(LINE3), pg.evaluate(LIT)
+    ok("chain_3d_draws_its_weights", r["line"] == "chain" and not r["sheet"] and r["weights"] == 2 and r["hangers"] == 2 and r["fin"] and lit > 0.02, (r, round(lit, 3)))
     ctx.close()
 
     # Soak: every scene of every lab, twice, drawn each time so its resources exist. The second lap must not grow.

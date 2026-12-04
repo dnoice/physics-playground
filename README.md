@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.28)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.29)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,10 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      release badge at 2.29.0; Cloth's Weight tool, Hanging chain and Loaded
+      span, the catenary and the parabola, its scene row, 3D apparatus,
+      Story and selection rows.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       release badge at 2.28.0; Chaos's light gate, Poincaré section, fan
       of copies and flip map, its scene row, caption, 3D apparatus, Story,
@@ -211,8 +215,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.28.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.28.0">
+    <img src="https://img.shields.io/badge/release-v2.29.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.29.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -361,7 +365,7 @@ pictured below; each image is a 3D capture from the playground.
 | 3 | Fluid | Smoothed-particle hydrodynamics with a GPU liquid surface, floats that ride by Archimedes, and a map of where the energy is | Dam break, Obstacle course, Droplet splash, Twin columns, Zero-g collision, Floats |
 | 4 | Waves | The 2D wave equation on a grid | Open tank, Double slit, Single slit, Two sources, Phased array, Glass lens, Moving source, Standing waves, Elliptical mirror, Beats |
 | 5 | Chaos | Double pendulums, their phase map, a light gate and its Poincaré section | Sensitive start, Near inverted, Small swing, Normal mode, Poincaré section, Flip map |
-| 6 | Cloth | Verlet cloth that stretches, tears and can be cut | Curtain, Hammock, Flag in wind, Fragile net |
+| 6 | Cloth | Verlet cloth that stretches, tears and can be cut, and chains that carry hung weights | Curtain, Hammock, Flag in wind, Fragile net, Hanging chain, Loaded span |
 | 7 | Fields | Point charges, electric potential, field lines and the Lorentz force | Dipole, Quadrupole, Parallel plates, Cyclotron motion, E × B drift, Grad-B drift |
 
 Every lab includes live readings, a narrator that tells the story of the
@@ -603,6 +607,53 @@ flip map is finished. Two experiments go with these: **Land on an island**
 in Poincaré section, and **Time the fast mode** in Normal mode, from 3°.
 Every scene now sets its own damping, gate and shading.
 
+### Cloth: the weight, the hanging chain and the loaded span
+
+**Weight** (W), a tool in the dock, hangs a brass weight from the point
+clicked; click the point or its weight again to take it off. The
+**Weight** slider, under Weights, sets what it hangs, from 10 g to 1 kg.
+Every point of the cloth weighs 5 g. **Take off every weight** clears
+them all.
+
+- **Inspect** reads a weight's mass, its weight, and the pull and stretch
+  of the link above it. Click a weight with any tool, or pick it in the
+  objects list, now **Pins and weights**. **Hung weight** and **Pins pull
+  up** join the readouts.
+- **The pins' pull** is read from the solver itself. Each step, every link
+  adds up the corrections it makes, and that sum is its tension. At rest
+  the links from the pins hold up everything below them, so their pull is
+  the weight of the cloth and all it carries. The reading waits for still
+  air, a cloth off the floor and nothing held.
+- **Each point moves by its own mass.** A link moves its two ends in
+  proportion to their inverse masses, so a weighted point gives way less
+  than a bare one.
+- **In 3D** each weight is a turned brass body on a hook below its point.
+- **Datasets** record the weights, the hung weight and the pins' pull, in
+  newtons.
+
+Two new scenes:
+
+- **Hanging chain** hangs a chain of equal links between two pins. At
+  rest it lies on the catenary through its pins and lowest point, within
+  0.03 % of the span, and its sag is the one its length and span predict,
+  within 0.1 %. The parabola through the same points is about 1.5 % off.
+- **Loaded span** hangs a walnut deck from a cable, on a hanger at equal
+  steps across the span. The deck's weight is spread across the span
+  rather than along the cable, so the cable takes the parabola, within
+  0.03 % of the span, and now the catenary is the one 1.5 % off.
+
+**Catenary and parabola** (in Display) draws both curves through a
+chain's or span's pins and lowest point, with how far the line lies off
+each.
+
+The Math page checks the chain's sag against the catenary's to 1 %, the
+span's cable against the parabola to 0.2 % of the span, and the pins'
+pull against the weight they hold to 1 %. The Story tells when the chain
+settles on its catenary, when the span settles on its parabola, and when
+the pins carry every gram hung. One experiment goes with these: **Weigh a
+weight by its pins**, in Hanging chain. Every scene now sets its own
+damping, gusts and tearing.
+
 ## Our Solar System
 
 ![Gravity's Our Solar System in 3D. Left: the Sun, the planets out to
@@ -824,7 +875,7 @@ load, the workspace stays in 2D and says why.
 | Fluid | A glass aquarium of real-looking liquid, with refraction and caustics; floats are wooden logs, and the back panel maps the liquid's energy |
 | Waves | A walnut ripple tank with projected caustics and a screen graphing the fringes; each probe is a buoy riding the surface |
 | Chaos | A slate dial in a brass bezel with a light gate standing on it; beside it the phase screen or the Poincaré section, or a glass torus beside the phase screen |
-| Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail |
+| Cloth | Woven fabric on a gantry, hammock posts, a flagpole or a net rail; a beaded chain between the posts, or a cable carrying a walnut deck; brass weights on hooks |
 | Fields | A black glass bench with the potential as a relief of light |
 
 No model or texture is downloaded: the lighting, wood, stone, concrete,
@@ -1079,7 +1130,7 @@ full-height Inspector beside them.
   Obstacle), a source or a probe in Waves, or a pendulum, a dot on the map
   or the light gate in Chaos.
   Or turn on **Select** (Q) in the camera controls, where every click picks
-  and nothing else happens; it also picks Cloth's pins. Or pick a row in
+  and nothing else happens; it also picks Cloth's pins and weights. Or pick a row in
   Inspect's list. In Gravity a click counts where the body was when you
   pressed, so a fast planet is followed rather than a new body dropped where
   it was, and a click on a drawn orbit (or, with Select, a trail) follows its
@@ -1113,7 +1164,7 @@ a capture or a warning, is also announced to screen readers.
 | Fluid | The dam-break front against Ritter's 2√(gh₀), and its run-up against v²/2g; the bottom layers squashing; a drop's free fall and its spray; surges meeting in a jet; zero-g blobs meeting and coming to rest; the flow round a post; each float at rest against Archimedes, and a sinker reaching the floor; a surge's energy spreading through the liquid; the liquid settling |
 | Waves | The wavelength measured crest to crest against c/f; double-slit fringes against the slit law; the phased array's beam angle; standing waves off reflecting edges; what the absorbing edges let back; the Doppler squeeze and the Mach cone; the lens's focus; the cavity's nodes, resonances and quiet between them; the elliptical mirror's far focus; beats timed by a probe; what a probe counts |
 | Chaos | The Lyapunov time and the forecast it makes; the copies parting; flips over the top against the energy they need; energy holding; regular motion; the two normal modes, timed at the gate; damping; the chaotic sea and the islands of a fanned section; the flip map finished |
-| Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go |
+| Cloth | The first tear and where it starts; a rip running; the cloth coming to rest; its lean in the wind against tan θ = 0.62·wind/g; its sway against the gusts; a free fall when the last pin lets go; a chain settled on its catenary, and a loaded span on its parabola; the pins carrying every gram hung |
 | Fields | Each gyration timed against 2πm/\|q\|B, and the same time round at every speed; the E × B and grad-B drifts measured against theory; particles trapped by a charge or falling into one; the beam pulled into a plate |
 
 ### Units
@@ -1491,7 +1542,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.28.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.29.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

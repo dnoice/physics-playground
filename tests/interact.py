@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.28)
+    - Title: Interaction Test (digiSpace Edition - v2.29)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      Weight tool hangs the slider's grams on the point clicked, and a
+      second click takes the weight off.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       Gate tool turns the light gate to where it is clicked and selects it,
       and a click on the Poincaré section starts every copy there.
@@ -167,6 +170,16 @@ with sync_playwright() as p:
     r = alive0 - pg.evaluate("PhysicsPlayground.labs.cloth.alive.subarray(0, PhysicsPlayground.labs.cloth.L).reduce((a,b)=>a+b,0)")
     ok("cloth_links_cut", r >= 10, r)
     pg.screenshot(path=shot("cloth_cut.png"))
+    # cloth: the weight tool hangs a weight on the point clicked, and a second click on that point takes it off
+    pg.evaluate("PhysicsPlayground.preset('chain')"); pg.keyboard.press("w"); pg.wait_for_timeout(2500)
+    lo, x, y = pg.evaluate("(() => { const c = PhysicsPlayground.labs.cloth; let lo = 0; for (let i = 0; i < c.n; i++) if (c.y[i] > c.y[lo]) lo = i; return [lo, c.x[lo], c.y[lo]] })()")
+    pg.mouse.click(box["x"] + x, box["y"] + y); pg.wait_for_timeout(1500)
+    r = pg.evaluate(f"(() => {{ const c = PhysicsPlayground.labs.cloth; return [c.p.tool, c.weights(), c.hungG({lo}), c.p.weight] }})()")
+    ok("weight_tool_hangs_a_weight", r[0] == "weight" and r[1] == 1 and r[2] == r[3], r)
+    pg.screenshot(path=shot("cloth_weight.png"))
+    x, y = pg.evaluate(f"[PhysicsPlayground.labs.cloth.x[{lo}], PhysicsPlayground.labs.cloth.y[{lo}]]")
+    pg.mouse.click(box["x"] + x, box["y"] + y); pg.wait_for_timeout(300)
+    ok("weight_tool_takes_it_off", pg.evaluate("PhysicsPlayground.labs.cloth.weights()") == 0, pg.evaluate("PhysicsPlayground.labs.cloth.weights()"))
     # focus ring visibility: Tab leaves the rail for the workspace controls, with a visible ring
     pg.focus("#tab-cloth"); pg.keyboard.press("Tab"); pg.keyboard.press("Tab")
     r = pg.evaluate("(() => { const a = document.activeElement; return [a.id || a.textContent, !!a.closest('.top-actions'), a.matches(':focus-visible')] })()")

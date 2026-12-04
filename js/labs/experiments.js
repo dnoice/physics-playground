@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Guided Experiments (digiSpace Edition - v2.28)
+    - Title: Guided Experiments (digiSpace Edition - v2.29)
     - File Name: experiments.js
     - Relative Path: js/labs/experiments.js
     - Artifact Type: javascript
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,15 +12,14 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth:
+      Weigh a weight by its pins, in Hanging chain.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos:
       Land on an island of the Poincaré section, at its centre, and Time
       the fast mode with the light gate, from 3°.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to make Waves more involved: Find another resonance, and
       Halve the beat period.
-    - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call to make Fluid more involved: Float one three-quarters
-      under, and Watch the energy spread.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -346,6 +345,20 @@ export const EXPERIMENTS = {
       steps: ['Cut or pull the curtain.', 'Break at least 15% of all its links.'],
       init: lab => ({ base: lab.L - lab.aliveCount }),
       check(lab, c) { const k = lab.L - lab.aliveCount - c.base, f = lab.L ? k / lab.L : 0; return { p: clamp01(f / 0.15), note: `${(f * 100).toFixed(1)}% of links broken` }; },
+    },
+    {
+      id: 'weigh', title: 'Weigh a weight by its pins', scene: 'chain',
+      goal: 'At rest, the links from the pins hold up everything below them, so their pull is the weight they carry. The lab reads each link\'s pull from the solver, so the chain itself weighs the weight you hang on it.',
+      steps: ['Pick the Weight tool and hang 200 g from the middle of the chain: set Weight, under Weights, then click a point near the bottom.', 'Let the chain come to rest, a V with a weight at its point.', 'The pins must pull up the chain and the weight together within 1 %.'],
+      init: () => ({}),
+      check(lab) {
+        const k = lab.weights(), g0 = k ? Math.max(...Array.from({ length: lab.n }, (_, i) => lab.hungG(i))) : 0;
+        if (!k) return { p: 0, note: 'Hang a weight with the Weight tool' };
+        if (g0 < 200) return { p: 0.2, note: `The heaviest weight is ${g0} g; hang 200 g or more` };
+        const why = lab.weighable(); if (why) return { p: 0.5, note: why };
+        const W = lab.hungN(), P = lab.pinPullN(), off = Math.abs(P / W - 1);
+        return { p: off <= 0.01 ? 1 : 0.7, note: `The pins pull ${lab.fmtN(P)} against ${lab.fmtN(W)} hung: ${(off * 100).toFixed(2)} % apart` };
+      },
     },
   ],
   fields: [

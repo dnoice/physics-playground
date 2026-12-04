@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Physics Check (digiSpace Edition - v2.28)
+    - Title: Physics Check (digiSpace Edition - v2.29)
     - File Name: check.py
     - Relative Path: tests/check.py
     - Artifact Type: test
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,11 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A hanging
+      chain settles within 0.1 % of the span of its catenary, with its sag
+      within 0.2 % of the one its length predicts, and a loaded span as
+      close to its parabola; the pins' pull meets a 200 g weight within
+      0.5 %; and the wind keeps the weighing back.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       light gate times the slow mode within 0.5 % and a 3° fast mode
       within 1 %; the fanned section's dots keep their energy to 10⁻⁶ with
@@ -436,6 +441,22 @@ with sync_playwright() as p:
     ok("flag_finite", r["nonFinite"] == 0, r["nonFinite"])
     ok("flag_has_mesh", r["n"] > 0 and r["L"] > r["n"], (r["n"], r["L"]))
     ok("flag_stays_whole", r["alive"] == r["L"], (r["alive"], r["L"]))
+    # A hanging chain settles on the catenary of its own length and span, and not on the parabola; the cable of a
+    # loaded span on the parabola, and not on the catenary; and the pins pull up what hangs between them, a weight too.
+    FIT = "() => { const c = PhysicsPlayground.labs.cloth, F = c.lineFit(); return F && { cat: F.rmsCat, par: F.rmsPar, h: F.h, hL: F.hL, v: F.v } }"
+    pg.evaluate(RUN, ["cloth", "chain", 8, None])
+    r = pg.evaluate(FIT)
+    ok("chain_hangs_as_catenary", r is not None and r["cat"] < 0.001 and r["par"] > 0.01 and abs(r["h"] / r["hL"] - 1) < 0.002, r)
+    pg.evaluate(RUN, ["cloth", "span", 8, None])
+    r = pg.evaluate(FIT)
+    ok("span_hangs_as_parabola", r is not None and r["par"] < 0.001 and r["cat"] > 0.01, r)
+    pg.evaluate(RUN, ["cloth", "chain", 6, None])
+    r = pg.evaluate("""() => { const c = PhysicsPlayground.labs.cloth, h = c.dt(); c.setWeight(c.n >> 1, 200);
+      for (let i = 0; i < 10 / h; i++) { c.step(h); c.t += h; if (c.after) c.after(h); }
+      const still = { why: c.weighable(), W: c.hungN(), pull: c.pinPullN(), even: c.lineFit().even };
+      c.p.wind = 300; still.windy = c.weighable(); c.p.wind = 0; return still }""")
+    ok("pins_carry_the_weight", r["why"] is None and abs(r["pull"] / r["W"] - 1) < 0.005 and not r["even"], r)
+    ok("weighing_waits_for_still_air", isinstance(r["windy"], str) and len(r["windy"]) > 0, r["windy"])
 
     # ---- keyboard
     pg.evaluate("() => { PhysicsPlayground.select('gravity'); PhysicsPlayground.play(); document.activeElement && document.activeElement.blur(); }")

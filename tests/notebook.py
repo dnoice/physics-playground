@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: Notebook Tests (digiSpace Edition - v2.28)
+    - Title: Notebook Tests (digiSpace Edition - v2.29)
     - File Name: notebook.py
     - Relative Path: tests/notebook.py
     - Artifact Type: test
-    - Version: 2.28.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      catenary, parabola and pins panels agree with the Hanging chain and
+      the Loaded span.
     - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
       period at the gate, section energy and flip map panels agree in their
       scenes.
@@ -186,6 +189,17 @@ with sync_playwright() as p:
     settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => /none of the/.test(c.textContent))", 10000)
     cc = [c for c in pg.evaluate(CHECKS) if "none of the" in c[1]]
     ok("chaos_flip_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
+    pg.context.close()
+
+    # Cloth's three new panels agree with their scenes: the chain's sag with the catenary of its length and span, the
+    # span's cable with the parabola, and the pins' pull with the weight of what hangs between them.
+    pg = fresh("cloth")
+    pg.click("#nt-math")
+    for name, preset, what in [("catenary", "chain", "Sag, against the catenary"), ("parabola", "span", "Off the parabola"), ("pins", "span", "Pull of the pins")]:
+        pg.evaluate(f"{P}.preset('{preset}')"); pg.evaluate(ADVANCE % 8)
+        settle(pg, "[...document.querySelectorAll('#math .fl-check')].some(c => c.textContent.startsWith('%s') && c.dataset.state === 'ok')" % what, 10000)
+        cc = [c for c in pg.evaluate(CHECKS) if c[1].startswith(what)]
+        ok(f"cloth_{name}_check_agrees", bool(cc) and cc[0][0] == "ok", cc)
     pg.context.close()
 
     # ---- Guide: a static legend of what the rail picks; the rail, its keys and the scene menu do the picking
