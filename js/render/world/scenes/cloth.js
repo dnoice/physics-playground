@@ -1,17 +1,25 @@
 /*
 ✒ Metadata
-    - Title: Cloth Scene (digiSpace Edition - v2.1)
+    - Title: Cloth Scene (digiSpace Edition - v2.29)
     - File Name: cloth.js
     - Relative Path: js/render/world/scenes/cloth.js
     - Artifact Type: javascript
-    - Version: 2.1.0
-    - Date: 11/06/2026
-    - Update: Friday, November 06, 2026
+    - Version: 2.29.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A torn
+      node whose spans collapse keeps its last normal, and every normal starts
+      as (0, 0, 1), so none is ever zero: a zero normal turned to NaN in the
+      shader, and the bloom spread it until the whole stage went black. A cord
+      between two nodes on one spot is drawn as a stub, not a matrix with no
+      axis. The Hanging chain and Loaded span: beaded cords between the
+      posts with no relief, the span's deck on its hangers, and a brass
+      weight on a hook below every weighted point.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       for the 3D mode: the Verlet sheet as woven fabric on real hanging gear.
     Earlier entries: see CHANGELOG.md
@@ -33,6 +41,9 @@
       with a physical fixing at every pinned node, moved as pins change.
     - A polished ball that presses the relief, and cords for the net and the
       threads left hanging at a tear.
+    - A chain or a loaded span as beaded cords in the plane between the
+      posts, the span's walnut deck hung from every point, and a turned
+      brass weight on a hook below every weighted point.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -61,7 +72,11 @@ const HANG = {
   hammock: { fullH: 1.05, fullV: 1.32, drop: 0, sway: 0, lift: -0.2, belly: 0.02, plan: 1 },
   flag: { fullH: 1.26, fullV: 1.02, drop: 0, sway: 0, lift: 0.16, belly: 0, plan: 2 },
   net: { fullH: 1.05, fullV: 1.05, drop: 0.03, sway: 0, lift: 0.06, belly: 0.012, plan: 0 },
+  // A chain or span hangs in the plane between its posts: no relief, no spare cloth.
+  chain: { fullH: 1, fullV: 1, drop: 0, sway: 0, lift: 0, belly: 0, plan: 1 },
+  span: { fullH: 1, fullV: 1, drop: 0, sway: 0, lift: 0, belly: 0, plan: 1 },
 };
+const BOBS_MAX = 256;
 
 /* A 2/2 twill: threads rounded across their width, rising and diving at each crossing. */
 function paintWeave(renderer) {
@@ -206,6 +221,7 @@ export function createScene(E, lab) {
   /* The sheet: one geometry, positions, normals and folds rewritten in place. */
   const pos = new Float32Array(CAP_N * 3), nor = new Float32Array(CAP_N * 3), uvs = new Float32Array(CAP_N * 2), fold = new Float32Array(CAP_N * 3), tris = new Uint32Array(CAP_N * 6);
   const dyn = (a, n) => new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage);
+  for (let o = 2; o < nor.length; o += 3) nor[o] = 1; // every node has a normal from the first frame: see writeSheet()
   const aPos = dyn(pos, 3), aNor = dyn(nor, 3), aUv = dyn(uvs, 2), aFold = dyn(fold, 3), aIdx = dyn(tris, 1), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', aPos); geo.setAttribute('normal', aNor); geo.setAttribute('uv', aUv); geo.setAttribute('aFold', aFold); geo.setIndex(aIdx);
   const sheet = shadow(new THREE.Mesh(geo, fabric.mat));
@@ -230,6 +246,10 @@ export function createScene(E, lab) {
   threads.setColorAt(0, new THREE.Color(1, 1, 1)); knots.setColorAt(0, new THREE.Color(1, 1, 1));
   const rings = pool(ringGeo, M.brass(), PINS_MAX), eyes = pool(eyeGeo, M.brass(), PINS_MAX), hooks = pool(hookGeo, M.steel(), PINS_MAX), rods = pool(rodGeo, M.steel(), PINS_MAX * 2), caps = pool(capGeo, M.brass(), PINS_MAX), plates = pool(plateGeo, M.gunmetal(), PINS_MAX);
   const ball = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 72, 54), M.polished())); ball.visible = false; rig.add(ball);
+  // A hung weight: a turned brass hanger mass, unit radius, standing on y = 0, scaled to the weight's size.
+  const bobGeo = turned([[0, 0], [0.96, 0], [1, 0.08], [1, 1.5], [0.94, 1.6], [0.42, 1.68], [0.34, 1.86], [0.34, 2.05], [0.18, 2.15], [0, 2.2]], 40, 6);
+  const bobs = pool(bobGeo, M.brass(), BOBS_MAX), hangs = pool(rodGeo, M.steel(), BOBS_MAX * 2);
+  threads.name = 'cords'; knots.name = 'knots'; bobs.name = 'weights'; hangs.name = 'hangers';
 
   /* A dark wall that dissolves at its edges, so shadows land on something and the room stays open. */
   const wallFade = canvasTexture(paint(256, (u, v) => {
@@ -315,6 +335,14 @@ export function createScene(E, lab) {
     }
     const bar = part(new THREE.CylinderGeometry(0.026, 0.026, W, 24), M.polished(), (xL + xR) / 2, rail, 0); bar.rotation.z = Math.PI / 2;
   }
+  /* The Loaded span: the hammock's posts as towers, and a walnut deck between them on steel stringers, which the
+     cable carries on a hanger from every point (drawn each frame in writeFixings). */
+  function buildSpan(A) {
+    buildHammock(A);
+    const W = A.right - A.left + 0.5, mid = (A.left + A.right) / 2, y = A.deck;
+    part(roundedBox(W, 0.045, 0.5, 0.012, 3), M.walnut(), mid, y - 0.0225, 0);
+    for (const z of [-0.23, 0.23]) part(roundedBox(W, 0.07, 0.035, 0.01, 3), M.steel(), mid, y - 0.07, z);
+  }
 
   /* State read once per layout. */
   const home = new Int32Array(PINS_MAX), isHome = new Uint8Array(CAP_N), hx = new Float32Array(PINS_MAX), hy = new Float32Array(PINS_MAX);
@@ -329,9 +357,11 @@ export function createScene(E, lab) {
     cx = P.cx; cy = P.cy; kk = P.k; y0 = P.o[1]; spc = lab.sp0;
     B0 = Math.min(0.036, BEND * (14 / spc) ** 2);
     const { cols, rows, w, h } = lab, s = spc, flag = lab.presetId === 'flag', x0 = flag ? w * 0.18 : (w - (cols - 1) * s) / 2, yTop = flag ? h * 0.14 : h * 0.08;
-    const A = { left: (x0 - cx) * kk, right: (x0 + (cols - 1) * s - cx) * kk, top: y0 - (yTop - cy) * kk, bottom: y0 - (yTop + (rows - 1) * s - cy) * kk };
+    // A chain or span is laid out by its own pins, which sit where its sag needs them, not on the sheet's grid.
+    const A = lab.line ? { left: (lab.x[0] - cx) * kk, right: (lab.x[lab.n - 1] - cx) * kk, top: y0 - (lab.y[0] - cy) * kk, bottom: 0, deck: y0 - (lab.deckY - cy) * kk }
+      : { left: (x0 - cx) * kk, right: (x0 + (cols - 1) * s - cx) * kk, top: y0 - (yTop - cy) * kk, bottom: y0 - (yTop + (rows - 1) * s - cy) * kk };
     parts.clear(); for (const g of geos) g.dispose(); geos.length = 0;
-    ({ curtain: buildCurtain, hammock: buildHammock, flag: buildFlag, net: buildNet }[lab.presetId] || buildCurtain)(A);
+    ({ curtain: buildCurtain, hammock: buildHammock, flag: buildFlag, net: buildNet, chain: buildHammock, span: buildSpan }[lab.presetId] || buildCurtain)(A);
     fabric.U.uSheet.value.set((cols - 1) * s * kk, (rows - 1) * s * kk); fabric.U.uPlan.value = hang.plan;
     const fbm = fbmField(47, 5, 3);
     Z.fill(0); ZO.fill(0); DOWN.fill(0); isHome.fill(0); homes = 0;
@@ -345,6 +375,8 @@ export function createScene(E, lab) {
       HEAP[i] = (0.3 + roll * roll * 1.5 + n1 * 0.7) * s * kk;
       if (lab.pin[i] && homes < PINS_MAX) { home[homes] = i; hx[homes] = (lab.x[i] - cx) * kk; hy[homes] = y0 - (lab.y[i] - cy) * kk; isHome[i] = 1; homes++; }
     }
+    // A line hangs in the plane: it keeps no relief, and nothing heaps where it lands.
+    if (lab.line) { Z.fill(0); ZO.fill(0); SEED.fill(0); HEAP.fill(0); }
     ZH.fill(0);
     for (let h2 = 0; h2 < homes; h2++) { const i = home[h2]; ZH[i] = Z[i] = ZO[i] = (h2 & 1 ? -1 : 1) * hang.sway * s; }
     aUv.needsUpdate = true;
@@ -448,8 +480,10 @@ export function createScene(E, lab) {
     for (let i = 0; i < n; i++) {
       const o = i * 3, l = NL[i] * 3, r = NR[i] * 3, u = NU[i] * 3, d = ND[i] * 3;
       const tx = pos[r] - pos[l], ty = pos[r + 1] - pos[l + 1], tz = pos[r + 2] - pos[l + 2], sx = pos[d] - pos[u], sy = pos[d + 1] - pos[u + 1], sz = pos[d + 2] - pos[u + 2];
-      const nx = sy * tz - sz * ty, ny = sz * tx - sx * tz, nz = sx * ty - sy * tx, m = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-      nor[o] = nx * m; nor[o + 1] = ny * m; nor[o + 2] = nz * m;
+      // A node whose spans collapse or run parallel, as a tear can leave one, has no normal of its own, so it keeps its
+      // last. A zero normal would normalize to NaN in the shader, and the bloom spreads one NaN pixel over the frame.
+      const nx = sy * tz - sz * ty, ny = sz * tx - sx * tz, nz = sx * ty - sy * tx, q = nx * nx + ny * ny + nz * nz;
+      if (q > 1e-18) { const m = 1 / Math.sqrt(q); nor[o] = nx * m; nor[o + 1] = ny * m; nor[o + 2] = nz * m; }
       HOT[i] += (ST[i] * sc - HOT[i]) * BLEND;
       fold[o] = HOT[i] < 1 ? HOT[i] : 1;
       const v = (LAP[i] * 2 + LAP[NL[i]] + LAP[NR[i]] + LAP[NU[i]] + LAP[ND[i]]) * cav / 6; fold[o + 1] = v > 1 ? 1 : v < -1 ? -1 : v;
@@ -464,7 +498,10 @@ export function createScene(E, lab) {
 
   /* A cord between two nodes, written straight into the instance matrix. */
   const write = (o, A2, ax, ay, az, bx2, by2, bz2, r) => {
-    const m = o.instanceMatrix.array, vx = bx2 - ax, vy = by2 - ay, vz = bz2 - az, len = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1e-6, ix = vx / len, iy = vy / len, iz = vz / len;
+    let vx = bx2 - ax, vy = by2 - ay, vz = bz2 - az, len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+    // Two nodes on one spot leave the cord no axis, and a matrix with no axis has no normals: give it a stub instead.
+    if (!(len > 1e-9)) { vx = vy = 0; vz = len = 1e-6; }
+    const m = o.instanceMatrix.array, ix = vx / len, iy = vy / len, iz = vz / len;
     let ux = iy, uy = -ix, ul = Math.sqrt(ux * ux + uy * uy);
     if (ul < 1e-4) { ux = 1; uy = 0; ul = 1; }
     ux /= ul; uy /= ul;
@@ -486,7 +523,7 @@ export function createScene(E, lab) {
   };
   /* Every live link as a cord: the net itself, or the whole sheet with the fabric off. */
   function writeCords(all, tied) {
-    const { la, lb, alive: A, L, n, sp0 } = lab, tc = threads.instanceColor.array, r = all ? clamp(sp0 * 0.00062, 0.0075, 0.016) : 0.0065;
+    const { la, lb, alive: A, L, n, sp0 } = lab, tc = threads.instanceColor.array, r = all ? (lab.line ? 0.015 : clamp(sp0 * 0.00062, 0.0075, 0.016)) : 0.0065;
     let c = 0;
     if (all) {
       for (let k = 0; k < L; k++) {
@@ -576,6 +613,22 @@ export function createScene(E, lab) {
     publish(rings, nRing); publish(eyes, nEye); publish(hooks, nHook); publish(rods, nRod); publish(caps, nCap); publish(plates, nPlate);
   }
 
+  /* Every hung weight as a brass body on a hook below its point, and the Loaded span's hangers down to its deck. */
+  function writeWeights() {
+    const { n, wt } = lab, span = lab.line === 'span', deck = span ? y0 - (lab.deckY - cy) * kk : 0, cap = BOBS_MAX * 2;
+    let nb = 0, nh = 0;
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, px = pos[o], py = pos[o + 1], pz = pos[o + 2];
+      if (span && i > 0 && i < n - 1 && nh < cap) write(hangs, nh++, px, py, pz, px, deck, 0, 0.0042);
+      if (wt[i] <= lab.deckG(i) || nb >= BOBS_MAX) continue;
+      const r = lab.bobOf(i).r * kk * 1.3, top = py - 4 * kk, base = top - 2.2 * r;
+      v3.set(px, base, pz); s3.setScalar(r); m4.compose(v3, q4.identity(), s3); bobs.setMatrixAt(nb++, m4);
+      if (nh < cap) write(hangs, nh++, px, py, pz, px, base + 2.1 * r, pz, Math.max(0.0035, r * 0.12));
+    }
+    s3.setScalar(1);
+    publish(bobs, nb); publish(hangs, nh);
+  }
+
   /* The ball hangs in front of the cloth under the pointer and drives in while it is pressed. */
   function syncBall(dt) {
     const held = lab.ball, tool = lab.p.tool === 'ball', H = lab.hover, show = !!held || (tool && !!H), ease = reduceMotion ? 1 : 1 - Math.exp(-dt * 14);
@@ -595,24 +648,27 @@ export function createScene(E, lab) {
       readLinks();
       // A paused sim holds still: the relief only runs while something is moving it, and settles briefly after.
       if (lab.t !== lastT || lab.grab || lab.ball || fresh) { settle = 90; lastT = lab.t; }
-      if (fresh) { drive(); fresh = false; solve(260); }
+      const line = !!lab.line;
+      if (fresh) { if (!line) { drive(); solve(260); } fresh = false; }
       acc = Math.min(acc + view.dt * RATE, 8);
       const most = E.tier.detail >= 0.6 ? 4 : E.tier.detail >= 0.45 ? 3 : 2, iters = Math.min(most, Math.floor(acc));
-      if (iters > 0 && settle > 0) { drive(); solve(iters); acc -= iters; settle -= iters; }
+      if (iters > 0 && settle > 0) { if (!line) { drive(); solve(iters); } acc -= iters; settle -= iters; }
       writeSheet();
-      const net = lab.presetId === 'net', fabricOn = lab.p.fabric && !net, cords = !lab.p.fabric || net;
+      // A net, a chain and a span are cords with a bead at every point; the sheet is cloth only.
+      const net = lab.presetId === 'net', fabricOn = lab.p.fabric && !net && !line, cords = !lab.p.fabric || net || line;
       sheet.visible = fabricOn;
-      threads.visible = cords || looseN > 0; knots.visible = net && lab.p.fabric;
+      threads.visible = cords || looseN > 0; knots.visible = (net && lab.p.fabric) || line;
       if (threads.visible) writeCords(cords, knots.visible);
       writeFixings();
+      writeWeights();
     },
     dispose() {
       lab.relief3 = null;
       parts.clear(); for (const g of geos) g.dispose();
       studio.dispose(); fill.dispose(); wash.dispose(); geo.dispose(); fabric.mat.dispose(); weave.albedo.dispose(); weave.normal.dispose(); crinkle.dispose(); heat.tex.dispose();
       black.dispose(); blackRail.dispose(); cordMat.dispose(); wallMat.dispose(); wallFade.dispose(); wall.geometry.dispose();
-      for (const g of [threadGeo, knotGeo, ringGeo, eyeGeo, capGeo, plateGeo, rodGeo, hookGeo, rodUnit, ball.geometry]) g.dispose();
-      for (const o of [threads, knots, rings, eyes, hooks, rods, caps, plates]) o.dispose();
+      for (const g of [threadGeo, knotGeo, ringGeo, eyeGeo, capGeo, plateGeo, rodGeo, hookGeo, rodUnit, bobGeo, ball.geometry]) g.dispose();
+      for (const o of [threads, knots, rings, eyes, hooks, rods, caps, plates, bobs, hangs]) o.dispose();
     },
   };
 }

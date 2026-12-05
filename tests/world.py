@@ -1,10 +1,10 @@
 """
 ✒ Metadata
-    - Title: 3D Mode Test (digiSpace Edition - v2.26)
+    - Title: 3D Mode Test (digiSpace Edition - v2.30)
     - File Name: world.py
     - Relative Path: tests/world.py
     - Artifact Type: test
-    - Version: 2.26.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,20 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      grounded plate stands as a wall the pointer takes with any tool and
+      slides along the bench; a drawn path is a ribbon on the relief; the
+      spectrometer's plates and detector stand in their scene.
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      cloth's black stage: a node with both side links cut keeps a unit
+      normal at a tier with bloom, and the stage still draws and changes
+      with a zoom after the tear. The chain and span hang as beaded cords
+      with no sheet, the span with a hanger from every inner point, and two
+      weights on the chain are drawn on hooks of their own.
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      light gate on the 3D dial: the grab cursor and a brighter beam on its
+      post, a drag round the pivot that turns, selects and announces it,
+      and the Section view painted on the apparatus's screen.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for wrapped edges: a ball across an edge is drawn at
       both edges and at all four across a corner, the tracer too; curtains
@@ -585,6 +599,33 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport=VIEW)
     pg = page(ctx, lab="chaos")
     settle(pg, IS3D, 30000); pg.wait_for_timeout(400)
+    # Chaos's light gate stands on the dial: on its post the stage shows the grab cursor and the beam brightens; a drag
+    # round the pivot turns the gate, selects it and says where it went. Paused, so no pass lights the beam meanwhile.
+    # A fresh start, paused at once: paused just after a pass, the beam would stay lit.
+    pg.click("#view-chaos-pend"); pg.evaluate(f"(() => {{ {P}.preset('chaos'); {P}.pause(); }})()"); pg.wait_for_timeout(1500)
+    BEAM = f"""(() => {{ const L = {P}.active, sc = {P}.mode.world.engine.sceneOf('chaos').scene, m = sc.getObjectByName('gate-beam');
+      return {{ hot: L.gateHot, cursor: document.getElementById('stage-canvas').style.cursor, glow: m ? +m.material.opacity.toFixed(2) : -1, gate: L.p.gate, id: L.selectedId() }}; }})()"""
+    ON = f"""(([x, y, z]) => {{ const L = {P}.active, q = L.project3(x, y, z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return q && {{ x: r.left + q.x, y: r.top + q.y }}; }})"""
+    T = pg.evaluate(f"(() => {{ const L = {P}.active, G = L.gateGeom(); return {{ ...L.gate3, px: L.pivot.x, py: L.pivot.y, ux: G.ux, uy: G.uy, gate: L.p.gate }}; }})()")
+    post = pg.evaluate(ON, [T["px"] + T["out"] * T["ux"], T["py"] + T["out"] * T["uy"], T["top"] * 0.5])
+    pg.mouse.move(post["x"] + 60, post["y"] + 60); pg.wait_for_timeout(300)
+    idle = pg.evaluate(BEAM)
+    pg.mouse.move(post["x"], post["y"]); pg.wait_for_timeout(400)
+    hover = pg.evaluate(BEAM)
+    pg.mouse.down()
+    for k in range(1, 13):
+        a = math.radians(T["gate"] + 4 * k)
+        q = pg.evaluate(ON, [T["px"] + T["out"] * math.sin(a), T["py"] + T["out"] * math.cos(a), 0]); pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(40)
+    pg.mouse.up(); pg.wait_for_timeout(300)
+    moved = pg.evaluate(BEAM); said = pg.inner_text("#sr-status")
+    ok("chaos_gate_grips_in_3d", idle["glow"] < 0.5 and not idle["hot"] and hover["hot"] and hover["cursor"] == "grab" and hover["glow"] >= 0.7
+       and abs(moved["gate"] - (T["gate"] + 48)) <= 6 and moved["id"] == "gate" and said == f"Light gate moved to {moved['gate']}°", (idle, hover, moved, said))
+    # The Section view paints the Poincaré section onto the apparatus's screen, through the lab's own painter.
+    pg.evaluate(f"{P}.play()"); pg.click("#view-chaos-section"); pg.wait_for_timeout(300)
+    n = pg.evaluate("""() => new Promise(res => { const L = PhysicsPlayground.active, f = L.drawSection; let n = 0;
+      L.drawSection = function (...a) { n++; return f.apply(this, a); }; setTimeout(() => { L.drawSection = f; res(n); }, 1500); })""")
+    ok("chaos_section_on_the_screen", n > 0 and pg.evaluate(LIT) > 0.02, n)
+    pg.click("#view-chaos-pend")
     pg.evaluate(f"{P}.view.snap('y')"); settle(pg, f"Math.abs(Math.abs({P}.view.get().yaw) - Math.PI) < 0.05", 10000); pg.wait_for_timeout(300)
     yaw = abs(pg.evaluate(f"{P}.view.get().yaw"))
     ok("chaos_seen_from_behind", abs(yaw - 3.1416) < 0.3 and pg.evaluate(LIT) > 0.02, round(yaw, 2))
@@ -804,6 +845,87 @@ with sync_playwright() as p:
     ok("broken_scene_goes_to_2d", settle(pg, f"!{P}.mode.is3D()", 8000))
     pg.evaluate(f"{P}.select('cloth')")
     ok("other_labs_unaffected", settle(pg, IS3D, 20000))
+    ctx.close()
+
+    # A tear can leave a node of the cloth with no span across it. With both its side links cut, the cross of its spans
+    # is zero; the sheet must keep a unit normal there all the same, or the shader's NaN, spread by the bloom, takes the
+    # whole stage (black on a GPU, a frame that stops changing on software GL). Low is the cheapest tier with bloom.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="low", lab="cloth")
+    settle(pg, IS3D, 30000)
+    pg.evaluate(f"{P}.preset('curtain')"); pg.wait_for_timeout(2000); pg.evaluate(f"{P}.pause()")
+    pg.evaluate(f"""(() => {{ const L = {P}.active, r = L.rows >> 1; let c = L.cols >> 1; if (!((c + r) & 1)) c++;
+      const i = r * L.cols + c; L.alive[L.hL[i - 1]] = 0; L.alive[L.hL[i]] = 0; }})()""")
+    pg.wait_for_timeout(800)
+    NORMALS = f"""(() => {{ let sh = null; {P}.mode.world.engine.sceneOf('cloth').scene.traverse(o => {{ if (!sh && o.isMesh && o.geometry.attributes.aFold) sh = o; }});
+      const g = sh.geometry, N = g.attributes.normal.array, I = g.index.array, used = new Set();
+      for (let k = 0; k < Math.min(g.drawRange.count, I.length); k++) used.add(I[k]);
+      let off = 0; for (const v of used) if (!(Math.abs(Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) - 1) < 1e-3)) off++;
+      return {{ bloom: {P}.mode.world.engine.tier.bloom, used: used.size, off }}; }})()"""
+    nm, lit0 = pg.evaluate(NORMALS), pg.evaluate(LIT)
+    pg.mouse.move(VIEW["width"] / 2, VIEW["height"] / 2)
+    for _ in range(2): pg.mouse.wheel(0, -240); pg.wait_for_timeout(400)
+    lit1 = pg.evaluate(LIT)
+    ok("cloth_torn_node_keeps_a_normal", nm["bloom"] and nm["used"] > 0 and nm["off"] == 0, nm)
+    ok("cloth_stage_lit_after_the_tear", lit0 > 0.02 and abs(lit1 - lit0) > 0.01, (round(lit0, 3), round(lit1, 3)))
+    ctx.close()
+
+    # The chain and the span hang as cords with a bead at every point and no sheet. The span's deck hangs from every
+    # inner point; a weight on the chain is a body below its point, on a hook of its own.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="high", lab="cloth")
+    settle(pg, IS3D, 30000)
+    LINE3 = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('cloth').scene, L = {P}.active; let sheet = null;
+      S.traverse(o => {{ if (o.isMesh && o.geometry.attributes.aFold) sheet = o; }});
+      const n = k => S.getObjectByName(k), w = n('weights'), m = w.instanceMatrix.array;
+      let fin = true; for (let j = 0; j < w.count * 16; j++) if (!Number.isFinite(m[j])) fin = false;
+      return {{ line: L.line, n: L.n, sheet: sheet.visible, cords: n('cords').count, knots: n('knots').count, weights: w.count, hangers: n('hangers').count, fin }}; }})()"""
+    pg.evaluate(f"{P}.preset('span')"); pg.wait_for_timeout(1500)
+    r = pg.evaluate(LINE3)
+    ok("span_3d_hangs_its_deck", r["line"] == "span" and not r["sheet"] and r["cords"] == r["n"] - 1 and r["knots"] == r["n"] and r["hangers"] == r["n"] - 2 and r["weights"] == 0, r)
+    pg.evaluate(f"{P}.preset('chain')"); pg.wait_for_timeout(1000)
+    pg.evaluate(f"(() => {{ const L = {P}.active; L.setWeight(L.n >> 1, 300); L.setWeight(5, 100); }})()"); pg.wait_for_timeout(1500)
+    r, lit = pg.evaluate(LINE3), pg.evaluate(LIT)
+    ok("chain_3d_draws_its_weights", r["line"] == "chain" and not r["sheet"] and r["weights"] == 2 and r["hangers"] == 2 and r["fin"] and lit > 0.02, (r, round(lit, 3)))
+    ctx.close()
+
+    # Fields' grounded plate stands on the bench as a steel wall, and the stage hands it to the pointer whatever the
+    # tool: over it the cursor grabs and its top edge lights, and a drag slides it along the bench and says where it
+    # went. A drawn path rides the relief as a ribbon; the spectrometer's plates and detector stand in its own scene.
+    ctx = b.new_context(viewport=VIEW)
+    pg = page(ctx, tier="high", lab="fields")
+    settle(pg, IS3D, 30000)
+    pg.evaluate(f"(() => {{ {P}.preset('plate'); {P}.pause(); }})()"); pg.wait_for_timeout(1500)
+    KIT = f"""(() => {{ const S = {P}.mode.world.engine.sceneOf('fields').scene, L = {P}.active, n = k => S.getObjectByName(k);
+      let fin = true; S.traverse(o => {{ if (o.isMesh && o.visible) for (const v of o.matrixWorld.elements) if (!Number.isFinite(v)) fin = false; }});
+      return {{ wall: n('plate-wall').visible, edge: n('plate-edge').visible, sel: n('sel-top').visible, det: n('detector').visible, path: n('path').visible,
+        tris: n('path').geometry.drawRange.count, hot: L.plateHot, x: L.plate && L.plate.x, cursor: document.getElementById('stage-canvas').style.cursor, fin }}; }})()"""
+    ON = f"""(([x, y, z]) => {{ const L = {P}.active, q = L.project3(x, y, z), r = document.getElementById('stage-canvas').getBoundingClientRect(); return q && {{ x: r.left + q.x, y: r.top + q.y }}; }})"""
+    r = pg.evaluate(KIT)
+    ok("plate_3d_wall_stands", r["wall"] and not r["sel"] and not r["det"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
+    T = pg.evaluate(f"(() => {{ const L = {P}.active; return {{ x: L.plate.x, y: L.h * 0.25, mid: L.wall3 / 2 }}; }})()")
+    at = pg.evaluate(ON, [T["x"], T["y"], T["mid"]])
+    pg.mouse.move(at["x"] - 90, at["y"] + 40); pg.wait_for_timeout(300)
+    idle = pg.evaluate(KIT)
+    pg.mouse.move(at["x"], at["y"]); pg.wait_for_timeout(400)
+    hover = pg.evaluate(KIT)
+    pg.mouse.down()
+    for k in range(1, 9):
+        q = pg.evaluate(ON, [T["x"] + 5 * k, T["y"], T["mid"]]); pg.mouse.move(q["x"], q["y"]); pg.wait_for_timeout(40)
+    pg.mouse.up(); settle(pg, "document.getElementById('sr-status').textContent.length > 0", 5000)
+    moved = pg.evaluate(KIT); said = pg.inner_text("#sr-status")
+    ok("plate_grips_in_3d", not idle["hot"] and hover["hot"] and hover["edge"] and hover["cursor"] == "grab" and abs(moved["x"] - (T["x"] + 40)) < 4
+       and said.startswith("Grounded plate moved") and moved["fin"], (idle, hover, moved, said))
+    # Waits on the scene and the ribbon rather than the clock: under the full suite a frame can take a while.
+    pg.evaluate(f"{P}.preset('dipole')"); settle(pg, f"!{P}.active.plate && {P}.active.charges.length === 2", 10000); pg.wait_for_timeout(300)
+    pg.evaluate(f"""(() => {{ const L = {P}.active; L.p.tool = 'path'; L.pointerDown({{ x: L.w * 0.3, y: L.h * 0.3 }});
+      for (let k = 1; k <= 30; k++) L.pointerMove({{ x: L.w * (0.3 + 0.012 * k), y: L.h * (0.3 + 0.01 * k) }}, null, true); L.pointerUp(); }})()""")
+    settle(pg, f"(() => {{ const m = {P}.mode.world.engine.sceneOf('fields').scene.getObjectByName('path'); return m.visible && m.geometry.drawRange.count > 0; }})()", 10000)
+    r = pg.evaluate(KIT)
+    ok("path_3d_ribbon", r["path"] and r["tris"] > 0 and not r["wall"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
+    pg.evaluate(f"(() => {{ {P}.preset('spectro'); {P}.play(); }})()"); pg.wait_for_timeout(4000)
+    r = pg.evaluate(KIT)
+    ok("spectro_3d_kit_stands", r["sel"] and r["det"] and not r["wall"] and not r["path"] and r["fin"] and pg.evaluate(LIT) > 0.02, r)
     ctx.close()
 
     # Soak: every scene of every lab, twice, drawn each time so its resources exist. The second lap must not grow.

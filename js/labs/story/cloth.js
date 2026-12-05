@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Cloth Narrator (digiSpace Edition - v2.27)
+    - Title: Cloth Narrator (digiSpace Edition - v2.29)
     - File Name: cloth.js
     - Relative Path: js/labs/story/cloth.js
     - Artifact Type: javascript
-    - Version: 2.27.0
+    - Version: 2.29.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — A chain
+      settled on its catenary, a loaded span on its parabola, each with math
+      rows, and the pins carrying every gram hung.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the lean's tan θ law and
       its two angles leave the prose for math rows.
@@ -33,6 +36,8 @@
     - Settling against the damping, the lean of a sheet in a steady wind
       against the combined pull, and the swing timed against the gusts.
     - A free fall once nothing holds the cloth.
+    - A chain at rest against the catenary of its length and span, a loaded
+      span against the parabola, and the pins' pull against the weight.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -44,6 +49,7 @@
 */
 import { fmtQ, sig } from '../../core/units.js';
 import { setParam } from '../../shell/lifecycle.js';
+import { CL_PT_G } from '../cloth.js';
 
 let S = null;
 const secs = t => `${sig(t, 2)} s`;
@@ -130,6 +136,29 @@ export const clothStory = {
         N.add({ kind: 'flutter', key: 'flutter', title: `It sways every ${secs(T)}`,
           body: `The cloth's centre swings to and fro once every <b>${secs(T)}</b>. The wind's gusts rise and fall on two clocks, every ${secs(slow)} and every ${secs(fast)}, and ${Math.abs(T / near - 1) < 0.2 ? `the sway follows the ${near === slow ? 'slow' : 'quick'} one: a cloth this soft does not ring at a frequency of its own but moves as it is pushed, a forced oscillation` : 'the sway mixes them with the cloth\'s own slow swing about its pins'}. Gustiness is ${L.p.gust.toFixed(2)}×; at 0 the push is steady and the sway dies.` });
       }
+    }
+
+    // 5. A chain or span at rest, against the catenary and the parabola through its pins and lowest point.
+    const F = L.lineFit(), pc = v => `${(v * 100).toFixed(2)} %`, len = v => fmtQ(L, 'len', v);
+    if (F && F.even && F.v < 1 && t - S.t0 > 2) {
+      if (L.line === 'chain' && !N.said('catenary')) {
+        N.add({ kind: 'catenary', key: 'catenary', title: 'The chain hangs as a catenary',
+          body: `Every link of the chain is the same length, so its weight is spread evenly along it, and each link pulls along the chain with just enough to hold the chain below it. That shape is the catenary, a cosh: it lies within <b>${pc(F.rmsCat)}</b> of the span of the one through the pins and the lowest point, while the parabola through the same three points misses by ${pc(F.rmsPar)}. Its length and span alone predict how far it sags.`,
+          math: [['y = a cosh(x/a)', null, 'weight spread evenly along the chain'], ['2a sinh(D/2a) = ℓ', len(F.aL), 'a, from its length and span'], ['sag', len(F.hL), 'predicted'], ['', len(F.h), 'measured'], ['off the catenary', pc(F.rmsCat), 'of the span, RMS'], ['off the parabola', pc(F.rmsPar), 'of the span, RMS']] });
+      }
+      if (L.line === 'span' && !N.said('parabola')) {
+        N.add({ kind: 'parabola', key: 'parabola', title: 'The loaded span hangs as a parabola',
+          body: `The deck hangs from the cable at equal steps across the span, so its weight is spread evenly across the span rather than along the cable, and the cable bends into a parabola: it lies within <b>${pc(F.rmsPar)}</b> of the span of the one through its pins and lowest point, and the catenary through the same three points misses by ${pc(F.rmsCat)}. A suspension bridge's main cable hangs the same way, and the bare chain beside it in the scene menu does not.`,
+          math: [['y = sag (1 − 4x²/D²)', null, 'weight spread evenly across the span'], ['sag', len(F.h), 'measured'], ['off the parabola', pc(F.rmsPar), 'of the span, RMS'], ['off the catenary', pc(F.rmsCat), 'of the span, RMS']] });
+      }
+    }
+
+    // 6. Weighed by its pins: at rest, the links from the pins pull up what hangs below them.
+    if (L.weights() && !N.said('weighed') && !L.weighable()) {
+      const W = L.hungN(), P = L.pinPullN();
+      if (Math.abs(P / W - 1) < 0.01) N.add({ kind: 'weighed', key: 'weighed', title: 'The pins carry every gram',
+        body: `With ${L.weights()} weight${L.weights() === 1 ? '' : 's'} hung and the cloth at rest, the links from the pins pull up <b>${L.fmtN(P)}</b>, and everything below them weighs ${L.fmtN(W)}. Each link's pull is read from the solver, from the corrections it made over a step, and nothing was assumed about how stiff the cloth is: what holds is measured, and it balances.`,
+        math: [['Σ T_y at the pins = g Σ m', null, 'at rest'], ['W', L.fmtN(W), `${CL_PT_G} g a point, with the weights`], ['', L.fmtN(P), 'the pins\' pull, from the links\' tension']] });
     }
   },
 };

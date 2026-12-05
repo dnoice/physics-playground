@@ -1,17 +1,21 @@
 """
 ✒ Metadata
-    - Title: Shell Regression Test (digiSpace Edition - v2.23)
+    - Title: Shell Regression Test (digiSpace Edition - v2.28)
     - File Name: shell.py
     - Relative Path: tests/shell.py
     - Artifact Type: test
-    - Version: 2.23.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.28.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      controls run in four sections, its new Gate and section among them,
+      each with its Reset; seven labs now have tools, Chaos's Start and Gate
+      among them.
     - 2.23.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fluid's
       quick actions gain Start a slosh, after Splash upward.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
@@ -428,13 +432,13 @@ with sync_playwright() as p:
     # when a value leaves the scene's and sets the section back, and a fold that is remembered.
     pg = fresh("chaos")
     groups = pg.evaluate("[...document.querySelectorAll('#params-body .pgroup')].map(s => s.dataset.group)")
-    ok("sections_in_lab_order", groups == ["start", "physics", "display"], groups)
+    ok("sections_in_lab_order", groups == ["start", "gate", "physics", "display"], groups)
     # Chaos's "Restart from these angles" only repeated Reset (R): with it gone the panel opens on its first section.
     # A button's name is its words and its aria-label, not its glyph's ligature (restart_alt on every dial's Reset).
     second = pg.evaluate("""(() => { const p = document.querySelector('#params-body .params');
       const name = b => `${b.getAttribute('aria-label') || ''} ${[...b.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('ms'))).map(n => n.textContent).join('')}`;
       return { first: p.firstElementChild.className, quick: !!p.querySelector('.quick'), restarts: [...p.querySelectorAll('button')].map(name).filter(t => /restart/i.test(t)), resets: p.querySelectorAll('.pgroup-reset').length }; })()""")
-    ok("chaos_no_second_restart", second == {"first": "pgroup", "quick": False, "restarts": [], "resets": 3}, second)
+    ok("chaos_no_second_restart", second == {"first": "pgroup", "quick": False, "restarts": [], "resets": 4}, second)
     ok("restart_note_once", pg.locator("#params-body .pgroup-note").count() == 1 and "restart" in pg.inner_text("[data-group='start'] .pgroup-note"))
     ok("no_restart_note_per_slider", pg.inner_text("#ctl-chaos-copies-note") == "", pg.inner_text("#ctl-chaos-copies-note"))
     reset = pg.locator("[data-group='physics'] .pgroup-reset")
@@ -611,7 +615,7 @@ with sync_playwright() as p:
     plain = pg.evaluate("""[...document.querySelectorAll('#sp-keys .keys-list dt kbd')].filter(k => !/^Shift$/.test(k.textContent) && !(k.previousSibling && /\\+$/.test(k.previousSibling.textContent || ''))).map(k => k.textContent.toLowerCase())""")
     tool_keys = pg.evaluate("Object.values(PhysicsPlayground.labs).filter(L => L.dock).map(L => [L.id, L.dock.options.map(o => o.key)])")
     clash = [(lab, k) for lab, ks in tool_keys for k in ks if k in plain] + [(lab, "twice") for lab, ks in tool_keys if len(set(ks)) != len(ks)]
-    ok("tool_keys_are_their_own", "v" in plain and "r" in plain and len(tool_keys) == 6 and not clash and dict(tool_keys)["fields"][2] == "g", (clash, plain))
+    ok("tool_keys_are_their_own", "v" in plain and "r" in plain and len(tool_keys) == 7 and not clash and dict(tool_keys)["fields"][2] == "g", (clash, plain))
     # Look-alikes: restarting the run has its own glyph, kept apart from the resets that set a value back; Graphics has
     # its own, apart from the Controls tab's; and the stage's status chips are not a second "HUD".
     glyphs = pg.evaluate("""(() => { const g = s => document.querySelector(s + ' .ms').textContent; const all = [...document.querySelectorAll('.ms')].map(e => e.textContent);

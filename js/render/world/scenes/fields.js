@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Fields Scene (digiSpace Edition - v2.1)
+    - Title: Fields Scene (digiSpace Edition - v2.30)
     - File Name: fields.js
     - Relative Path: js/render/world/scenes/fields.js
     - Artifact Type: javascript
-    - Version: 2.1.0
-    - Date: 11/06/2026
-    - Update: Friday, November 06, 2026
+    - Version: 2.30.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      grounded plate as a steel wall with a lit edge to take it by, the
+      velocity selector's plates, slit and detector with each landing's glow,
+      the drawn path as a ribbon on the relief, and the gun at the beam's
+      start.
     - 2.1.0 (11/06/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       for the 3D mode: the potential as a relief of light over black glass.
     Earlier entries: see CHANGELOG.md
@@ -33,6 +38,9 @@
     - Field-line ribbons rebuilt only on change; their pulses are a uniform.
     - Rows of like charges read as brushed plates, derived from the charges.
     - B as a grid of soft glyphs on the glass, E0 as chevrons flowing under it.
+    - The grounded plate as a steel wall, the spectrometer's plates, slit and
+      detector with each landing's glow, and a drawn path as a ribbon on the
+      relief, amber or cyan by the sign of E·dl.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -483,6 +491,92 @@ export function createScene(E, lab) {
   const gunStalk = shadow(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), M.steel())), gunFoot = shadow(new THREE.Mesh(turned([[0.1, 0], [0.1, 0.014], [0.05, 0.04], [0.02, 0.07]], 28, 5), M.brass()));
   gun.add(barrel, gunStalk, gunFoot);
 
+  /* ---------- the grounded plate, the spectrometer and the path ---------- */
+  const kitMat = M.steel().clone(); kitMat.envMap = studio.env; kitMat.envMapIntensity = 1.3; kitMat.color.set(0xc9ced6); kitMat.roughness = 0.42;
+  const hotMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xe8edf5).multiplyScalar(1.6) }), seamUp = seamMat(1), seamDown = seamMat(-1);
+  const box = mat => shadow(new THREE.Mesh(new THREE.BufferGeometry(), mat));
+  const wall = box(kitMat), wallEdge = new THREE.Mesh(new THREE.BufferGeometry(), hotMat);
+  const selTop = box(kitMat), selBot = box(kitMat), seamTop = new THREE.Mesh(new THREE.BufferGeometry(), seamUp), seamBot = new THREE.Mesh(new THREE.BufferGeometry(), seamDown);
+  const slitA = box(M.gunmetal()), slitB = box(M.gunmetal()), det = box(M.gunmetal()), detFace = new THREE.Mesh(new THREE.BufferGeometry(), M.brass());
+  const kit = [wall, wallEdge, selTop, selBot, seamTop, seamBot, slitA, slitB, det, detFace];
+  wall.name = 'plate-wall'; wallEdge.name = 'plate-edge'; selTop.name = 'sel-top'; det.name = 'detector';
+  rig.add(...kit);
+  let kitKey = '';
+  const setBox = (m, w, h, d, x, y, z, r = 0.008) => { m.geometry.dispose(); m.geometry = roundedBox(Math.max(w, 0.002), Math.max(h, 0.002), Math.max(d, 0.002), Math.min(r, w / 2, h / 2, d / 2), 2); m.position.set(x, y, z); m.visible = true; };
+  /* Rebuilt only when the plate moves, the stage resizes or the relief's rest level changes. */
+  function buildKit(P) {
+    const pl = lab.plate, S = lab.vsel, k = P.k, Y0 = P.o[1];
+    const key = `${pl ? pl.x : '-'}|${S ? [S.x0, S.x1, S.yc, S.half, S.slit].join(',') : '-'}|${k}|${P.cx}|${P.cy}|${Y0}|${lab.h}`;
+    if (key === kitKey) return;
+    kitKey = key;
+    for (const m of kit) m.visible = false;
+    if (pl) {
+      // A steel wall with its face on the plate's line, from the bench to above the relief, the stage's depth long.
+      const t = 0.05, top = Y0 + lab.wall3, D = lab.h * k + 0.12, x = (pl.x - P.cx) * k + t / 2, z = (lab.h / 2 - P.cy) * k;
+      setBox(wall, t, top - SLAB_TOP, D, x, (top + SLAB_TOP) / 2, z, 0.012);
+      setBox(wallEdge, 0.012, 0.01, D - 0.02, x - t / 2 + 0.004, top - 0.004, z, 0.004);
+    }
+    if (S) {
+      // The selector's plates, their seams lit by sign; the exit wall either side of the slit; the detector's strip
+      // up from the top plate along the same line, a brass face on the side the ions come back to.
+      const L = (S.x1 - S.x0) * k, mx = ((S.x0 + S.x1) / 2 - P.cx) * k, top = Y0 + 0.1, H = top - SLAB_TOP, t = 0.03, my = (top + SLAB_TOP) / 2;
+      const zt = (S.yc - S.half - P.cy) * k - t / 2, zb = (S.yc + S.half - P.cy) * k + t / 2;
+      setBox(selTop, L, H, t, mx, my, zt); setBox(selBot, L, H, t, mx, my, zb);
+      setBox(seamTop, L - 0.03, 0.008, 0.014, mx, top + 0.002, zt, 0.003); setBox(seamBot, L - 0.03, 0.008, 0.014, mx, top + 0.002, zb, 0.003);
+      const gap = (S.half - S.slit) * k, xs = (S.x1 - P.cx) * k + t / 2;
+      setBox(slitA, t, H, gap, xs, my, (S.yc - S.half - P.cy) * k + gap / 2); setBox(slitB, t, H, gap, xs, my, (S.yc + S.half - P.cy) * k - gap / 2);
+      const dl = (S.yc - S.half) * k, dtop = Y0 + 0.07;
+      setBox(det, t, dtop - SLAB_TOP, dl, xs, (dtop + SLAB_TOP) / 2, (S.yc - S.half - P.cy) * k - dl / 2 - t);
+      setBox(detFace, 0.006, dtop - Y0 + 0.02, dl - 0.02, xs + t / 2 + 0.003, (dtop + Y0) / 2, (S.yc - S.half - P.cy) * k - dl / 2 - t, 0.002);
+    }
+  }
+  function syncKit(P) {
+    buildKit(P);
+    const pl = lab.plate, S = lab.vsel;
+    if (pl) wallEdge.visible = lab.plateHot || !!lab.plateGrip;
+    if (S) {
+      const E0 = lab.p.E0; seamTop.visible = seamBot.visible = E0 !== 0;
+      seamTop.material = E0 > 0 ? seamUp : seamDown; seamBot.material = E0 > 0 ? seamDown : seamUp;
+      // The latest landings glow on the detector's face and fade over four seconds.
+      const k = P.k, x = (S.x1 - P.cx) * k + 0.04, y = P.o[1] + 0.03;
+      for (const L of lab.lands) {
+        const age = lab.t - L.t; if (age < 0 || age > 4) continue;
+        addGlow(x, y, (S.yc - L.d - P.cy) * k, 0.12, lab.p.sign > 0 ? AMBER : CYAN, 0.9 * (1 - age / 4), 1);
+      }
+    }
+  }
+  const PATH_POINTS = 6000, pathR = createRibbons(PATH_POINTS, { width: 3 }); pathR.mesh.renderOrder = 5; pathR.mesh.name = 'path'; rig.add(pathR.mesh);
+  let pathKey = '';
+  /* The path rides the relief, amber where the field pushes a positive charge along it and cyan where against; the
+     path before it is a faint grey line. */
+  function syncPath(P, view) {
+    pathR.setResolution(view.w * view.pr, view.h * view.pr); pathR.mesh.material.uniforms.uWidth.value = 3 * view.pr;
+    const A = lab.path, B = lab.pathPrev, key = `${A ? A.rev : '-'}|${A && A.closed}|${B ? B.rev : '-'}|${lab.geoRev}|${lab.reliefNow3()}|${lab.pathPicked}|${P.k}`;
+    if (key === pathKey) return;
+    pathKey = key;
+    pathR.begin();
+    let nv = 0;
+    const k = P.k, Y0 = P.o[1] + 0.05, e = [0, 0];
+    const lay = (R, bright, alpha, w, signed) => {
+      lab.eachSeg(R, (ax, ay, bx, by) => {
+        const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 1e-6 || nv > PATH_POINTS - 40) return;
+        let c = null;
+        if (signed) { lab.E(ax + dx / 2, ay + dy / 2, e); c = e[0] * dx + e[1] * dy >= 0 ? AMBER : CYAN; }
+        const m = Math.max(1, Math.ceil(L / 6));
+        for (let i = 0; i <= m; i++) {
+          const x = ax + dx * i / m, y = ay + dy * i / m;
+          if (signed) pathR.point((x - P.cx) * k, Y0 + lab.lift3(x, y), (y - P.cy) * k, c.r * bright, c.g * bright, c.b * bright, alpha, w);
+          else pathR.point((x - P.cx) * k, Y0 + lab.lift3(x, y), (y - P.cy) * k, bright, bright, bright, alpha, w);
+          nv++;
+        }
+        pathR.strip();
+      });
+    };
+    if (B) lay(B, 0.7, 0.35, 0.7, false);
+    if (A) lay(A, lab.pathPicked ? 1.7 : 1.35, 1, lab.pathPicked ? 1.5 : 1.15, true);
+    pathR.end();
+  }
+
   /* ---------- layout ---------- */
   let layoutW = 0, layoutH = 0, P = null;
   function layout() {
@@ -515,7 +609,8 @@ export function createScene(E, lab) {
     rt = new THREE.WebGLRenderTarget(Math.max(2, Math.round(w * share)), Math.max(2, Math.round(h * share)), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
     U.tRefl.value = rt.texture; U.uReflect.value = 1;
   }
-  const hideInMirror = [bench, studio.floor.mesh, dots, chevrons, arrows], shownInMain = hideInMirror.map(() => true);
+  // The plate, the selector and the detector stand tall off the glass, and blurred in it they read as a pale smear.
+  const hideInMirror = [bench, studio.floor.mesh, dots, chevrons, arrows, ...kit], shownInMain = hideInMirror.map(() => true);
 
   /* ---------- per frame ---------- */
   let rev = -1, linesRev = -1, linesRelief = -1, linesDetail = -1, arrowRev = -1, arrowRelief = -1;
@@ -539,7 +634,7 @@ export function createScene(E, lab) {
   function syncGun(P) {
     const on = lab.p.beam; gun.visible = on;
     if (!on) return;
-    const k = P.k, x = (6 - P.cx) * k - 0.2, y = P.o[1] + lab.lift3(6, lab.h / 2) + 0.03, z = (lab.h / 2 - P.cy) * k;
+    const b = lab.beamAt(), k = P.k, x = (b.x - P.cx) * k - 0.2, y = P.o[1] + lab.lift3(b.x, b.y) + 0.03, z = (b.y - P.cy) * k;
     gun.position.set(x, 0, z); barrel.position.y = y;
     gunStalk.position.y = (y + SLAB_TOP) / 2; gunStalk.scale.set(0.012, y - SLAB_TOP, 0.012); gunFoot.position.y = SLAB_TOP;
     addGlow(x + 0.17, y, z, 0.2, lab.p.sign > 0 ? AMBER : CYAN, 0.8, 1);
@@ -563,17 +658,18 @@ export function createScene(E, lab) {
       buildDots(P);
       dots.visible = p.B !== 0;
       const E0 = p.E0;
-      chevrons.visible = E0 !== 0;
+      // Between the selector's plates alone, E0 is told by the plates and the relief's slope, not by chevrons.
+      chevrons.visible = E0 !== 0 && !lab.vsel && !lab.plate;
       if (E0 !== 0) {
         if (!reduceMotion) chevFlow += view.dt * Math.sign(E0) * (0.16 + Math.abs(E0) / 150 * 0.5);
         chevMat.uniforms.uFlow.value = chevFlow; chevMat.uniforms.uDir.value = Math.sign(E0); chevMat.uniforms.uGain.value = 0.1 + 0.26 * Math.min(1, Math.abs(E0) / 150);
       }
 
       glowN = 0;
-      syncCharges(P); syncBeads(P); syncGun(P);
+      syncCharges(P); syncBeads(P); syncGun(P); syncKit(P);
       glowGeo.instanceCount = glowN; glowGeo.attributes.aGlow.needsUpdate = true; glowGeo.attributes.aTint.needsUpdate = true;
       glowMat.uniforms.uMin.value = 2.5 / view.px;
-      syncTrails(view, P); syncProbe(P);
+      syncTrails(view, P); syncProbe(P); syncPath(P, view);
     },
     prepare(renderer, camera) {
       if (!rt) return;
@@ -602,7 +698,9 @@ export function createScene(E, lab) {
       if (P) buildSheet(P);
     },
     dispose() {
-      studio.dispose(); lines.dispose(); trails.dispose(); if (rt) rt.dispose(); if (fieldTex) fieldTex.dispose();
+      studio.dispose(); lines.dispose(); trails.dispose(); pathR.dispose(); if (rt) rt.dispose(); if (fieldTex) fieldTex.dispose();
+      for (const m of kit) m.geometry.dispose();
+      for (const m of [kitMat, hotMat, seamUp, seamDown]) m.dispose();
       U.tRamp.value.dispose();
       for (const o of [tray, slab, plinth, sheet]) o.geometry.dispose();
       for (const g of [sphere, orbGeo, quad, glowGeo, arrowGeo, dotGeo, chevGeo, barRod]) g.dispose();

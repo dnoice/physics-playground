@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Interface Icon Inventory (digiSpace Edition - v2.26)
+    - Title: Interface Icon Inventory (digiSpace Edition - v2.30)
     - File Name: ICONS.md
     - Relative Path: docs/ICONS.md
     - Artifact Type: docs
-    - Version: 2.26.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,15 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      Path tool, route, the 93rd glyph, with Story glyphs for the path, the
+      loop, the plate's image and the spectrometer.
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      Weight tool and Weights section, weight, the 92nd glyph, with Story
+      glyphs for the catenary, the parabola and the weighed pins. Chaos's
+      Start and Gate tools, its Section view and Gate and section, grain
+      and sensors, the 90th and 91st, and the sea and finished flip map
+      moments, which 2.28.0 added to the subset without listing here.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to keep names out of rendered text: the coffee glyph's
       row describes the colophon's credit rather than quoting it. No new
@@ -52,7 +61,7 @@
       its control, element id and source file.
     - Tables for the glyphs that vary by lab: tools, views, control sections
       and the Story's moments.
-    - An alphabetical index of all 89 glyphs in the font subset.
+    - An alphabetical index of all 93 glyphs in the font subset.
     - The steps for adding, swapping or removing a glyph, and what
       tools/check.mjs does and does not catch.
 
@@ -72,7 +81,7 @@
 Every icon in the workspace is a glyph from one font, **Material Symbols
 Rounded**. Google Fonts serves the font cut down to exactly the glyphs the
 interface uses: the `icon_names` list in the font link of `index.html`. As of
-release 2.23.0 that list holds **89 glyphs**, and every one of them is drawn
+release 2.30.0 that list holds **93 glyphs**, and every one of them is drawn
 somewhere. This document says where.
 
 ## How a glyph reaches the page
@@ -303,9 +312,9 @@ Waves.
 | Collisions | Grab (G) `back_hand` · Heat (H) `local_fire_department` · Cool (C) `ac_unit` · Erase (X) `delete` | — |
 | Fluid | Stir (S) `cyclone` · Push (P) `open_in_full` · Pull (L) `close_fullscreen` · Pour (O) `water_drop` · Obstacle (B) `radio_button_checked` · Float (K) `sailing` · Drain (X) `format_color_reset` | — |
 | Waves | Pulse (P) `radar` · Wall (W) `view_column` · Erase (E) `ink_eraser` · Source (S) `adjust` · Glass (G) `lens_blur` · Probe (I) `point_scan` | Height `waves` · Intensity `blur_on` |
-| Chaos | — | Pendulum `linear_scale` · Phase map `scatter_plot` · Both `vertical_split` |
-| Cloth | Grab (G) `back_hand` · Cut (C) `content_cut` · Pin (N) `keep` · Ball (B) `sports_baseball` | — |
-| Fields | Add + (P) `add_circle` · Add − (N) `do_not_disturb_on` · Move (G) `open_with` · Launch (L) `rocket_launch` · Probe (I) `point_scan` · Erase (X) `delete` | — |
+| Chaos | Start (S) `flag` · Gate (G) `sensors` | Pendulum `linear_scale` · Phase map `scatter_plot` · Both `vertical_split` · Section `grain` |
+| Cloth | Grab (G) `back_hand` · Cut (C) `content_cut` · Pin (N) `keep` · Ball (B) `sports_baseball` · Weight (W) `weight` | — |
+| Fields | Add + (P) `add_circle` · Add − (N) `do_not_disturb_on` · Move (G) `open_with` · Launch (L) `rocket_launch` · Probe (I) `point_scan` · Path (A) `route` · Erase (X) `delete` | — |
 
 ### Control sections
 
@@ -318,8 +327,8 @@ Each lab names a glyph for every section of Inspector › Controls in its
 | Collisions | Setup `flag` · Physics `balance` · Divider `vertical_split` · New balls `add_circle` · Display `visibility` |
 | Fluid | Setup `flag` · Physics `balance` · New posts and floats `radio_button_checked` · Display `visibility` |
 | Waves | Medium `balance` · Sources `radar` · Display `visibility` |
-| Chaos | Starting conditions `flag` · Physics `balance` · Display `visibility` |
-| Cloth | Setup `flag` · Forces `balance` · Fabric `texture` · Ball `sports_baseball` · Display `visibility` |
+| Chaos | Starting conditions `flag` · Gate and section `sensors` · Physics `balance` · Display `visibility` |
+| Cloth | Setup `flag` · Forces `balance` · Fabric `texture` · Weights `weight` · Ball `sports_baseball` · Display `visibility` |
 | Fields | Forces `balance` · New charges and particles `add_circle` · Display `visibility` |
 
 ### Story moments
@@ -341,9 +350,9 @@ in Gravity and in Chaos.
 | `balance` | bary (Gravity) · equal (Collisions) |
 | `orbit` | perturb (Gravity) · gyration (Fields) |
 | `task_alt` | orbit (Gravity) |
-| `linear_scale` | resonance (Gravity, Waves) · cradle (Collisions) · regular (Chaos) |
+| `linear_scale` | resonance (Gravity, Waves) · cradle (Collisions) · regular (Chaos) · catenary, parabola (Cloth) |
 | `warning` | cross, packed (Gravity) |
-| `straighten` | scale (Gravity) |
+| `straighten` | scale (Gravity) · spectro (Fields) |
 | `arrow_outward` | momentum (Gravity) · sink (Fluid) · beam (Waves) · lean (Cloth) · drift (Fields) |
 | `check_circle` | energy (Gravity, Chaos) · still (Collisions) · settle (Fluid, Cloth) |
 | `radio_button_unchecked` | empty (Gravity) · round (Fluid) |
@@ -366,16 +375,20 @@ in Gravity and in Chaos.
 | `center_focus_strong` | focus (Waves) |
 | `monitor_heart` | beats (Waves) |
 | `show_chart` | lyapunov (Chaos) |
-| `vertical_split` | sorted (Collisions) · parted (Chaos) |
-| `cyclone` | flip (Chaos) |
+| `vertical_split` | sorted (Collisions) · parted (Chaos) · image (Fields) |
+| `cyclone` | flip, flipmap (Chaos) |
+| `grain` | sea (Chaos) |
 | `content_cut` | tear, rip (Cloth) |
 | `flag` | flutter (Cloth) |
 | `keep` | fall (Cloth) |
+| `weight` | weighed (Cloth) |
 | `electric_bolt` | deflect (Fields) |
+| `route` | path (Fields) |
+| `replay` | loop (Fields) |
 
 ## Alphabetical index
 
-All 89 glyphs in the font subset, with every place each one appears. "Story"
+All 93 glyphs in the font subset, with every place each one appears. "Story"
 means a moment in Insights › Story; the lab and kind are in the table above.
 
 | Glyph | Where it appears |
@@ -411,12 +424,13 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `error` | A critical insight |
 | `expand_more` | The scene button · Controls section chevrons · the objects list's sorted column · the Settings fold chevrons |
 | `fit_screen` | Frame the scene |
-| `flag` | The Setup and Starting conditions sections · Story |
+| `flag` | The Setup and Starting conditions sections · Chaos' Start tool · Story |
 | `format_color_reset` | Fluid's Drain tool · Story |
 | `frame_inspect` | The Inspect tab |
 | `fullscreen` | Focus the stage |
 | `fullscreen_exit` | Leave focus |
 | `functions` | The Math tab |
+| `grain` | Chaos' Section view · Story |
 | `history` | The rewind timeline · Story's empty state · Load, on a saved state in the Library |
 | `info` | A note in Insights · a Story moment with no glyph of its own |
 | `ink_eraser` | Waves' Erase tool |
@@ -443,13 +457,15 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `radio_button_checked` | Fluid's Obstacle tool · the New posts and floats section · Story |
 | `radio_button_unchecked` | An experiment not yet started · Story |
 | `remove` | Zoom out |
-| `replay` | Restart the run |
+| `replay` | Restart the run · Story |
 | `restart_alt` | Reset speed · a control's reset and a section's reset · Reset to tier · a fine-tune setting's reset |
 | `rocket_launch` | Fields' Launch tool · Story |
+| `route` | Fields' Path tool · Story |
 | `sailing` | Fluid's Float tool · Story |
 | `scatter_plot` | Chaos' Phase map view · Story |
 | `school` | The Guide tab |
 | `science` | The Experiments tab and summary · the experiment banner while running |
+| `sensors` | Chaos' Gate tool and its Gate and section section |
 | `settings` | The Settings button · the Settings dialog's mark |
 | `show_chart` | The Telemetry tab · Pin to Telemetry · Story |
 | `skip_next` | Step one frame |
@@ -469,3 +485,4 @@ means a moment in Insights › Story; the lab and kind are in the table above.
 | `warning` | A caution in Insights · Story |
 | `water_drop` | Fluid on the rail · Fluid's Pour tool · Story |
 | `waves` | Waves' Height view · Story |
+| `weight` | Cloth's Weight tool and Weights section · Story |

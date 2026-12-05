@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Fields Narrator (digiSpace Edition - v2.27)
+    - Title: Fields Narrator (digiSpace Edition - v2.30)
     - File Name: fields.js
     - Relative Path: js/labs/story/fields.js
     - Artifact Type: javascript
-    - Version: 2.27.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,18 +12,15 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Moments
+      for the path, the loop and two roads to the same ends, the grounded
+      plate's image and the spectrometer's lines, each with math rows.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the gyroradius, the
       drift speed and the other formulas leave the prose for math rows.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a particle through
       the lab's select().
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
-      on Dennis's call for Insights that narrate the run: each gyration
-      timed against 2πm/|q|B, the period's indifference to speed, the E × B
-      and grad-B drifts measured against theory, particles trapped by or
-      falling into a charge, the beam's bend between the plates and
-      particles leaving the bench.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -38,6 +35,9 @@
     - Particles bound to a charge (energy below the escape level), falling
       into one, or leaving the bench; the beam's exit angle between the
       plates against a uniform field's.
+    - Each drawn path's ∫E·dl beside V(A) − V(B); a loop's sum of nothing;
+      two roads between the same ends; the grounded plate's image; the
+      spectrometer's two lines against 2v/(q/m)B.
 
 ✒ Other Important Information:
     - Dependencies: none beyond the modules it imports
@@ -57,7 +57,9 @@ const pc = x => `${sig(x * 100, 2)} %`;
 const TRACK = 24;
 const choose = (L, pid) => ({ label: `Select particle ${pid}`, can: () => L.indexOf(pid) >= 0, run() { L.select(pid); } });
 
-function start(L, t) { S = { t0: t, t, look: 0, recs: new Map(), absorbed: L.absorbed, escaped: L.escaped, periods: [], same: false, drifted: false, bent: false, hits: [] }; }
+function start(L, t) { S = { t0: t, t, look: 0, recs: new Map(), absorbed: L.absorbed, escaped: L.escaped, periods: [], same: false, drifted: false, bent: false, hits: [], pathSeen: L.pathDone, loopTold: false, roadsTold: false, image: false, spectro: false }; }
+const len = (L, d) => fmtQ(L, 'len', d, { prefix: true });
+const showPath = L => ({ label: 'Select the path', can: () => !!L.path, run() { L.select('path'); } });
 /* A particle's record: its velocity in the frame drifting at E/B (so a cycloid from rest still turns evenly), where
    it began its turn, and what has been told about it. */
 function rec(L, i, t, vE) {
@@ -73,7 +75,8 @@ export const fieldsStory = {
     const L = this, t = N.t;
     if (N.fresh || !S) start(L, t);
     const dt = t - S.t; S.t = t; S.look++;
-    const B0 = L.p.B, E0 = L.p.E0, pure = !L.charges.length, vE = pure && B0 !== 0 ? E0 / B0 : 0;
+    // In the spectrometer E0 acts only between the selector's plates, so its ions are not timed as gyrations.
+    const B0 = L.p.B, E0 = L.p.E0, pure = !L.charges.length && !L.vsel, vE = pure && B0 !== 0 ? E0 / B0 : 0;
     for (let i = 0; i < L.n; i++) {
       const r = rec(L, i, t, vE); if (!r) continue;
       r.seen++; r.look = S.look;
@@ -184,6 +187,63 @@ export const fieldsStory = {
         N.add({ kind: 'deflect', key: 'deflect', show: choose(L, L.pid[i]), title: `The beam bends ${deg(ang)} between the plates`,
           body: `Each particle enters the plates at ${spd(L, v0)} and feels a steady sideways push from the field between them, so its path bends into a parabola, as a ball thrown sideways falls. ${fmtQ(L, 'len', run, { prefix: true })} in, it is heading <b>${deg(ang)}</b> off its first line, toward the plate of opposite sign. A uniform field of the strength at the centre, acting over that run, gives <b>${deg(th)}</b>; the rows of charges make a field that ${Math.abs(ang) < th * 0.9 ? 'is weaker near their ends' : 'is close to uniform'}${Math.abs(ang) > th * 1.1 ? ', and stronger close to each row of charges, where the beam now runs' : ''}.`,
           math: [['θ = atan((q/m)EL/v²)', deg(th), 'a uniform field over that run'], ['', deg(ang), 'measured']] });
+      }
+    }
+
+    // 6. Paths: each one finished, its sum beside the fall in potential; a loop, and two roads between the same ends,
+    //    are told once as moments of their own.
+    for (const r of L.pathLog) {
+      if (r.seq <= S.pathSeen) continue;
+      S.pathSeen = r.seq;
+      const off = Math.abs(r.I - (r.closed ? 0 : r.dV)) / Math.max(r.gross, 1e-12), gap = off.toExponential(1);
+      if (r.cross) {
+        N.add({ kind: 'path', group: 'paths drawn', show: showPath(L), title: 'A path across the selector\'s edge',
+          body: `This path crosses an edge of the velocity selector, where its ideal field stops dead. No potential can do that, so the field summed along the path, <b>${fmtSI(r.I)}</b>, need not match the fall in potential. Real plates have a fringe field round their ends that makes the two agree.`,
+          math: [['∫E·dl', fmtSI(r.I), 'along the path'], ['V(A) − V(B)', r.closed ? '0' : fmtSI(r.dV), 'the fall between its ends']] });
+        continue;
+      }
+      if (r.closed) {
+        const first = !S.loopTold; S.loopTold = true;
+        N.add({ kind: 'loop', ...(first ? { key: 'loop', tone: 'key' } : { group: 'loops drawn' }), show: showPath(L), title: 'Round a loop, the field adds to nothing',
+          body: `Carried round this loop of ${len(L, r.len)}, a charge is pushed along some stretches and held back on others, ${fmtSI(r.gross)} of push and pull in all, and they cancel: the field summed round the loop is <b>${fmtSI(r.I)}</b>. An electrostatic field does no work round a closed path, which is what lets it have a potential at all.`,
+          math: [['∮E·dl', fmtSI(r.I), 'round the loop'], ['∮|E·dl|', fmtSI(r.gross), 'every step counted as positive'], ['', gap, 'their ratio']] });
+        continue;
+      }
+      const twin = L.pathLog.find(o => o !== r && !o.closed && !o.cross && Math.hypot(o.ax - r.ax, o.ay - r.ay) < 0.5 && Math.hypot(o.bx - r.bx, o.by - r.by) < 0.5 && Math.max(o.len, r.len) > 1.2 * Math.min(o.len, r.len));
+      if (twin && !S.roadsTold) {
+        S.roadsTold = true;
+        N.add({ kind: 'path', key: 'roads', tone: 'key', show: showPath(L), title: 'Two roads, one answer',
+          body: `Two paths from the same A to the same B, one ${len(L, twin.len)} long and one ${len(L, r.len)}, and the field summed along each comes to the same: <b>${fmtSI(twin.I)}</b> and <b>${fmtSI(r.I)}</b>, the fall in potential between the ends. The work the field does on a charge depends only on where it starts and ends, not on the way it goes.`,
+          math: [['∫E·dl', fmtSI(twin.I), 'the first road'], ['∫E·dl', fmtSI(r.I), 'the second road'], ['V(A) − V(B)', fmtSI(r.dV), 'the fall between the ends']] });
+        continue;
+      }
+      N.add({ kind: 'path', group: 'paths drawn', show: showPath(L), title: `A path ${len(L, r.len)} long`,
+        body: `Summed step by step along the path from A to B, the field comes to <b>${fmtSI(r.I)}</b>, and the potential falls by <b>${fmtSI(r.dV)}</b> from A to B: the two agree to ${gap} of the ${fmtSI(r.gross)} of push and pull along the way. Draw another path between the same two ends, by a longer way round, and it will come to the same.`,
+        math: [['∫E·dl', fmtSI(r.I), 'along the path'], ['V(A) − V(B)', fmtSI(r.dV), 'the fall from A to B'], ['', gap, 'apart, as a share of ∫|E·dl|']] });
+    }
+
+    // 7. The grounded plate: once it has run a moment with its one charge, the field meeting it square and the image.
+    if (L.plate && !S.image && L.charges.length === 1 && t - S.t0 > 0.5) {
+      S.image = true;
+      const c = L.charges[0], xp = L.plate.x, d = xp - c.x, K = L.K(), q = Math.abs(c.q), e = [0, 0];
+      let worst = 0;
+      for (let y = 4; y < L.h; y += 8) { L.E(xp - 1e-6, y, e); const m = Math.hypot(e[0], e[1]); if (m > 1e-9 * K) worst = Math.max(worst, Math.atan2(Math.abs(e[1]), Math.abs(e[0])) * 180 / Math.PI); }
+      L.E(xp - 1e-6, c.y, e);
+      const Ep = Math.hypot(e[0], e[1]), th = 2 * K * q / (d * d), Ei = L.imageField(c);
+      N.add({ kind: 'image', key: 'image', tone: 'key', title: 'The plate answers with an image',
+        body: `The grounded plate holds itself at V = 0, so the field cannot run along its face: all along it the field meets the plate within <b>${worst < 1e-3 ? '0.001°' : `${worst.toPrecision(2)}°`}</b> of square. A charge reversed and standing ${len(L, d)} behind the plate, as far as the real one stands in front, gives exactly that, so in front of the plate the field is the two together. Opposite the charge they add to twice a lone charge's field, ${pc(Math.abs(Ep / th - 1))} from 2kq/d², and the plate pulls the charge as its image would, from ${len(L, 2 * d)} away.`,
+        math: [['E⊥ = 2kq/d²', fmtSI(th), 'at the plate opposite the charge'], ['', fmtSI(Ep), 'measured'], ['E = kq/(2d)²', fmtSI(K * q / (4 * d * d)), 'the image\'s field at the charge'], ['', fmtSI(Ei), 'measured']] });
+    }
+
+    // 8. The spectrometer: once two ions of each kind have landed, the speed the selector passed and the two lines.
+    if (L.vsel && !S.spectro) {
+      const R = L.detLines().filter(r => r.n >= 2), B = Math.abs(L.p.B);
+      if (R.length >= 2 && B && L.p.E0) {
+        S.spectro = true;
+        const v = Math.abs(L.p.E0 / B), D = r => 2 * v / (r.qm * B), off = Math.max(Math.abs(R[0].d / D(R[0]) - 1), Math.abs(R[1].d / D(R[1]) - 1));
+        N.add({ kind: 'spectro', key: 'spectro', tone: 'key', title: 'The magnet sorts the ions by charge-to-mass',
+          body: `Of the ions fired at three speeds, only those at ${spd(L, v)}, where the electric push and the magnetic push cancel, came through the slit; ${L.selStruck} others were bent into the selector's plates. Past the slit each turned through half a circle onto the detector: ions of q/m ${R[0].qm} at <b>${len(L, R[0].d)}</b> from the slit, ions of q/m ${R[1].qm} at <b>${len(L, R[1].d)}</b>. The circle's radius mv/|q|B grows with the mass, so the heavier ions land further out, each line within ${pc(off)} of where the formula puts it.`,
+          math: [['v = E/B', spd(L, v), 'the one speed through the slit'], ['D = 2mv/|q|B', len(L, D(R[0])), `for q/m ${R[0].qm}`], ['', len(L, R[0].d), 'measured'], ['D = 2mv/|q|B', len(L, D(R[1])), `for q/m ${R[1].qm}`], ['', len(L, R[1].d), 'measured']] });
       }
     }
   },

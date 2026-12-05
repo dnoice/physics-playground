@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Changelog (digiSpace Edition - v2.27)
+    - Title: Changelog (digiSpace Edition - v2.30)
     - File Name: CHANGELOG.md
     - Relative Path: CHANGELOG.md
     - Artifact Type: docs
-    - Version: 2.27.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,19 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.30.0: Fields made more involved, with the Path tool's ∫E·dl beside
+      the fall in potential, the grounded plate and its image, the mass
+      spectrometer behind a velocity selector, and all three in 3D.
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.29.0: the cloth's 3D stage kept from going black after a tear, and
+      Cloth made more involved, with the Weight tool, each link's tension
+      and the pins' pull, the hanging chain and the loaded span against the
+      catenary and the parabola, and both in 3D.
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Release
+      2.28.0: Chaos made more involved, with a light gate, the Poincaré
+      section and a fan of copies with their twins, the flip map, and the
+      gate as a photogate on the 3D dial.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — Release
       2.27.0: the math of a moment and of a Now card in a block of its own,
       and the Collisions table set straight: level side views, satin corner
@@ -127,6 +140,476 @@
 The complete release history of the physics playground. Browser-delivered
 files carry only their latest entries in their headers; every entry lives
 here in full, newest first.
+
+## 2.30.0 (12/04/2026)
+
+The last lab of the overnight brief: take Fields through the same pass
+that made Collisions, Fluid, Waves, Chaos and Cloth more involved. The lab
+gains an instrument, the Path tool, which sums the field along a drawn
+path, and two scenes the Math page can measure: a charge before a grounded
+plate, and a mass spectrometer behind a velocity selector.
+
+### The Path tool
+
+**Path** (A) joins Fields' tools, with a route glyph. Drag on the stage to
+lay a path; the lab sums the field along it, ∫E·dl from its start A to its
+end B, and sets the sum beside the fall in potential V(A) − V(B).
+
+- **The sum.** Three-point Gauss–Legendre on sub-steps of at most 1.5 px,
+  cut where the path crosses the grounded plate or an edge of the
+  selector, so no node sits where the field jumps. On a dipole, an open
+  path's sum meets the fall to about 10⁻¹⁶ of ∫|E·dl|, and round a loop
+  the sum is 1.6 × 10⁻¹¹ of the 160 000 of push and pull along it.
+- **Ends that land.** A press within 14 px of an end of the path there
+  starts the new one on it exactly, and a release near the old path's
+  other end lands on that one, so two roads share both ends. A release
+  near the new path's own start, once it is 56 px long, closes it into a
+  loop. The last path stays in view, faint and grey.
+- **Inspect.** Click the path with the Path tool or with Select (Q), or
+  pick it in the objects list, now **Particles and path**. The card reads
+  the sum, the fall, their difference, ∫|E·dl|, the length and the
+  potential at each end, with **Close the loop** and **Clear the path**.
+- **Readouts and data.** **Path ∫E·dl** and **Path V(A) − V(B)** join the
+  readouts; `path_integral`, `path_dV` and `ions_landed` join the
+  datasets, and the README of a dataset names the plate, the selector and
+  the path.
+- **In 3D** the path rides the relief as a ribbon, amber where the field
+  pushes a positive charge along it and cyan where it holds one back, with
+  a disc under the pointer while the tool is out.
+
+### Two new scenes
+
+- **Grounded plate** stands a +2 charge before a metal plate held at
+  V = 0. Every charge in front of the plate has an image of the opposite
+  sign as far behind it, with the same softening, so the plate holds
+  V = 0 to 10⁻⁷ and the field meets it square, the worst angle along it
+  8 × 10⁻⁷ degrees. Behind the plate E and V are 0, and Add + and Add −
+  refuse a charge there. E₀ is off with the plate, since a uniform field
+  would have to bend to meet it. The Move tool slides the plate, never
+  past a charge; in 3D the plate is a steel wall, and any tool takes it.
+- **Mass spectrometer** fires a beam into a velocity selector, plates
+  between which E₀ acts alone, against B. The beam alternates speeds of
+  1, 0.7 and 1.3 times E/B, and q/m of 1 and 2. Ions at E/B go straight on
+  to the slit; the others swing more than the gap's half-width and strike
+  a plate or the exit wall. Past the slit B turns each ion through half a
+  circle onto the detector, which records where it lands. Over 40 s the
+  two lines landed at 100.000008 and 200.00001 px from the slit, where
+  2v/(q/m)B puts them, with no stray between.
+
+### The Math page, the Story and the experiments
+
+- **Three checks.** The sum along a path against V(A) − V(B), and round a
+  loop against 0, to 10⁻⁴ of ∫|E·dl|; it warns when the path crosses the
+  selector's edge, where the ideal field has no potential. The field at
+  the plate opposite the charge against 2kq/d², to 2 %: the charges'
+  softening of 6 px puts the bare formula about 1.5ε²/d² above the sum,
+  2 % at d = 52 px, and the scene's charge stands at 179.97 against
+  180.85, 0.5 %. The spacing of the two lines against
+  2v/B·|1/q₁ − 1/q₂|, to 0.2 %, once two of each have landed.
+- The E × B drift check gives way in the spectrometer, where E₀ acts only
+  between the plates.
+- **The Story** tells each finished path, its sum beside its fall; the
+  first loop, as a key moment, and later ones grouped; two roads between
+  the same ends, as a key moment; a path across the selector's edge; the
+  plate's image, with the worst angle and the field against 2kq/d²; and
+  the spectrometer's lines. Each carries math rows.
+- **Two roads, one answer**, on the dipole: two paths with the same ends,
+  one at least a fifth longer, whose sums agree within 10⁻³ of ∫|E·dl|.
+- **Halve the gap**, in Grounded plate: bring the charge to half its
+  distance from the plate, within 3 %, and the image's field at it grows
+  four times, within 2 %. The probe's run grew it 3.985 times.
+
+### Around the lab
+
+- Every scene sets B, its gradient, E₀, the beam, k, the sign, v₀ and
+  q/m, since a preset sets only what it names.
+- Snapshots and saved states carry the plate, the selector and its
+  landings, the path, the path before it and the log; a state saved
+  before 2.30.0 loads with none of them.
+- The icon subset gains `route`, the 93rd glyph, for the Path tool and
+  the path moments; the loop uses `replay`, the image `vertical_split`
+  and the spectrometer `straighten`.
+- The 3D scene names its kit for the checks: `plate-wall`, `plate-edge`,
+  `sel-top`, `detector` and `path`. The kit is hidden from the glass's
+  mirror, whose blurred copy of the detector's wall had laid a pale smear
+  across the bench.
+- The gun stands where the beam starts, at the selector's mouth in the
+  spectrometer; the E₀ chevrons hide with the plate or the selector.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The path.** `path_integral_is_the_fall` sums the field along a straight path and a longer road between the same ends on the dipole and meets V(A) − V(B) within 10⁻⁹ of ∫\|E·dl\|, the two roads agreeing as closely; `loop_integral_is_zero` finds nothing round a loop to 10⁻⁹. **The plate.** `plate_field_meets_it_square` finds the field within 10⁻³ degrees of square all along the plate, V on it within 10⁻⁶ of V near the charge, and nothing behind it; `plate_field_is_twice_the_charge` meets 2kq/d² within 2 % and the image's field kq/(2d)² within 0.5 %; `e_is_minus_grad_v` finds E within 10⁻⁴ of −∇V by central differences. **The spectrometer.** `spectro_lines_where_due` runs 30 s and finds two lines, each of at least two ions spread under 0.5 px, within 0.2 % of 2v/(q/m)B, and some ions struck. **Old saves.** `old_fields_save_loads` strips the new keys from a snapshot and restores it with no plate, selector, landings or path. |
+| `notebook.py` | **Fields' panels.** `fields_path_check_agrees` and `fields_loop_check_agrees` draw a path and a loop on the dipole; `fields_plate_check_agrees` and `fields_spectro_check_agrees` run their scenes; each reads its Math check as agreeing. |
+| `interact.py` | **The Path tool.** `path_tool_lays_a_path` presses A and drags a path; `second_road_shares_the_ends` drags a second from near its B to near its A and finds both ends taken exactly and the sums opposite; `path_card_inspects` finds the Instrument card with Close the loop and Clear the path; `card_closes_the_loop` clicks Close the loop; `drag_back_closes_a_loop` drags a loop back to its start. **The plate.** `move_slides_the_plate` drags it 40 px with Move; `no_charge_behind_the_plate` clicks Add + behind it and finds no charge and the reason announced. |
+| `world.py` | **Fields in 3D.** `plate_3d_wall_stands` finds the wall and no selector; `plate_grips_in_3d` finds the wall cold away from it, hot with a lit edge and the grab cursor over it, slid 40 px by a mouse drag and announced; `path_3d_ribbon` lays a path and finds the ribbon drawn; `spectro_3d_kit_stands` finds the selector and the detector, no wall and no path, with every matrix finite and the stage lit. |
+| `labs3.py` | `presets_sane` runs Grounded plate and Mass spectrometer too; `experiments_listed` counts Fields' five. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 93 glyphs, and the staged site with its twelve stamps at
+`?v=2.30.0`.
+
+**These pass in full:**
+
+- check 135
+- notebook 40, on its second run
+- interact 33
+- labs3 41
+- workspace 108
+- boot 47
+- nav 45, run alone
+- planets 38
+- hud 22
+- capture 70, on its third run
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 145 of 147: `video_saves_from_3d`, as in 2.25.0, and
+  `well_planet_picked_where_drawn` (below).
+- **shell**, 175 of 180: the same five as 2.27.0's to 2.29.0's, from a
+  headless page drawing under 10 frames a second.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **world** missed `well_planet_picked_where_drawn` in both full runs: the
+  pick at the innermost planet's drawn spot found the body passing over
+  it. Gravity's code is unchanged here, and the gravity well's block run
+  alone passed three times of three. Every Fields check in world passed.
+- **notebook** missed `fluid_buoyancy_check_agrees` once, reading a float
+  43 % under against 50 % mid-bob; the second run passed 40 of 40.
+- **nav** missed `gravity_wheel_syncs_zoom` by two points while other
+  suites ran beside it, as in 2.29.0; run alone it passes 45 of 45.
+- **capture** missed `telemetry_reads_the_same_marks` by one row, then
+  `dataset_rows`, then passed 70 of 70.
+- **world's** `path_3d_ribbon` and `plate_grips_in_3d` missed on their
+  first run, when the ribbon had not been drawn, and the announcement not
+  yet made, within a fixed wait. They now wait on the ribbon and the
+  announcement, and pass.
+
+## 2.29.0 (12/04/2026)
+
+Two requests. The first was a bug report: in 3D the cloth's stage could go
+black after a tear, once the view was moved or zoomed. The second, from the
+overnight brief: take Cloth through the same pass that made Collisions,
+Fluid, Waves and Chaos more involved. The lab gains an instrument, the
+Weight tool, and two scenes whose shapes the Math page can name: the
+hanging chain and the loaded span.
+
+### The black stage after a tear
+
+- A tear can leave a node of the sheet with both side links cut, so its
+  spans collapse or run parallel and their cross product is zero. The
+  shader normalized that zero to NaN, and the bloom, which blurs the frame
+  at half float, spread one NaN pixel until the whole stage was black. On
+  software GL the frame stopped changing instead.
+- Every normal now starts as (0, 0, 1), and a node with no span of its own
+  keeps its last normal, so none is ever zero. A cord between two nodes on
+  one spot is drawn as a short stub rather than a matrix with no axis, and
+  Waves' wall tops take a fallback normal where two segments double back.
+- Measured on a GPU at Ultra: before the fix, the stage went black on the
+  third cut. After it, 48 cuts across 8 curtains left no zero normal, and
+  the darkest frame kept a mean of 34.7 of 255.
+
+### The Weight tool
+
+**Weight** (W) joins Cloth's tools, with a weight glyph. Click a point to
+hang a brass weight from it, and click the point or its weight again to
+take it off. The **Weight** slider, in a new Weights group, sets what it
+hangs, from 10 g to 1 kg, and **Take off every weight** clears them.
+
+- **Each point has its own mass.** Every point of the cloth weighs 5 g, and
+  a weight adds its grams to its point's. The solver keeps an inverse mass
+  for each point, and a link moves its two ends in proportion to them, so a
+  weighted point gives way less than a bare one. The wind's push is scaled
+  the same way; gravity is not.
+- **Each link's tension.** Every step, each link adds up the corrections it
+  makes; over the step squared, that is its tension. The links from the
+  pins give the pins' pull in newtons, and at rest it is the weight of
+  everything below them. **Hung weight** and **Pins pull up** join the
+  readouts, and `weights`, `hung_N` and `pin_pull_N` join the datasets.
+- **When it weighs.** The reading waits for still air, a cloth clear of the
+  floor, nothing held and every point at rest; until then the Math page
+  says which is missing.
+- **Inspect.** Click a weight with any tool, or pick it in the objects
+  list, now **Pins and weights**. It reads the weight's mass, its weight,
+  and the pull and stretch of the link above it, with Take off this weight.
+- **In 3D** each weight is a turned brass body on a hook below its point,
+  on any scene.
+
+### Two new scenes
+
+- **Hanging chain** hangs a chain of equal links between two pins, 1.46
+  times as long as the span. It starts in a V and settles on the catenary
+  through its pins and lowest point, 0.025 % of the span off it, with its
+  sag within 0.05 % of the one its length and span predict. The parabola
+  through the same points is 1.5 % off.
+- **Loaded span** hangs a walnut deck from a cable, on a steel hanger at
+  every point, at equal steps across the span; each step of the deck weighs
+  40 g. That load is spread evenly across the span rather than along the
+  cable, so the cable takes the parabola, 0.023 % of the span off it, and
+  the catenary is the curve 1.5 % off.
+- **In 3D** both hang between the hammock's turned posts as a cord with a
+  bead at every point, in the plane, with no relief. The span's deck rides
+  on steel stringers below the cable.
+- **Catenary and parabola** (in Display, on by default) draws both curves
+  through a chain's or span's pins and lowest point, with how far the line
+  lies off each, labelled in the bowl between the pins.
+
+### The Math page, the Story and the experiment
+
+- **Three checks.** The chain's sag against the catenary of its length and
+  span, to 1 %; the span's cable against the parabola, to 0.2 % of the
+  span; and the pins' pull against the weight they hold, to 1 %. Each says
+  why it waits: another scene, a broken line, an uneven load, a cloth still
+  moving.
+- The constraint's formula now carries the inverse masses,
+  w_a/(w_a + w_b).
+- **The Story** tells when the chain settles on its catenary and the span
+  on its parabola, each with math rows (the curve, a from the length, the
+  predicted and measured sag, and how far off each curve), and when the
+  pins carry every gram hung.
+- **Weigh a weight by its pins**, in Hanging chain: hang 200 g or more, let
+  the chain come to rest, and the pins' pull must meet the weight within
+  1 %.
+
+### Around the lab
+
+- Every scene sets its own damping, gusts and tearing, since a preset sets
+  only what it names. The chain and the span run 24 passes with a damping
+  of 0.03.
+- Snapshots carry every point's weight and the Weight slider.
+- The icon subset gains `weight`, the 92nd glyph, for the tool, the Weights
+  group and the weighed moment; the catenary and parabola moments use
+  `linear_scale`. The icon guide also lists Chaos's `grain` and `sensors`,
+  which 2.28.0 added to the subset.
+- Cloth's 3D pools carry names, `cords`, `knots`, `weights` and `hangers`,
+  for the checks to find.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The lines.** `chain_hangs_as_catenary` settles the chain for 8 s and finds it within 0.1 % of the span of its catenary, over 1 % off the parabola, with its sag within 0.2 % of the one its length predicts; `span_hangs_as_parabola` finds the reverse for the span. **The weight.** `pins_carry_the_weight` hangs 200 g at the chain's middle and meets its weight with the pins' pull within 0.5 %, the load no longer even; `weighing_waits_for_still_air` turns on the wind and finds the reading held back with a reason. |
+| `notebook.py` | **Cloth's panels.** `cloth_catenary_check_agrees`, `cloth_parabola_check_agrees` and `cloth_pins_check_agrees` run each scene and read its Math check as agreeing. |
+| `interact.py` | **The tool.** `weight_tool_hangs_a_weight` presses W and clicks the chain's lowest point, and finds the slider's 100 g hung there; `weight_tool_takes_it_off` clicks it again and finds no weight. |
+| `world.py` | **The black stage.** `cloth_torn_node_keeps_a_normal` cuts both side links of one node at Low, with bloom, and finds every drawn normal of unit length; `cloth_stage_lit_after_the_tear` finds the stage lit and changing with a zoom. **The lines in 3D.** `span_3d_hangs_its_deck` finds the span as cords and beads with no sheet, a hanger from every inner point and no weight; `chain_3d_draws_its_weights` hangs two weights and finds two bodies on two hooks, every matrix finite and the stage lit. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 92 glyphs, and the staged site with its twelve stamps at
+`?v=2.29.0`.
+
+**These pass in full:**
+
+- check 128
+- notebook 36
+- interact 26
+- workspace 108
+- labs3 41
+- boot 47
+- nav 45, run alone
+- planets 38
+- hud 22
+- capture 70, on its fourth run
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 142 of 143: `video_saves_from_3d`, as in 2.25.0.
+- **shell**, 175 of 180: the same five as 2.27.0's and 2.28.0's, from a
+  headless page drawing under 10 frames a second.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **nav** missed `gravity_wheel_syncs_zoom` by a point, reading 93 % while
+  the readout showed 92 %, while other suites ran beside it. Run alone it
+  passes 45 of 45.
+- **capture** stopped three times at the Library, where the figure-eight's
+  dataset had not been saved, once on a build of 2.28.0 with only the
+  black-stage fix. It passed 70 of 70 on the fourth run. Gravity's capture
+  is untouched here; the save is worth a look when the machine is loaded.
+- **world**'s check of the fix ran first on a build with only the fix, where
+  it passed 140 of 141, `video_saves_from_3d` aside.
+
+## 2.28.0 (12/04/2026)
+
+One request, from the overnight brief: take Chaos through the same pass
+that made Collisions, Fluid and Waves more involved. The lab gains an
+instrument, the light gate, and two ways of seeing the motion that the
+pendulum and the angle map cannot show: the Poincaré section and the flip
+map.
+
+### The light gate
+
+**Gate** (G) joins Chaos's tools, with a sensor glyph. It stands at an
+angle φ on the upper arm's swing, from straight down, and watches every
+copy's upper arm cross it the positive way.
+
+- **Where it stands.** Click or drag round the pivot with the Gate tool,
+  or across the phase map, where the gate is a column at θ₁ = φ. The
+  **Gate angle φ** slider, in a new Gate and section group, does the same.
+  Moving the gate clears the section; the run goes on.
+- **What it times.** The front pendulum's last nine passes are kept, and
+  the gate gives the last interval and the mean of the last four.
+- **Inspect.** Click the gate with any tool, or pick it in the objects
+  list: it reads where it stands, its passes, the last interval and the
+  mean of the last four, the section's dots and their worst energy
+  error, with Clear the section and Gate straight down as actions. **Gate
+  passes**, **Time between gate passes** and **Section dots** join the
+  readouts and the datasets.
+- **In 3D** the gate is a photogate on the dial: a brass emitter set in
+  the dial on the upper bob's circle, a gunmetal detector head held over it
+  on a steel arm from a brass post, and a beam between them that flares as
+  the front pendulum passes. The beam brightens under the pointer and while
+  the gate is selected. Drag the head, the arm or the post round the dial
+  with any tool; the gate turns by the angle the pointer turns about the
+  pivot, from where it was taken, so it never jumps, and the screen reader
+  hears where it stopped.
+
+### The Poincaré section
+
+The **Section** view sets the pendulum beside a square of the lower arm's
+angle θ₂ across and its spin ω₂ up. At each pass of the gate every copy
+leaves a dot there. Regular motion lays its dots on closed curves, chaos
+scatters them over an area, and the bright outline is as far as the run's
+energy reaches at the gate: at each θ₂, the band of ω₂ that energy allows
+with the upper arm still moving the positive way.
+
+- **On the copy's own path.** A straight line between two steps would put
+  a dot off the copy's energy. Each crossing is found by a partial RK4
+  step from the state before it, its fraction corrected twice by Newton,
+  so the dot keeps the copy's energy to the integrator's accuracy. Over a
+  minute of the fan, 798 dots, the worst strays by 9 × 10⁻⁹ of the energy
+  above hanging still.
+- **Click the section** to start every copy through the gate at that
+  point, with the run's energy; the upper arm's spin is solved from it.
+  The spins are kept only while the start angles are the ones the click
+  set, so a dial, a drag or a click on the map starts from rest again.
+- **Fan across the section**, in Starting conditions, spreads the copies
+  over the section at one energy, the lower arm still, instead of a hair
+  apart. Beside each runs a twin started 10⁻⁸ rad off; a twin that drifts
+  10⁻³ away marks its copy as chaotic, and the readouts count how many
+  are. A fan skips the separation chart and the Lyapunov fit, since its
+  copies are not neighbours.
+- **The Poincaré section** scene fans 24 copies at the energy of a release
+  from 70°, 70°. After a minute 16 of them have parted from their twins;
+  the rest trace islands. A scan of the section at that energy, two
+  copies 10⁻⁴ apart at each point of a 49 × 49 grid for 50 s, found most
+  of it chaotic sea and one large island at its centre, θ₂ = 0 and
+  ω₂ = 0: the lower arm straight down and still as the upper passes the
+  gate.
+- **On the 3D screen** the section takes the phase screen's place, painted
+  by the lab's own drawing through `paintScreen()`.
+
+### The flip map
+
+**Map shading**, in Display, gains **Time to flip**: every start at rest
+is run for up to 10 s, at 1/240 s, until either arm passes straight up,
+and the map is shaded brighter for sooner. It fills in coarse to fine, 32,
+64 and then 128 cells a side, a slice of the grid each frame and only half
+of it, since the map is symmetric under (θ₁, θ₂) → (−θ₁, −θ₂). Pointing
+at the map reads a start's own time, from the finest grid finished. Inside
+the dashed curve the energy is below the least a flip needs,
+min(−(1 + M)g + MgL, (1 + M)g − MgL); at 128 cells a side 5,016 starts
+lie there, and none of them flips. The map
+is kept for each mass, length, gravity and damping, so switching back is
+instant. The **Flip map** scene opens the phase map shaded by it.
+
+### The Math page, the Story and the experiments
+
+- **Math.** The gate check sets the period at the gate beside the nearer
+  normal mode, now for any mass and length ratio, within 1 %. The section
+  check holds the worst dot's energy error under 10⁻⁵, and the flip check
+  counts the barred starts that flipped, which must be none.
+- **A mode's period stretches.** Timing the fast mode showed that a mode's
+  period holds only as the swing shrinks: from 10°, the opposed mode runs
+  5.4 % long, and from 3°, 0.5 %. It stretches about twenty times as fast
+  as the mode in step (0.26 % at 10°), since its arms bend against each
+  other. Its passes still come evenly, 0.4 ms apart, so the gate check now
+  names steady passes that run long a larger swing, and the Story's mode
+  moment waits for four intervals at the gate before it tells a stretched
+  mode from two modes beating.
+- **Story.** The mode moment times small swings at the gate. A new moment
+  counts a fan's chaotic copies after a minute (at 30 s only one of 24 has
+  parted, at 60 s sixteen) and offers to select a copy on an island; another
+  tells when the flip map is finished, with how many starts the energy
+  bars and how many flip within 2 s.
+- **Experiments.** **Land on an island**, in Poincaré section: click the
+  section's centre and keep the copies together for 30 passes of the gate.
+  **Time the fast mode**, in Normal mode: start at θ₁ = 3°, θ₂ = −4.2° and
+  time the opposed mode within 1 % of T₊.
+- **The potential check** had said a run stood "198 % short of the top":
+  it divided by the wrong span. It now says how far E stands from hanging
+  still to the top.
+
+### Around the lab
+
+- Every scene sets its own damping, gate, fan and shading, since a preset
+  sets only what it names.
+- Snapshots carry the gate, its passes and times, how many dots each copy
+  has laid, the section's worst energy error and the twins, so a rewind
+  keeps the dots laid before it.
+- The Gate and section group no longer says "Changes here restart the
+  run": the fan, which does restart it, moved to Starting conditions.
+- The icon subset gains `grain`, for the Section view and the sea moment,
+  and `sensors`, for the gate; the flip map's moment uses `cyclone`.
+
+### Checks
+
+| Suite | New or changed checks |
+| --- | --- |
+| `check.py` | **The gate.** `gate_times_slow_mode` holds four intervals of the Normal mode scene within 0.5 % of T₋, and `gate_times_fast_mode` starts at 3° and −4.2° and holds the opposed mode within 1 % of T₊. **The section.** `section_dots_keep_energy` lays over 300 dots and keeps the worst within 10⁻⁶ of the run's energy; `section_holds_sea_and_islands` finds some of a fan's 24 copies parted from their twins and some not; `section_island_stays_together` starts at the island's centre and keeps the pair together for 30 passes. **The flip map.** `flip_map_energy_bar_holds` fills 64 cells a side and finds no barred start that flips. |
+| `notebook.py` | **Chaos's panels.** `chaos_mode_check_agrees`, `chaos_section_check_agrees` and `chaos_flip_check_agrees` run each scene and read its Math check as agreeing. |
+| `interact.py` | **The tools.** `gate_tool_turns_gate` drags the gate to 90° with the Gate tool and finds it selected; `section_click_starts_there` clicks the section at 90° and finds every copy started there, lower arm straight down and still. |
+| `world.py` | **The 3D gate.** `chaos_gate_grips_in_3d` hovers, grabs and drags the light gate round the dial, and `chaos_section_on_the_screen` finds the section painted on the 3D screen. |
+| `shell.py` | **Groups and tools.** Chaos's controls run in four groups, Gate and section among them, each with its Reset, and seven labs have tools. |
+| `workspace.py` | **Views and objects.** Chaos's rail holds tools and views, V steps through four views, and the objects list holds the light gate beside the copies. |
+
+`npm run verify` passes: lint, all 134 file headers and changelog bounds,
+the icon subset at 91 glyphs, and the staged site with its twelve stamps at
+`?v=2.28.0`.
+
+**These pass in full:**
+
+- check 124
+- workspace 108
+- labs3 41
+- boot 47
+- capture 70, run alone
+- nav 45
+- planets 38
+- hud 22
+- interact 24
+- notebook 33
+
+**Fail the same way on main, in code this release does not touch:**
+
+- **world**, 138 of 139, run alone: `video_saves_from_3d`, as in 2.25.0.
+- **shell**, 175 of 180: the same five as 2.27.0's. The headless page drew
+  under 10 frames a second (`fps_recovers` reads 9.6), and the alert in the
+  head-up display ("1 to check") took the focus the three keyboard checks
+  expect on the scene button; `space_on_focused_chip_reloads_scene` missed
+  with them.
+- **placement**, 43 of 45: `dial_ridges_part_round_value` and
+  `fluid_post_radius_and_random`, as in 2.27.0.
+- **solar**, 42 of 43: `sol_earth_inspect`, as in 2.23.0.
+
+**Found on the first run, and run again:**
+
+- **capture** timed out under load, waiting on the Library, and passes 70
+  of 70 run alone.
+- **world** failed `well_planet_picked_where_drawn` under load too, picking
+  body 36 where 37 is drawn, as in 2.27.0's first run. Run alone it passes.
+- **world**'s `chaos_gate_grips_in_3d` first paused just after a pass, while
+  the beam still glowed from it, and read the idle glow as lit. It now
+  starts the scene fresh and pauses at once.
+- **shell** and **workspace** counted Chaos as it was: no tools, three
+  views, three groups and 24 objects. They count the new rail and list.
 
 ## 2.27.0 (12/04/2026)
 

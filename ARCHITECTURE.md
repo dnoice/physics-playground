@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Architecture Guide (digiSpace Edition - v2.27)
+    - Title: Architecture Guide (digiSpace Edition - v2.30)
     - File Name: ARCHITECTURE.md
     - Relative Path: ARCHITECTURE.md
     - Artifact Type: docs
-    - Version: 2.27.0
+    - Version: 2.30.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,19 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      grounded plate and its images, the confined E₀ of the velocity
+      selector, the path's Gauss–Legendre sum and its snapping ends, the
+      path as the object 'path', the plate's 3D grip, and the kit in 3D.
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      inverse masses and weights, each link's tension and the pins' pull,
+      the Hanging chain and Loaded span as lines with their fits, weights
+      as objects, and the lines and weights in 3D.
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      light gate, section, fan and twins, flip map and its hover reading,
+      the gate as the object 'gate' and its 3D grip, gate3 among what a
+      scene hands its lab, paintScreen() beside the stage's drawScreen, and
+      the stretched modes and the island the checks rest on.
     - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
       Dennis's call for math that is easier to scan: the math rows of a
       moment and of an insight, mathHTML() and mathText(), and the block's
@@ -341,7 +354,7 @@ A lab is an object registered in `js/labs/index.js`. The registry adds
 | `dock`, `pointerDown`, `pointerMove`, `pointerUp`, `pointerCancel`, `cursorAt` | Tools on the stage; points arrive in world units unless `screenInput` is set, in 3D through a ray onto the simulation plane. `pointerCancel` drops the gesture without committing it |
 | `views` | View modes as `{ key, label, options: [{ id, label, icon, tip, hint }] }`, shown as the rail's View group; a view changes only what is drawn (Chaos, Waves) |
 | `rig3`, `tilt3()`, `overlay3(g, w, h)` | Where the plane stands in 3D, its angle if it moves, and screen overlays drawn after the frame |
-| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
+| `grip3(s)`, `gripDown3(s)`, `gripMove3(s)`, `gripUp3()`, `hint3` | A handle of the lab's own on the 3D stage, off the simulation plane (Collisions' tilt lever, Chaos's light gate, Fields' grounded plate). `grip3` says whether a stage point is on it, and may mark it hot for the scene to light; a left press there drags it before orbiting, with the grab cursor, and the stage lets go of it whenever the pointer is cancelled, the lab changes or the view mode does. `hint3` joins the 3D hint |
 | `zoomRange` | `[lo, hi]` zoom limits for the 2D camera |
 | `groups[]` | The Controls page's sections in order, as `{ id, label, icon }`; a lab without them gets one section |
 | `actions[]` | Quick actions, shown first on the Controls page |
@@ -489,13 +502,16 @@ studio to the tests, and `engine.sceneOf(labId)` the scene itself, so a
 test can read what the scene hands its materials.
 
 A scene can reuse the lab's own 2D drawing instead of rebuilding it in
-three.js. The Chaos phase view paints `drawPhase` onto a screen whose face
-lies exactly over the map's world rectangle on the simulation plane, so
-`pick3` lands clicks and the hover preview on the same angles as in 2D, and
-the scene needs no picking code of its own.
+three.js. The Chaos phase and section views paint through the lab's
+`paintScreen()`, `drawPhase` or `drawSection` as the view asks, onto a
+screen whose face lies exactly over the map's world rectangle on the
+simulation plane, so `pick3` lands clicks and the hover preview on the same
+angles as in 2D, and the scene needs no picking code of its own. The name
+is not `drawScreen`, which the stage already calls in screen space after
+every frame (Fluid's hook).
 
 A scene can also hand its lab what only the scene knows, and take it back
-on `dispose`: Cloth's `relief3`, and Collisions' `lever3`. The tilt lever
+on `dispose`: Cloth's `relief3`, Chaos's `gate3`, and Collisions' `lever3`. The tilt lever
 turns with the table on the right trunnion, so only the scene knows where
 it is. `lever3.hit(s, reach)` casts a ray through the stage point at the
 knob and the arm, or takes a point within `reach` pixels of the knob, and
@@ -689,10 +705,11 @@ lab's own fields:
 
 - **Ids that last.** An object's id outlives its slot in the lab's arrays:
   Gravity's body ids, Collisions' ball numbers (`uid`), Fields' particle
-  numbers (`pid`), Fluid's post numbers (`addPost`, renumbered by
+  numbers (`pid`) with the drawn path, `'path'`, Fluid's post numbers (`addPost`, renumbered by
   `numberPosts` for states saved before posts had them), Waves' source and
   probe ids (one counter, `srcId`, so an id names either),
-  Chaos's copy index (fixed for a scene) and Cloth's pinned point index.
+  Chaos's copy index (fixed for a scene) with its light gate, `'gate'`, and
+  Cloth's pinned point index, with a weight as `CL_WID` plus its point's.
 - **One way in.** `chooseObject(lab, id)` in `js/shell/details.js` calls
   `lab.select(id)`, announces the change and redraws Inspect at once; the
   close button, the Select tool and the list all use it. A lab's own tool
@@ -1099,6 +1116,134 @@ default), US customary, and Simulation (the lab's own pixels or cells).
   the scenes' `slits`, `cavity` and `ellipse`. Every Waves preset sets
   `damp`, since a preset sets only what it names and the cavity (0.2) and
   the mirror (0.3) need their own.
+- Chaos's light gate stands at `p.gate` degrees on the upper arm's swing.
+  `step()` integrates each copy with `rk4()` and watches θ₁ − φ, wrapped,
+  cross zero upward (a step that wraps round the far side is no pass).
+  `pass()` finds the crossing on the copy's own path: a partial RK4 step
+  of f·dt from the state before the step, f corrected twice by Newton, so
+  the dot keeps the copy's energy to the integrator's accuracy, where a
+  straight line between the steps would not. Each copy keeps up to
+  `SEC_MAX` (3000) dots (θ₂, ω₂) in `sec`, `secN` how many, `secAll` every
+  pass counted; `secWorst` is the worst |E − Eᵢ| over the energy above
+  hanging still, `Eᵢ` each copy's energy when the record began
+  (`resetGate()`, on a rebuild, a gate moved, or m, L or g changed). The
+  front pendulum's last nine pass times are `gateT`; `gatePeriod()` gives
+  the last interval and the mean of the last four. `secFrame()` caches the
+  section's frame for the run's energy at the gate: the θ₂ it reaches
+  (±Th) and, at each θ₂, the band of ω₂ that energy allows with ω₁ > 0,
+  wide on one side and narrow on the other, as the cross term
+  M L cos(φ − θ₂) ω₁ω₂ sets. `startFromSection()` solves that quadratic
+  for ω₁ and starts every copy through the gate; the spins it sets live
+  in `p.w1` and `p.w2` and are kept only while `p.spinAt` matches the
+  start angles, so a dial, a drag or a click on the map starts from rest
+  again. `fanOut()` spreads the copies over ±0.995 Th at one energy with
+  ω₂ = 0; each then runs beside a twin in `tw`, 10⁻⁸ rad off, until the
+  twin is 10⁻³ away (`twAt`, `chaotic()`). A fan skips the separation
+  chart and the Lyapunov fit: its copies are not neighbours.
+- The section is drawn from `secLayer()`, a 900 px canvas that adds only
+  the dots since the last frame and starts again when a count falls (a
+  rewind). `paintScreen()` paints the section or the map, whichever the
+  view shows, and the 3D screen uses it.
+- Chaos's flip map (`p.mapBg` 'flip') runs every start at rest at
+  `FLIP_DT` (1/240 s) for up to `FLIP_T` (10 s) until either arm passes
+  straight up. `flipWork(ms)` does a slice of a grid per frame (6 ms in 2D,
+  14 ms every 0.07 s on the 3D screen), half of it, as the map is
+  symmetric under (θ₁, θ₂) → (−θ₁, −θ₂); grids of `FLIP_LEVELS` (32, 64,
+  128) fill in coarse to fine, each painted over the last. `flipStats()`
+  counts the starts below `flipBar()`, the least energy a flip needs, and
+  how many of those flipped, which the Math page holds at none. The map is
+  kept per mass, length, gravity and damping (`flipState()`), and
+  `flipAll(n)` runs it whole for scripts and tests.
+- Chaos's gate is an object, id `'gate'`, held as `sel` −2 so every test
+  for a copy (`sel ≥ 0`) passes it by; its row in `objects()` has no
+  energy or angle. In 3D the scene hands the lab `gate3` (the head's
+  height and the post's distance from the pivot), and `grip3()` takes a
+  press within reach of the projected arm, post or beam, whatever the tool.
+  The drag turns the gate by the angle about the pivot of the point under
+  the pointer on the plane, offset by where it was taken, so it never
+  jumps. Snapshots carry the gate, its counts and times, and the twins.
+- Chaos's gate check on the Math page sets steady passes beside the nearer
+  normal mode within 1 %. The modes hold only for small swings and
+  lengthen as the swing grows, the opposed mode about twenty times as fast
+  as the one in step (5.4 % at 10°, against 0.26 % for the slow mode), so
+  steady passes further off are named a larger swing, not a beat, and the
+  Story waits for four intervals at the gate before it tells the two apart.
+  Time the fast mode starts from 3°, where the opposed mode runs 0.5 % long.
+  At the Poincaré section's energy the one large island lies at the
+  section's centre, θ₂ = 0 and ω₂ = 0, where Land on an island sends the
+  copies; a scan of the section found most other starts in the sea.
+- Cloth gives every point an inverse mass `im`: 1 for a bare 5 g point
+  (`CL_PT_G`), and 5/(5 + g) for one carrying g grams (`setWeight()`, which
+  keeps the grams in `wt`). A link's correction c = (d − L₀)/(w_a + w_b),
+  with w zero at a pin or a held point, moves each end by its own share w.
+  The wind's push is scaled by w as well, since it pushes on the cloth and
+  not on the weight; gravity is not, and every point falls at g.
+- `T[k]` sums link k's corrections c over one step's passes, so T/Δt² is the
+  link's tension in point masses times px/s², and `tensionN(k)` gives it in
+  newtons (`N_PER`, 5 g at 9.81/900 m a pixel). `pinPullN()` adds up the
+  upward part of every link with one end on a pin; `hungN()` is g times the
+  mass of every free point, weights and deck included. `weighable()` names
+  what keeps the two apart, or returns null: no pins, wind, a held point or
+  the ball, a point on the floor, or a point still moving faster than
+  1 px/s.
+- The Hanging chain and the Loaded span are lines. `buildLine()` lays one
+  row of points between pins at both ends, `line` names which, and
+  `hL[k] = k` names the links. The chain's links are equal, ℓ/L each, with
+  ℓ 1.46 times the span D. The span's are the chords, at equal steps of x,
+  of the parabola whose length is ℓ, its sag found by bisection; every inner
+  point carries `DECK_G` (40 g), its step of the deck (`deckG(i)`), so a
+  weight's own grams are `wt` less that (`hungG(i)`). Both start in a V.
+- `lineFit()`, cached per step and point count, fits the catenary and the
+  parabola through a line's pins and lowest point and gives the RMS
+  distance of the points from each as a share of D (`rmsCat`, `rmsPar`).
+  It also gives the catenary of the line's own length and span (`aL` and
+  its sag `hL`, from 2a sinh(D/2a) = ℓ by bisection), whether the load is
+  even, and the fastest point's speed. It is null unless the line is whole
+  and pinned at both ends and nowhere else. The prototype that set the
+  tolerances found the chain within 0.025 % of D of its catenary, the span
+  within 0.023 % of its parabola, each about 1.5 % off the other curve,
+  and the pins' pull within 0.1 % of the weight.
+- In 3D a line keeps no relief: the scene skips its solve, lays every point
+  on the plane and draws the links as cords with a bead at every point
+  (the pools named `cords` and `knots`). The chain hangs from the
+  hammock's posts; the span adds a deck at `deckY` and a steel hanger from
+  every inner point (`hangers`). On any scene each weight is a brass body
+  (`weights`) on a hook below its point, sized by `bobOf()`.
+- Fields' grounded plate is the line x = `plate.x`. Each charge in front of
+  it has an image of charge −q at 2·`plate.x` − x, with the same softening,
+  so `E()` and `Vat()` add the images and the plate holds V = 0 to rounding;
+  at and behind the plate both return 0. E₀ is off with the plate, since a
+  uniform field would have to bend to meet it square. `imageField(c)` is
+  the images' field at a charge, `plateMax(c)` keeps a charge in front, and
+  `setPlate(x)` never passes one. The Math check compares the field at the
+  plate with 2kq/d² to 2 %: softening ε = 6 px puts the bare formula about
+  1.5ε²/d² above the sum, 2 % at d = 52 px.
+- The velocity selector, `vsel` {x0, x1, yc, half, slit}, confines E₀ to its
+  box (`inSel()`, `E0at()`); there V = −E₀(y − yc), and outside it V = 0, so
+  E is −∇V everywhere but on the box's edges, where the ideal field stops
+  dead. `hitKit()` stops an ion on a plate or the exit wall (`selStruck`),
+  and logs one that crosses x1 leftward above the top plate as a landing
+  {d, qm, key, t} in `lands`, its distance d from the slit's centre. In
+  the spectrometer the beam alternates speeds v₀·[1, 0.7, 1.3] and q/m of 1
+  and 2; the off-speed ions swing 2|v − E/B|/(q/m·B) across the gap, more
+  than its half-width, so none reaches the slit. `detLines()` groups the
+  landings for the current E₀ and B by q/m.
+- `pathRead()` sums ∫E·dl along `path.pts` by three-point Gauss–Legendre on
+  sub-steps of at most 1.5 px (`PATH_STEP`), cut where a segment crosses
+  the plate or a selector edge, so no node sits on a jump. It caches on the
+  path's `rev` and `sourceKey()` and returns {I, dV, Va, Vb, gross, len,
+  cross, closed}; gross, ∫|E·dl|, is the scale for the check's tolerance.
+  A press within 14 px (`PATH_SNAP`) of an end of the path there starts
+  the new one on it; a release near the old path's other end lands on it;
+  a release near the new path's own start, after 56 px, closes it. Each
+  finished path goes into `pathLog` (8 kept), which the Story and the
+  experiments read.
+- In 3D the plate is a steel wall `wall3` (0.2) tall over the relief's rest
+  level. `planeAt3(s, lift)` finds where the pointer's ray stands at a
+  height, and `grip3()` takes the wall where the ray between the rest level
+  and the wall's top crosses the plate's line, so any tool can slide it.
+  The scene names its kit for the checks: `plate-wall`, `plate-edge`,
+  `sel-top`, `detector` and the `path` ribbon.
 - Gravity replaces the table with astronomy: the Star system's third planet
   orbits at 1 AU around a one-solar-mass star, so Kepler's third law fixes a
   year (4.4 simulated seconds at G = 1×), speeds in km/s and masses in solar,

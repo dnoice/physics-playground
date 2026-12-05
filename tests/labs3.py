@@ -1,17 +1,20 @@
 """
 ✒ Metadata
-    - Title: v2 Feature Test (digiSpace Edition - v2.21)
+    - Title: v2 Feature Test (digiSpace Edition - v2.30)
     - File Name: labs3.py
     - Relative Path: tests/labs3.py
     - Artifact Type: test
-    - Version: 2.21.1
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.30.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      Grounded plate and Mass spectrometer scenes stay sane, and Fields lists
+      five experiments.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call to fix the flat view's render: the potential field's
       contours are vector lines, with the tenfold steps wider. On his call for
@@ -83,7 +86,7 @@ with sync_playwright() as p:
     ok("erase_removes_charge", pg.evaluate(F + ".charges.length") == n0)
     # each preset builds and stays finite for 2 s
     bad = []
-    for pre in ["dipole", "quad", "plates", "cyclotron", "exb", "gradb"]:
+    for pre in ["dipole", "quad", "plates", "cyclotron", "exb", "gradb", "plate", "spectro"]:
         scene(pg, f"#preset-fields-{pre}"); pg.wait_for_timeout(2000)
         if not pg.evaluate(F + ".sane()"): bad.append(pre)
     ok("presets_sane", not bad, bad)
@@ -99,7 +102,7 @@ with sync_playwright() as p:
 
     # ---- experiments
     pg.evaluate("PhysicsPlayground.select('fields')"); pg.click("#nt-experiments")
-    ok("experiments_listed", pg.locator("#experiments .experiment").count() == 3)
+    ok("experiments_listed", pg.locator("#experiments .experiment").count() == 5, pg.locator("#experiments .experiment").count())
     pg.locator("#experiments [data-exp=period] button").click(); pg.evaluate("PhysicsPlayground.play()")
     ok("banner_shown", not pg.evaluate("document.getElementById('exp-banner').hidden"))
     pg.wait_for_timeout(1200); b1 = pg.evaluate("document.querySelector('#exp-banner .bar > span').style.width")

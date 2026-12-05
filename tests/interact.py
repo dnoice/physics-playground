@@ -1,17 +1,27 @@
 """
 ✒ Metadata
-    - Title: Interaction Test (digiSpace Edition - v2.24)
+    - Title: Interaction Test (digiSpace Edition - v2.30)
     - File Name: interact.py
     - Relative Path: tests/interact.py
     - Artifact Type: test
-    - Version: 2.24.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.30.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.30.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Fields'
+      Path tool lays a path by mouse; a second road snaps to both ends; the
+      Inspect card closes the loop; a drag back to the start closes one; Move
+      slides the grounded plate, and Add + refuses a charge behind it.
+    - 2.29.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Cloth's
+      Weight tool hangs the slider's grams on the point clicked, and a
+      second click takes the weight off.
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — Chaos's
+      Gate tool turns the light gate to where it is clicked and selects it,
+      and a click on the Poincaré section starts every copy there.
     - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — Checks the
       Waves Probe tool: placed and dragged in one move, recording, selected by
       another tool and read out.
@@ -141,6 +151,19 @@ with sync_playwright() as p:
     r = pg.evaluate("PhysicsPlayground.labs.chaos.p.theta2")
     ok("bob_drag_sets_theta2", abs(r - t0) > 5, (t0, r))
     ok("theta2_slider_follows", pg.inner_text("#ctl-chaos-theta2-out") == f"{r:.1f}°", pg.inner_text("#ctl-chaos-theta2-out"))
+    # chaos: the Gate tool (G) turns the light gate round the pivot to where it is clicked, and selects it.
+    pg.keyboard.press("g"); pg.wait_for_timeout(100)
+    piv = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return [c.pivot.x, c.pivot.y, c.scale] })()")
+    pg.mouse.click(box["x"] + piv[0] + piv[2], box["y"] + piv[1]); pg.wait_for_timeout(100)
+    r = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return [c.p.gate, c.selectedId(), c.p.tool] })()")
+    ok("gate_tool_turns_gate", r == [90, "gate", "gate"], r)
+    # chaos: a click on the Poincaré section starts every copy through the gate there, whichever tool is out.
+    pg.click("#view-chaos-section"); pg.wait_for_timeout(200)
+    at = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos, q = c.secXY(0, 0); return [q.x, q.y] })()")
+    pg.mouse.click(box["x"] + at[0], box["y"] + at[1]); pg.wait_for_timeout(100)
+    r = pg.evaluate("(() => { const c = PhysicsPlayground.labs.chaos; return { fan: c.p.fan, t1: c.p.theta1, t2: c.p.theta2, w1: c.p.w1, w2: c.p.w2 } })()")
+    ok("section_click_starts_there", not r["fan"] and r["t1"] == 90 and r["t2"] == 0 and r["w2"] == 0 and r["w1"] > 0, r)
+    pg.click("#view-chaos-pend"); pg.keyboard.press("s")
     pg.evaluate("PhysicsPlayground.play()")
     pg.wait_for_timeout(9000); pg.screenshot(path=shot("chaos2.png"))
     # cloth: cut across
@@ -151,6 +174,57 @@ with sync_playwright() as p:
     r = alive0 - pg.evaluate("PhysicsPlayground.labs.cloth.alive.subarray(0, PhysicsPlayground.labs.cloth.L).reduce((a,b)=>a+b,0)")
     ok("cloth_links_cut", r >= 10, r)
     pg.screenshot(path=shot("cloth_cut.png"))
+    # cloth: the weight tool hangs a weight on the point clicked, and a second click on that point takes it off
+    pg.evaluate("PhysicsPlayground.preset('chain')"); pg.keyboard.press("w"); pg.wait_for_timeout(2500)
+    lo, x, y = pg.evaluate("(() => { const c = PhysicsPlayground.labs.cloth; let lo = 0; for (let i = 0; i < c.n; i++) if (c.y[i] > c.y[lo]) lo = i; return [lo, c.x[lo], c.y[lo]] })()")
+    pg.mouse.click(box["x"] + x, box["y"] + y); pg.wait_for_timeout(1500)
+    r = pg.evaluate(f"(() => {{ const c = PhysicsPlayground.labs.cloth; return [c.p.tool, c.weights(), c.hungG({lo}), c.p.weight] }})()")
+    ok("weight_tool_hangs_a_weight", r[0] == "weight" and r[1] == 1 and r[2] == r[3], r)
+    pg.screenshot(path=shot("cloth_weight.png"))
+    x, y = pg.evaluate(f"[PhysicsPlayground.labs.cloth.x[{lo}], PhysicsPlayground.labs.cloth.y[{lo}]]")
+    pg.mouse.click(box["x"] + x, box["y"] + y); pg.wait_for_timeout(300)
+    ok("weight_tool_takes_it_off", pg.evaluate("PhysicsPlayground.labs.cloth.weights()") == 0, pg.evaluate("PhysicsPlayground.labs.cloth.weights()"))
+    # fields: the Path tool (A) lays a path where the mouse drags. A second path begun on the first's end B and let go
+    # near its start A takes both ends exactly, so the two roads add the field to the same sum; the Inspect card's
+    # Close the loop closes it, and a drag that ends where it began is a loop of its own, round which the sum is 0.
+    F = "PhysicsPlayground.labs.fields"
+    pg.evaluate("(() => { PhysicsPlayground.select('fields'); PhysicsPlayground.preset('dipole'); PhysicsPlayground.pause(); })()"); pg.wait_for_timeout(400)
+    pg.keyboard.press("a"); pg.wait_for_timeout(100)
+    W, H = pg.evaluate(f"[{F}.w, {F}.h]")
+
+    def lay(pts):
+        pg.mouse.move(box["x"] + pts[0][0], box["y"] + pts[0][1]); pg.mouse.down()
+        for x, y in pts[1:]:
+            pg.mouse.move(box["x"] + x, box["y"] + y, steps=12)
+        pg.mouse.up(); pg.wait_for_timeout(150)
+    PATH = f"""(() => {{ const L = {F}, P = L.path, Q = L.pathPrev, v = L.pathRead(), n = P.pts.length, m = Q ? Q.pts.length : 0;
+      return {{ tool: L.p.tool, id: L.selectedId(), closed: P.closed, logged: L.pathLog.length, rel: Math.abs(v.I - (P.closed ? 0 : v.dV)) / v.gross, I: v.I, gross: v.gross,
+        a: [P.pts[0], P.pts[1]], b: [P.pts[n - 2], P.pts[n - 1]], qa: Q && [Q.pts[0], Q.pts[1]], qb: Q && [Q.pts[m - 2], Q.pts[m - 1]] }}; }})()"""
+    A, B = (W * 0.3, H * 0.3), (W * 0.65, H * 0.6)
+    lay([A, B]); one = pg.evaluate(PATH)
+    ok("path_tool_lays_a_path", one["tool"] == "path" and one["id"] == "path" and not one["closed"] and one["logged"] == 1 and one["rel"] < 1e-6, one)
+    lay([(B[0] + 4, B[1] + 3), (W * 0.45, H * 0.8), (A[0] + 5, A[1] - 4)]); two = pg.evaluate(PATH)
+    ok("second_road_shares_the_ends", two["a"] == one["b"] and two["b"] == one["a"] and two["qb"] == one["b"] and abs(two["I"] + one["I"]) < 1e-3 * two["gross"], (one, two))
+    pg.click("#dt-inspect"); pg.wait_for_timeout(200)
+    kicker, buttons = pg.inner_text("#details-kicker"), pg.locator("#details-actions button").all_inner_texts()
+    ok("path_card_inspects", "Instrument" in kicker and "Close the loop" in buttons and "Clear the path" in buttons, (kicker, buttons))
+    pg.locator("#details-actions button", has_text="Close the loop").click(); pg.wait_for_timeout(200)
+    r = pg.evaluate(PATH)
+    ok("card_closes_the_loop", r["closed"] and r["logged"] == 3 and r["rel"] < 1e-6, r)
+    C = (W * 0.2, H * 0.35)
+    lay([C, (W * 0.4, H * 0.35), (W * 0.4, H * 0.7), (W * 0.2, H * 0.7), (C[0] + 3, C[1] + 2)]); r = pg.evaluate(PATH)
+    ok("drag_back_closes_a_loop", r["closed"] and r["logged"] == 4 and r["rel"] < 1e-6, r)
+    pg.screenshot(path=shot("fields_path.png"))
+    # fields: the grounded plate slides with the Move tool (G), and Add + refuses a charge behind it, in the metal.
+    pg.evaluate("PhysicsPlayground.preset('plate')"); pg.wait_for_timeout(300); pg.keyboard.press("g"); pg.wait_for_timeout(100)
+    x0 = pg.evaluate(f"{F}.plate.x")
+    pg.mouse.move(box["x"] + x0, box["y"] + H * 0.2); pg.mouse.down(); pg.mouse.move(box["x"] + x0 + 40, box["y"] + H * 0.2, steps=8); pg.mouse.up(); pg.wait_for_timeout(150)
+    x1 = pg.evaluate(f"{F}.plate.x")
+    ok("move_slides_the_plate", abs(x1 - x0 - 40) < 1.5, (x0, x1))
+    pg.keyboard.press("p"); n0 = pg.evaluate(f"{F}.charges.length")
+    pg.mouse.click(box["x"] + x1 + 30, box["y"] + H * 0.3); pg.wait_for_timeout(150)
+    ok("no_charge_behind_the_plate", pg.evaluate(f"{F}.charges.length") == n0 and "Behind the grounded plate" in pg.inner_text("#sr-status"), pg.inner_text("#sr-status"))
+    pg.screenshot(path=shot("fields_plate.png"))
     # focus ring visibility: Tab leaves the rail for the workspace controls, with a visible ring
     pg.focus("#tab-cloth"); pg.keyboard.press("Tab"); pg.keyboard.press("Tab")
     r = pg.evaluate("(() => { const a = document.activeElement; return [a.id || a.textContent, !!a.closest('.top-actions'), a.matches(':focus-visible')] })()")

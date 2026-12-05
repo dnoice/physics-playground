@@ -1,17 +1,23 @@
 /*
 ✒ Metadata
-    - Title: Chaos Scene (digiSpace Edition - v2.15)
+    - Title: Chaos Scene (digiSpace Edition - v2.28)
     - File Name: chaos.js
     - Relative Path: js/render/world/scenes/chaos.js
     - Artifact Type: javascript
-    - Version: 2.15.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.28.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.28.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
+      light gate as a photogate on the dial, its beam lit as the front
+      pendulum passes and its head and post handed to the lab to drag; the
+      Section view sets the dial beside the Poincaré section on the screen.
+      The gate and its beam are named, light-gate and gate-beam, for the
+      checks.
     - 2.15.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
       maker's plaque comes from the material shop, shared with the other labs,
       and the phase screen's texture is filtered at the tier's anisotropy.
@@ -20,21 +26,15 @@
       screen beside the torus, which now stands on its own turned column with
       a faint lattice and the map's two seams, its glass toned down so it no
       longer glares.
-    - 2.3.0 (11/09/2026) [dendogg + Anthropic - Claude Opus 5.5] — The phase
-      view keeps the pendulum live on its dial, which follows the pivot, and
-      puts the map on a brass-framed screen on its own stand whose face lies
-      over the map's world rectangle, so clicks and the hover preview land as
-      in 2D. The torus rests on the frame, with its paths turning slowly. The
-      stand is shared by dial and screen.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
     The chaos lab in the 3D mode: a slate dial in a brass bezel, standing in a
     cradle on a walnut base. The front pendulum is polished steel; the other
     copies are light, and their trails burn onto the dial. The Both view sets
-    the lab's map beside the dial on a framed screen; the Phase map view sets
-    the screen beside a glass torus, on its own column, that shows what the
-    wrapped square really is.
+    the lab's map beside the dial on a framed screen, and the Section view its
+    Poincaré section; the Phase map view sets the screen beside a glass
+    torus, on its own column, that shows what the wrapped square really is.
 
 ✒ Key Features:
     - Engraved dial painted once into a texture from the pendulum's reach.
@@ -44,6 +44,9 @@
       so picking needs no 3D code.
     - Torus with a lattice, its two seams and the copies' paths in one ribbon
       batch, thinned by tier.
+    - The light gate as a photogate: an emitter in the dial, a detector head
+      on an arm from a post, and a beam that flares as the front pendulum
+      passes; its head and post are where the lab takes hold of it.
 
 ✒ Other Important Information:
     - Dependencies: three@0.187.0 from jsDelivr via the import map; WebGL 2
@@ -177,6 +180,19 @@ export function createScene(E, lab) {
   const pedestal = new THREE.Group(); rig.add(pedestal);
   const puckGeo = turned([[0, 0.3], [0.86, 0.3], [0.96, 0.24], [1, 0.12], [0.98, 0], [0, 0]], 48), puck = shadow(new THREE.Mesh(puckGeo, M.walnut()));
   const column = shadow(new THREE.Mesh(postGeo, M.brass())); pedestal.add(puck, column);
+  /* The light gate, where the pendulum shows: an emitter set in the dial on the upper bob's circle at φ, a detector
+     head held over it on a steel arm from a brass post, and the beam between them, lit as the front pendulum passes. */
+  const gateRodGeo = rodGeometry(12), emitterGeo = new THREE.CylinderGeometry(1, 1, 1, 32), headGeo = roundedBox(1, 1, 1, 0.16, 2);
+  const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true), lensGeo = new THREE.SphereGeometry(1, 16, 12);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xf2a541, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+  const emitter = shadow(new THREE.Mesh(emitterGeo, M.brass())); emitter.rotation.x = Math.PI / 2;
+  const head = shadow(new THREE.Mesh(headGeo, M.gunmetal()));
+  const gateArm = shadow(new THREE.Mesh(gateRodGeo, M.steel())), gatePost = shadow(new THREE.Mesh(gateRodGeo, M.brass()));
+  gateArm.matrixAutoUpdate = gatePost.matrixAutoUpdate = false;
+  const gateFoot = shadow(new THREE.Mesh(footGeo, M.brass())); gateFoot.rotation.x = Math.PI / 2;
+  const beam = new THREE.Mesh(beamGeo, beamMat); beam.rotation.x = Math.PI / 2; beam.name = 'gate-beam';
+  const lens = new THREE.Mesh(lensGeo, beamMat);
+  const gate = new THREE.Group(); gate.name = 'light-gate'; gate.add(emitter, head, gateArm, gatePost, gateFoot, beam, lens); rig.add(gate);
   let plateClock = 1, spin = 0;
 
   const colors = [], tmp = new THREE.Color(), m4 = new THREE.Matrix4();
@@ -189,8 +205,8 @@ export function createScene(E, lab) {
     layoutKey = key; plateClock = 1;
     P = lab.plane3();
     reach = lab.scale * (1 + lab.p.len) * P.k;
-    // Alone, the dial fills the stage; beside the map it hugs the pendulum's reach. Either way it centres on the pivot.
-    const R = (v === 'both' ? reach : Math.max(0.9 * Math.min(W.w, W.h) / 2 * P.k, reach)) * 1.09, dx = px(lab.pivot.x, P), dy = py(lab.pivot.y, P);
+    // Alone, the dial fills the stage; beside the map or the section it hugs the pendulum's reach. Either way it centres on the pivot.
+    const R = (v === 'both' || v === 'section' ? reach : Math.max(0.9 * Math.min(W.w, W.h) / 2 * P.k, reach)) * 1.09, dx = px(lab.pivot.x, P), dy = py(lab.pivot.y, P);
     dialGroup.position.set(dx, dy, 0); dialGroup.scale.setScalar(R);
     const bottom = dy - R * 1.14;
     base.position.set(dx, Math.max(0.098 * R * 0.62, 0.06), 0); base.scale.setScalar(R * 0.62);
@@ -253,13 +269,32 @@ export function createScene(E, lab) {
     }
     trails.end();
   }
+  /* The gate on the dial. Its head clears the upper bob; its post stands inside the bezel. The lab reads both back
+     (gate3) to take hold of the gate with the pointer. */
+  function syncGate() {
+    const G = lab.gateGeom(), Pl = P, [r1] = lab.bobR(), a = 1.5 * r1 * Pl.k, hs = Math.max(a * 0.9, 0.02), top = 0.17 + a + Math.max(0.05, a * 0.8);
+    const out = Math.min(lab.scale * (1 + lab.p.len) + 16, 0.93 * dialGroup.scale.x / Pl.k), pv = lab.pivot;
+    lab.gate3 = { top, out };
+    const ex = px(G.x, Pl), ey = py(G.y, Pl), mx = px(pv.x + out * G.ux, Pl), my = py(pv.y + out * G.uy, Pl), low = top - hs * 0.45;
+    emitter.position.set(ex, ey, 0.006); emitter.scale.set(a * 0.7, 0.012, a * 0.7);
+    head.position.set(ex, ey, top); head.scale.set(hs * 1.5, hs * 1.5, hs * 0.9);
+    lens.position.set(ex, ey, low); lens.scale.setScalar(hs * 0.3);
+    rodMatrix(ex, ey, top, mx, my, top, gateArm.matrix, Math.max(0.008, a * 0.16));
+    rodMatrix(mx, my, 0, mx, my, top, gatePost.matrix, Math.max(0.01, a * 0.22));
+    gateArm.matrixWorldNeedsUpdate = gatePost.matrixWorldNeedsUpdate = true;
+    gateFoot.position.set(mx, my, 0); gateFoot.scale.setScalar(Math.max(0.01, a * 0.22) / 0.02);
+    beam.position.set(ex, ey, (0.012 + low) / 2); beam.scale.set(hs * 0.16, Math.max(0.01, low - 0.012), hs * 0.16);
+    const lit = lab.gateFlash >= 0 && lab.t - lab.gateFlash < 0.15, hot = lab.gateHot || lab.sel === -2;
+    if (lit) beamMat.color.setRGB(2.6, 1.7, 0.6); else if (hot) beamMat.color.setRGB(1.2, 0.8, 0.3); else beamMat.color.setRGB(0.55, 0.36, 0.13);
+    beamMat.opacity = lit ? 0.95 : hot ? 0.7 : 0.42;
+  }
   function syncPlate(view) {
     if ((plateClock += view.dt) > 0.07) {
       plateClock = 0;
       const g = plateCanvas.getContext('2d'), q = lab.sq, K = PLATE_PX / (q.S * FACE);
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0a0e14'; g.fillRect(0, 0, PLATE_PX, PLATE_PX);
       g.setTransform(K, 0, 0, K, (q.S * FACE_L - q.x0) * K, (q.S * FACE_T - q.y0) * K);
-      lab.drawPhase(g, { px: 1 });
+      lab.paintScreen(g, { px: 1, budget: 14 });
       plateTex.needsUpdate = true;
     }
   }
@@ -300,12 +335,12 @@ export function createScene(E, lab) {
       lab.layout(W.w, W.h);
       layout(W);
       if (colorKey !== lab.N) { colorKey = lab.N; colors.length = 0; for (let i = 0; i < lab.N; i++) colors.push(new THREE.Color(lab.colorOf(i)).convertSRGBToLinear()); }
-      // Pendulum: the dial alone. Both: the dial beside the screen. Phase map: the screen beside the torus.
+      // Pendulum: the dial alone. Both and Section: the dial beside the screen. Phase map: the screen beside the torus.
       const v = lab.p.view, showPend = v !== 'phase', showMap = v !== 'pend', showTorus = v === 'phase' && !!lab.tor;
-      for (const o of [dialGroup, base, arm1, arm2, bob1, bob2, pin, ghostArms, ghostBobs, trails.mesh]) o.visible = showPend;
+      for (const o of [dialGroup, base, arm1, arm2, bob1, bob2, pin, ghostArms, ghostBobs, trails.mesh, gate]) o.visible = showPend;
       for (const o of [phaseFrame, phaseBack, phaseFace, screenBase]) o.visible = showMap;
       for (const o of [torus, pedestal, tube.mesh]) o.visible = showTorus;
-      if (showPend) syncPendulum(view);
+      if (showPend) { syncPendulum(view); syncGate(); } else lab.gate3 = null;
       if (showMap) syncPlate(view);
       if (showTorus) syncTorus(view);
       if (lab.N < 2) { ghostArms.count = ghostBobs.count = 0; }
@@ -314,6 +349,7 @@ export function createScene(E, lab) {
       studio.dispose(); trails.dispose(); tube.dispose(); armGeo.dispose(); bobGeo.dispose(); plateTex.dispose(); lightMat.dispose();
       postGeo.dispose(); footGeo.dispose(); plinthGeo.dispose(); plateGeo.dispose(); rimGeo.dispose(); glassGeo.dispose(); puckGeo.dispose();
       face.map.dispose(); face.lines.dispose(); dialMat.dispose(); ribGeo.dispose(); screwGeo.dispose(); glassMat.dispose();
+      gateRodGeo.dispose(); emitterGeo.dispose(); headGeo.dispose(); beamGeo.dispose(); lensGeo.dispose(); beamMat.dispose(); lab.gate3 = null;
     },
   };
 }
