@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Chaos Lab (digiSpace Edition - v2.21)
+    - Title: Chaos Lab (digiSpace Edition - v2.27)
     - File Name: chaos.js
     - Relative Path: js/labs/chaos.js
     - Artifact Type: javascript
-    - Version: 2.21.1
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the prediction-horizon
+      card carries math rows.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Math page's potential energy
       reads in one short line.
@@ -22,10 +25,6 @@
       for a duplication sweep: the quick action Restart from these angles,
       which only repeated Reset (R), is removed; the starting-angle dials
       already restart the run as they change.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for recordings shot like a film: interest() names the
-      pendulum tips, where the copies part and the copies on the phase map for
-      the director.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -797,7 +796,8 @@ export const pendulum = {
         fixes: this.p.g > 12 ? [{ label: `Gravity ${fmtQ(pendulum, 'acc', 9.81, { digits: 2 })}`, run() { setParam(pendulum, 'g', 9.81); rebuild(pendulum); } }] : [] });
     }
     if (this.N >= 2 && Number.isFinite(this.lyap) && this.lyap > 0.2) {
-      out.push({ id: 'p-horizon', level: 'info', title: 'Predictability horizon', body: `λ ≈ <b>${this.lyap.toFixed(2)} s⁻¹</b>, so each tenfold cut in the starting error buys only ln 10 / λ ≈ <b>${(Math.LN10 / this.lyap).toFixed(1)} s</b> more agreement between copies.` });
+      out.push({ id: 'p-horizon', level: 'info', title: 'Predictability horizon', body: `Each tenfold cut in the starting error buys only <b>${(Math.LN10 / this.lyap).toFixed(1)} s</b> more agreement between copies.`,
+        math: [['λ', `≈ ${this.lyap.toFixed(2)} s⁻¹`, 'the growth rate of the gap'], ['ln 10 / λ', `≈ ${(Math.LN10 / this.lyap).toFixed(1)} s`, 'bought by a start ten times finer']] });
     }
     if (this.N >= 2 && this.t > 15 && !Number.isFinite(this.divergeAt) && (!Number.isFinite(this.lyap) || this.lyap < 0.2)) {
       out.push({ id: 'p-regular', level: 'info', title: 'Regular motion', body: 'After 15 s the copies are still together and the separation is growing slowly, not exponentially. This start sits on a quasi-periodic island rather than in the chaotic sea.' });

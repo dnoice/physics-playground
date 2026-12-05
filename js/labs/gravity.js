@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Gravity Lab (digiSpace Edition - v2.22)
+    - Title: Gravity Lab (digiSpace Edition - v2.27)
     - File Name: gravity.js
     - Relative Path: js/labs/gravity.js
     - Artifact Type: javascript
-    - Version: 2.22.0
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the virial card carries
+      math rows.
     - 2.22.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for a better-looking well where the bodies meet the mesh:
       Dents under Display (on by default, and in the Gravity well scene)
@@ -30,14 +33,6 @@
       (marching squares) and stroked at screen resolution, quiet beside the
       trails and brighter each tenfold step, in place of bands baked into a
       coarse image that came out blurred and beaded.
-    - 2.21.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for a gravity well simulation scene: a ninth scene,
-      Gravity well, of a star with five worlds and a comet inside the frame
-      of his gravity well banner; Well and Well depth under Display draw the
-      potential as the banner's sheet in 3D (well.js), with the potential
-      field as its flat-view twin; every scene now sets both; the Math page
-      gains the well's surface and seat, the Guide a line on the well, and
-      Experiments Climb out of the well.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -1595,7 +1590,8 @@ export const gravity = {
       if (this.Eint > 0) out.push({ id: 'g-unbound', level: 'info', title: 'System is unbound', body: `Energy in the centre-of-mass frame is positive (${fmtSI(this.Eint)}), so gravity cannot hold everything together: some bodies are on escape paths.` });
       else if (this.PE) {
         const vr = 2 * this.Kint / Math.abs(this.PE);
-        if (this.presetId === 'disk' || n > 40) out.push({ id: 'g-virial', level: 'info', title: 'Virial balance', body: `2K/|U| = <b>${vr.toFixed(2)}</b> at this instant. A settled self-gravitating system averages 1; held below 1 it is still collapsing, above 1 it is puffing up.` });
+        if (this.presetId === 'disk' || n > 40) out.push({ id: 'g-virial', level: 'info', title: 'Virial balance', body: 'A settled self-gravitating system averages 1 on this ratio of motion to binding; held below 1 it is still collapsing, above 1 it is puffing up.',
+          math: [['2K/|U|', vr.toFixed(2), 'at this instant'], ['', '1', 'a settled system, on average']] });
       }
     }
     if (this.sky) {

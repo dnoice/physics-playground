@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Fields Narrator (digiSpace Edition - v2.19)
+    - Title: Fields Narrator (digiSpace Edition - v2.27)
     - File Name: fields.js
     - Relative Path: js/labs/story/fields.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the gyroradius, the
+      drift speed and the other formulas leave the prose for math rows.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for one way to select: Show me selects a particle through
       the lab's select().
@@ -90,20 +93,23 @@ export const fieldsStory = {
           const dx = L.x[i] - vx * back - r.x0, dy = L.y[i] - vy * back - r.y0, vd = Math.hypot(dx, dy) / T;
           S.periods.push(r.speed);
           N.add({ kind: 'gyration', group: 'gyrations', show: choose(L, r.pid), title: `Particle ${r.pid} went once round in ${secs(T)}`,
-            body: `Its velocity turned through a full circle in <b>${secs(T)}</b>. The magnetic force, qv × B, always pushes at right angles to the motion, so it bends the path into a circle without changing the speed, and the time round is 2πm/|q|B = <b>${secs(th)}</b> for q/m = ${q.toFixed(2)} in ${Math.abs(Bc).toFixed(2)} T: ${pc(Math.abs(T / th - 1))} apart. Its circle's radius, v/ω, is ${fmtQ(L, 'len', r.speed / w, { prefix: true })}.` });
+            body: `Its velocity turned through a full circle in <b>${secs(T)}</b>. The magnetic force always pushes at right angles to the motion, so it bends the path into a circle without changing the speed, and the time round depends only on the charge, the mass and the field: theory and the measured turn are ${pc(Math.abs(T / th - 1))} apart.`,
+            math: [['F = qv × B', null, 'the magnetic force'], ['T = 2πm/|q|B', secs(th), `for q/m = ${q.toFixed(2)} in ${Math.abs(Bc).toFixed(2)} T`], ['', secs(T), 'measured'], ['r = v/ω', fmtQ(L, 'len', r.speed / w, { prefix: true }), 'the circle\'s radius']] });
           // The drift across a turn: the circle's centre moving, set beside E/B or the grad-B formula.
           if (!S.drifted && vd > 0.5) {
             if (E0 !== 0 && L.p.gradB === 0) {
               const th2 = Math.abs(E0 / B0);
               S.drifted = true;
               N.add({ kind: 'drift', key: 'drift|exb', tone: 'key', show: choose(L, r.pid), title: 'Crossed fields: the circles drift sideways',
-                body: `Over that turn the circle's centre moved <b>${spd(L, vd)}</b> ${dx > 0 ? 'to the right' : 'to the left'}, along E × B. On the half of each circle where it moves with the electric push it speeds up and its curve widens; against it, it slows and tightens, so the circles walk sideways at E/B = <b>${spd(L, th2)}</b> (${pc(Math.abs(vd / th2 - 1))} apart). Charge, mass and speed all drop out: every particle drifts the same way at the same speed.` });
+                body: `Over that turn the circle's centre moved <b>${spd(L, vd)}</b> ${dx > 0 ? 'to the right' : 'to the left'}, along E × B. On the half of each circle where it moves with the electric push it speeds up and its curve widens; against it, it slows and tightens, so the circles walk sideways, ${pc(Math.abs(vd / th2 - 1))} from the speed theory gives. Charge, mass and speed all drop out: every particle drifts the same way at the same speed.`,
+                math: [['E/B', spd(L, th2), 'the drift, along E × B'], ['', spd(L, vd), 'measured over that turn']] });
             } else if (E0 === 0 && L.p.gradB > 0) {
               const g = L.p.gradB * B0 / (L.h / 2), v2 = r.speed * r.speed, th2 = v2 / (2 * Math.abs(q * Bc)) * Math.abs(g / Bc), off = Math.abs(vd / th2 - 1);
               const span = Math.abs(g) * r.speed / w / Math.abs(Bc);
               S.drifted = true;
               N.add({ kind: 'drift', key: 'drift|gradb', tone: 'key', show: choose(L, r.pid), title: 'A stronger field below: the circles drift',
-                body: `Over that turn the circle's centre moved <b>${spd(L, vd)}</b> ${dx > 0 ? 'to the right' : 'to the left'}. B grows down the screen, so each circle is tighter on its lower side than its upper, and the loop does not close: the gradient drift, v = (v⊥²/2ω)(∇B/B) = <b>${spd(L, th2)}</b> here, ${off < 0.15 ? `within ${pc(off)}` : `${pc(off)} apart, because that formula assumes the field barely changes across one circle, and here it changes by ±${pc(span)}`}. Its direction depends on the sign of the charge, so positive and negative particles drift apart: that separation is how currents arise in the Earth's radiation belts.` });
+                body: `Over that turn the circle's centre moved <b>${spd(L, vd)}</b> ${dx > 0 ? 'to the right' : 'to the left'}. B grows down the screen, so each circle is tighter on its lower side than its upper, and the loop does not close: the gradient drift, which theory gives ${off < 0.15 ? `within ${pc(off)}` : `${pc(off)} apart, because its formula assumes the field barely changes across one circle, and here it changes by ±${pc(span)}`}. Its direction depends on the sign of the charge, so positive and negative particles drift apart: that separation is how currents arise in the Earth's radiation belts.`,
+                math: [['v = (v⊥²/2ω)(∇B/B)', spd(L, th2), 'the gradient drift'], ['', spd(L, vd), 'measured over that turn']] });
             }
           }
         }
@@ -117,7 +123,8 @@ export const fieldsStory = {
           r.trapped = true;
           let best = null, bd = Infinity; for (const c of L.charges) { const dd = Math.hypot(c.x - L.x[i], c.y - L.y[i]); if (c.q * q < 0 && dd < bd) { bd = dd; best = c; } }
           N.add({ kind: 'trapped', group: 'trapped particles', show: choose(L, r.pid), title: `Particle ${r.pid} is trapped`,
-            body: `Its energy per kilogram, ½v² + (q/m)V = <b>${fmtSI(en.et)}</b>, is below zero, the level it would need to get far away from every charge, so it cannot leave${best ? ` the ${best.q > 0 ? '+' : '−'}${Math.abs(best.q)} charge` : ''}: an inverse-square attraction holds it on an orbit, the electrical twin of a planet's.` });
+            body: `Its energy per kilogram is below zero, the level it would need to get far away from every charge, so it cannot leave${best ? ` the ${best.q > 0 ? '+' : '−'}${Math.abs(best.q)} charge` : ''}: an inverse-square attraction holds it on an orbit, the electrical twin of a planet's.`,
+            math: [['½v² + (q/m)V', fmtSI(en.et), 'its energy per kilogram; it is free at 0 or above']] });
         }
       }
       r.lx = L.x[i]; r.ly = L.y[i];
@@ -129,7 +136,8 @@ export const fieldsStory = {
       if (hi > 1.4 * lo) {
         S.same = true;
         N.add({ kind: 'gyration', key: 'isochronous', tone: 'key', title: 'Fast or slow, the same time round',
-          body: `Particles from ${spd(L, lo)} to ${spd(L, hi)} each took the same time to go round: a faster one runs a wider circle (radius v/ω) at the same angular rate, ω = |q|B/m. That independence is what lets a cyclotron accelerate particles with a fixed-frequency voltage: they stay in step however fast they get.` });
+          body: `Particles from ${spd(L, lo)} to ${spd(L, hi)} each took the same time to go round: a faster one runs a wider circle at the same angular rate. That independence is what lets a cyclotron accelerate particles with a fixed-frequency voltage: they stay in step however fast they get.`,
+          math: [['ω = |q|B/m', null, 'the angular rate, with no speed in it'], ['r = v/ω', null, 'the radius, wider for a faster particle']] });
       }
     }
 
@@ -160,7 +168,8 @@ export const fieldsStory = {
       const run = S.hits.reduce((s, x) => s + x, 0) / S.hits.length - x0, gap = (ybot - ytop) / 2, a = L.p.qm * L.probeVal.E, v0 = L.p.v0, land = v0 * Math.sqrt(2 * gap / a);
       S.bent = true;
       N.add({ kind: 'deflect', key: 'deflect', title: 'The beam falls into the plate',
-        body: `The ${L.p.sign > 0 ? 'positive' : 'negative'} particles, fired along the middle at ${spd(L, v0)}, are pulled sideways by the field between the plates and strike the ${L.p.sign > 0 ? 'negative' : 'positive'} row about <b>${fmtQ(L, 'len', Math.max(0, run), { prefix: true })}</b> past its start. A ball thrown sideways falls to the floor the same way: in a uniform field of the strength at the centre, crossing the half-gap of ${fmtQ(L, 'len', gap, { prefix: true })} takes √(2d/a), in which time it runs v₀√(2d/a) = <b>${fmtQ(L, 'len', land, { prefix: true })}</b>. ${run < land ? 'They land sooner, as the field of the rows already bends them before the plates begin.' : 'They land later, as the field of rows of charges is weaker than a solid plate\'s.'} A faster beam, or a weaker field, would carry them through.` });
+        body: `The ${L.p.sign > 0 ? 'positive' : 'negative'} particles, fired along the middle at ${spd(L, v0)}, are pulled sideways by the field between the plates and strike the ${L.p.sign > 0 ? 'negative' : 'positive'} row about <b>${fmtQ(L, 'len', Math.max(0, run), { prefix: true })}</b> past its start. A ball thrown sideways falls to the floor the same way: in a uniform field of the strength at the centre, crossing the half-gap of ${fmtQ(L, 'len', gap, { prefix: true })} takes long enough to run <b>${fmtQ(L, 'len', land, { prefix: true })}</b>. ${run < land ? 'They land sooner, as the field of the rows already bends them before the plates begin.' : 'They land later, as the field of rows of charges is weaker than a solid plate\'s.'} A faster beam, or a weaker field, would carry them through.`,
+        math: [['t = √(2d/a)', null, 'the time to fall the half-gap d'], ['v₀√(2d/a)', fmtQ(L, 'len', land, { prefix: true }), 'the run in that time, in a uniform field'], ['', fmtQ(L, 'len', Math.max(0, run), { prefix: true }), 'where they strike']] });
     }
     // 5b. Should the beam get through, the bend it leaves with.
     if (L.presetId === 'plates' && L.p.beam && !S.bent && L.probeVal && L.charges.length) {
@@ -173,7 +182,8 @@ export const fieldsStory = {
         const deg = a => `${(Math.abs(a) * 180 / Math.PI).toFixed(1)}°`;
         S.bent = true;
         N.add({ kind: 'deflect', key: 'deflect', show: choose(L, L.pid[i]), title: `The beam bends ${deg(ang)} between the plates`,
-          body: `Each particle enters the plates at ${spd(L, v0)} and feels a steady sideways push from the field between them, so its path bends into a parabola, as a ball thrown sideways falls. ${fmtQ(L, 'len', run, { prefix: true })} in, it is heading <b>${deg(ang)}</b> off its first line, toward the plate of opposite sign. A uniform field of the strength at the centre, acting over that run, gives atan((q/m)EL/v²) = <b>${deg(th)}</b>; the rows of charges make a field that ${Math.abs(ang) < th * 0.9 ? 'is weaker near their ends' : 'is close to uniform'}${Math.abs(ang) > th * 1.1 ? ', and stronger close to each row of charges, where the beam now runs' : ''}.` });
+          body: `Each particle enters the plates at ${spd(L, v0)} and feels a steady sideways push from the field between them, so its path bends into a parabola, as a ball thrown sideways falls. ${fmtQ(L, 'len', run, { prefix: true })} in, it is heading <b>${deg(ang)}</b> off its first line, toward the plate of opposite sign. A uniform field of the strength at the centre, acting over that run, gives <b>${deg(th)}</b>; the rows of charges make a field that ${Math.abs(ang) < th * 0.9 ? 'is weaker near their ends' : 'is close to uniform'}${Math.abs(ang) > th * 1.1 ? ', and stronger close to each row of charges, where the beam now runs' : ''}.`,
+          math: [['θ = atan((q/m)EL/v²)', deg(th), 'a uniform field over that run'], ['', deg(ang), 'measured']] });
       }
     }
   },

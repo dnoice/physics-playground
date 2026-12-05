@@ -1,10 +1,10 @@
 <!--
 ✒ Metadata
-    - Title: Physics Playground Readme (digiSpace Edition - v2.26)
+    - Title: Physics Playground Readme (digiSpace Edition - v2.27)
     - File Name: README.md
     - Relative Path: README.md
     - Artifact Type: docs
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,9 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's calls: the release badge at 2.27.0; the math block under
+      Insights and in The story of a run.
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's calls: the release badge at 2.26.0; Wrapped edges under
       Collisions, in the labs table, the checks and the datasets; the
@@ -204,8 +207,8 @@ controls](docs/media/hero-workspace.webp)
       alt="Pages workflow status">
   </a>
   <a href="CHANGELOG.md">
-    <img src="https://img.shields.io/badge/release-v2.26.0-0e7490?style=flat-square&labelColor=0c1118"
-      alt="Release 2.26.0">
+    <img src="https://img.shields.io/badge/release-v2.27.0-0e7490?style=flat-square&labelColor=0c1118"
+      alt="Release 2.27.0">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df"
@@ -960,8 +963,8 @@ full-height Inspector beside them.
     itself, such as delete, remove or free a pin.
   - **Insights**: two views, side by side in the header. **Story** is the
     lab's narrator: the moments it has noticed, newest first and stamped with
-    simulated time, each saying what happened and why, with the numbers, and
-    a **Show me** that follows, selects or frames what it is about (see The
+    simulated time, each saying what happened and why, with its formulas and
+    numbers set apart in a block under the text, and a **Show me** that follows, selects or frames what it is about (see The
     story of a run below). **Now** is what the run is doing and why a setting
     misbehaves, each with its fix, beside the frame-timing strip. A tab
     carries a mark only when there is something to see: a dot in amber or
@@ -1027,7 +1030,10 @@ full-height Inspector beside them.
 Each lab has a narrator. Four times a second it looks at the run, compares it
 with its last look and, when something happens, adds a moment to the Story:
 what happened, why, and the numbers that show it, set beside the law it
-follows. The story begins again when a scene loads or restarts, waits while
+follows. The text says what happened; the formulas stand under it in a block
+of their own, one to a row, with the expression, its value and a few words on
+what it is, so a prediction and its measurement can be read at a glance. The
+Now view's cards set their formulas out the same way. The story begins again when a scene loads or restarts, waits while
 the run is paused, is kept for each lab when you switch, and drops whatever a
 rewind undid. A repeat folds into a recent entry of its kind ("3 more close
 passes"), the newest sixty entries are kept, and an important moment, such as
@@ -1418,7 +1424,7 @@ Physics Playground is licensed under the Apache License 2.0: see
 [pages-workflow]: https://github.com/dnoice/physics-playground/actions/workflows/pages.yml
 [badge-demo]: https://img.shields.io/badge/live_demo-open_the_lab-b45309?style=flat-square&labelColor=0c1118&logo=githubpages&logoColor=f2a541
 [badge-pages]: https://img.shields.io/github/actions/workflow/status/dnoice/physics-playground/pages.yml?branch=main&style=flat-square&label=pages&color=15803d&labelColor=0c1118&logo=githubactions&logoColor=6fcf97
-[badge-release]: https://img.shields.io/badge/release-v2.26.0-0e7490?style=flat-square&labelColor=0c1118
+[badge-release]: https://img.shields.io/badge/release-v2.27.0-0e7490?style=flat-square&labelColor=0c1118
 [badge-license]: https://img.shields.io/badge/license-Apache_2.0-0e7490?style=flat-square&labelColor=0c1118&logo=apache&logoColor=5fd0df
 [badge-esm]: https://img.shields.io/badge/ES_modules-no_build_step-232c39?style=flat-square&labelColor=0c1118&logo=javascript&logoColor=f2a541
 [badge-three]: https://img.shields.io/badge/three.js-0.187.0-232c39?style=flat-square&labelColor=0c1118&logo=threedotjs&logoColor=5fd0df

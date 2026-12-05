@@ -1,10 +1,10 @@
 /*
 ✒ Metadata
-    - Title: Collisions Lab (digiSpace Edition - v2.26)
+    - Title: Collisions Lab (digiSpace Edition - v2.27)
     - File Name: collisions.js
     - Relative Path: js/labs/collisions.js
     - Artifact Type: javascript
-    - Version: 2.26.0
+    - Version: 2.27.0
     - Date: 12/04/2026
     - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
@@ -12,6 +12,12 @@
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the cooling and gas-law
+      cards carry math rows. On his call that the table looked off-centre
+      from the side: rig3 names the trunnions as the line the right and left
+      views look level down (xLine), and the camera may come down to level
+      (pitchMin 0).
     - 2.26.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for balls that leave one edge and come back in at the
       other: Table edges (Bounce, Wrap sides, Wrap all), folding at a
@@ -24,10 +30,6 @@
       Gravity through gravityFor, the inverse of tiltFor, the curve the table
       follows. On Dennis's report of a path off the table: a smaller box sets
       its balls back inside and keeps only the tracer's path that lies inside.
-    - 2.24.0 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's report of a stutter at every bounce: a ball that flies into a
-      wall, the divider or another ball between steps is wound back to the
-      moment of contact, bounced there and stepped on, so it keeps its path.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -146,7 +148,9 @@ export const gravityFor = a => clamp(Math.round(-420 * Math.log(1 - clamp(a, 0, 
 export const collisions = {
   id: 'collisions', name: 'Collisions', title: 'Elastic and inelastic collisions',
   zoomRange: [0.5, 16],
-  rig3: { plane: 'floor', yaw: 0.42, pitch: 0.64, fit: 1.26, height: 2.7, target: [0, -0.7, 0.3] },
+  // The table turns on its trunnions, the line along x through the plane's origin: the right and left views look
+  // level down it, so the lever's hub sits on its bearing and the far leg hides behind the near one.
+  rig3: { plane: 'floor', yaw: 0.42, pitch: 0.64, fit: 1.26, height: 2.7, target: [0, -0.7, 0.3], xLine: [0, 0], pitchMin: 0 },
   eq: 'J = −(1 + e) μ v<sub>n</sub>',
   eqTex: 'J = -(1 + e)\\,\\mu\\, v_n',
   aria: 'Collision simulation: discs bouncing in a box',
@@ -981,7 +985,8 @@ export const collisions = {
     }
     if (this.p.e < 1 && this.p.gravity === 0 && this.KE0 > 0) {
       const ratio = s.etot / this.KE0;
-      out.push({ id: 'c-cool', level: 'info', title: 'The gas is cooling', body: `With e = ${this.p.e.toFixed(2)}, a head-on impact keeps only e² = ${(this.p.e ** 2).toFixed(2)} of its energy along the normal. Kinetic energy is now <b>${pct(ratio)}</b> of where it started.${this.p.e < 0.6 ? ' Slow balls clump together: inelastic collapse.' : ''}` });
+      out.push({ id: 'c-cool', level: 'info', title: 'The gas is cooling', body: `A head-on impact keeps only part of its energy along the normal. Kinetic energy is now <b>${pct(ratio)}</b> of where it started.${this.p.e < 0.6 ? ' Slow balls clump together: inelastic collapse.' : ''}`,
+        math: [['e', this.p.e.toFixed(2), 'restitution'], ['e²', (this.p.e ** 2).toFixed(2), 'of the energy along the normal, kept at each impact']] });
     }
     const F = this.fence();
     if (F && this.p.gap < 2 * s.rmin) out.push({ id: 'c-sealed', level: 'info', title: 'The divider is sealed', body: `The opening, ${fmtQ(this, 'len', this.p.gap)}, is narrower than the smallest ball (${fmtQ(this, 'len', 2 * s.rmin)} across), so the two sides cannot trade balls or energy.`,
@@ -992,7 +997,8 @@ export const collisions = {
       else if (Number.isFinite(ratio) && Math.abs(Math.log(ratio)) > 0.1) out.push({ id: 'c-heat', level: 'info', title: 'Heat is flowing through the gap', body: `kT is <b>${fmtSI(sd.kTL)}</b> on the left and <b>${fmtSI(sd.kTR)}</b> on the right. Balls crossing the opening carry energy both ways, but more from the hot side, so the two converge; a wider opening shares it faster.` });
     }
     if (this.p.gravity === 0 && this.p.divider === 'none' && Number.isFinite(this.Z) && this.n > 30) {
-      out.push({ id: 'c-z', level: 'info', title: 'Ideal-gas check', body: `PA / NkT = <b>${this.Z.toFixed(2)}</b>${this.p.edges === 'all' ? ', read from the collisions, with no walls left to push on' : ''}. An ideal gas gives 1; hard discs covering ${pct(s.phi)} of the box add excluded-area pressure: Henderson's hard-disc equation gives (1 + φ²/8) / (1 − φ)² = ${henderson(s.phi).toFixed(2)}.` });
+      out.push({ id: 'c-z', level: 'info', title: 'Ideal-gas check', body: `The pressure${this.p.edges === 'all' ? ', read from the collisions with no walls left to push on,' : ''} stands above an ideal gas's: hard discs covering ${pct(s.phi)} of the box add excluded-area pressure, which Henderson's hard-disc equation counts.`,
+        math: [['PA/NkT', this.Z.toFixed(2), this.p.edges === 'all' ? 'measured from the collisions' : 'measured at the walls'], ['(1 + φ²/8)/(1 − φ)²', henderson(s.phi).toFixed(2), `Henderson, at packing φ = ${pct(s.phi)}`], ['', '1', 'an ideal gas of points']] });
     }
     if (this.p.mu > 0 && s.kr > 0 && s.etot > 0) out.push({ id: 'c-spin', level: 'info', title: 'Friction is spinning the balls', body: `<b>${pct(s.kr / s.etot)}</b> of the kinetic energy is now rotation. Friction trades sliding for spin at every contact, and it also dissipates energy while surfaces slide, so even with e = 1 the total slowly falls.` });
     // Wrapped top and bottom: nothing stops a fall, so only drag sets the speed the balls end at.

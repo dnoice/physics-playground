@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Fields Lab (digiSpace Edition - v2.21)
+    - Title: Fields Lab (digiSpace Edition - v2.27)
     - File Name: fields.js
     - Relative Path: js/labs/fields.js
     - Artifact Type: javascript
-    - Version: 2.21.1
-    - Date: 12/03/2026
-    - Update: Thursday, December 3, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the E×B drift card
+      carries math rows.
     - 2.21.1 (12/03/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for shorter tooltips: the Random dice's tip, the
       Random switch's full name and the note on new charges are shorter.
@@ -21,10 +24,6 @@
       Select (Q) charts one without the Move tool. On Dennis's call to
       untangle look-alikes: the Move tool takes G, since V is Next view in the
       keys list, and the Inspect hint names it.
-    - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
-      Dennis's call for recordings shot like a film: interest() names the
-      tracked particle, framed round its circle in a magnetic field, the swarm
-      and the charges for the director.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -882,7 +881,7 @@ export const fields = {
     const wdt = Math.abs(this.p.qm * this.p.B) * (1 + this.p.gradB) * this.dt();
     if (wdt > 0.25) out.push({ id: 'f-gyro', level: 'warn', title: 'Gyration is under-resolved', body: `Each time step turns a particle by <b>${(wdt * 180 / Math.PI).toFixed(0)}°</b>. The Boris pusher stays stable but the orbit shape gets coarse.` });
     if (this.n >= FIELD_P_CAP) out.push({ id: 'f-cap', level: 'info', title: 'Particle limit reached', body: `At most ${FIELD_P_CAP} test particles fly at once. Clear some, or turn the beam off.`, fixes: [{ label: 'Clear particles', run() { fields.clearParticles(); } }] });
-    if (this.p.B !== 0 && this.p.E0 !== 0) out.push({ id: 'f-exb', level: 'info', title: 'Crossed fields', body: `Every particle, positive or negative, slow or fast, drifts sideways at <b>E/B = ${fmtQ(this, 'speed', s.vd)}</b>. The drift does not depend on charge or mass.` });
+    if (this.p.B !== 0 && this.p.E0 !== 0) out.push({ id: 'f-exb', level: 'info', title: 'Crossed fields', body: `Every particle, positive or negative, slow or fast, drifts sideways at <b>${fmtQ(this, 'speed', s.vd)}</b>. The drift does not depend on charge or mass.`, math: [['E/B', fmtQ(this, 'speed', s.vd), 'the drift, along E × B']] });
     return out;
   },
   sane() {

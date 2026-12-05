@@ -1,17 +1,22 @@
 /*
 ✒ Metadata
-    - Title: Stage Camera for the 3D Mode (digiSpace Edition - v2.18)
+    - Title: Stage Camera for the 3D Mode (digiSpace Edition - v2.27)
     - File Name: stage3d.js
     - Relative Path: js/labs/stage3d.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
+      Dennis's call that the Collisions table looked off-centre from the
+      side: a lab can name a line along x (rig3.xLine) that the right and
+      left views look level down, pivoting on the plane's near edge with
+      the camera kept in place, so a zoom closes in on that end.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for recordings shot like a film: aim3() turns a world
       point into an orbit target for the director, with the scene units per
@@ -38,9 +43,13 @@
     - The orbit pivot stays on the apparatus: zooming in follows the cursor,
       zooming out retraces home, and a resize keeps the user's angle.
     - Dragging the empty space around the apparatus orbits.
+    - Axis views from the right and left look level down a line the lab
+      names, so parts on it line up.
 
 ✒ Usage Instructions:
     rig3: { plane: 'floor' | 'wall', yaw, pitch, fit, height }
+    rig3.xLine: [y, z] optionally names a line along x, as its offset from
+    the plane's origin, that the right and left views look level down.
     tilt3() optionally returns the plane's angle from horizontal in radians.
 
 ✒ Other Important Information:
@@ -178,13 +187,25 @@ export const stage3d = {
     Object.assign(c, { yawT: c.yaw + wrapAngle(H.yaw - c.yaw), pitchT: H.pitch, distT: H.dist, txT: H.tx, tyT: H.ty, tzT: H.tz });
     if (instant) Object.assign(c, { yaw: c.yawT, pitch: c.pitchT, dist: c.distT, tx: c.txT, ty: c.tyT, tz: c.tzT });
   },
-  /* Look along an axis. 'z' looks straight down the plane's normal, which is the 2D layout seen in depth. */
+  /* Look along an axis. 'z' looks straight down the plane's normal, which is the 2D layout seen in depth. A lab with
+     rig3.xLine is seen from the right and left level and straight down that line, so parts on it line up. The target
+     moves onto the line at the plane's near edge, and the camera stands as far from that edge as it stood from the
+     edge nearest the old target: the view keeps its size, and a zoom, which finds no plane to aim at edge-on, closes
+     in on the end it looks at instead of on the middle of the apparatus. Otherwise those views look from a little
+     above, at the target the camera has. */
   snap3(id) {
     const c = this.c3(), P = this.plane3(), S = { x: Math.PI / 2, '-x': -Math.PI / 2, y: Math.PI, '-y': 0 };
     if (id === 'z') { c.yawT = Math.round(c.yaw / TAU) * TAU; c.pitchT = Math.min(1.553, Math.PI / 2 - P.a + (P.a > 0.01 ? 0.02 : 0)); return; }
     if (!(id in S)) return;
-    const yawMax = this.rig3.yawMax, yaw = yawMax != null ? clamp(S[id], -yawMax, yawMax) : S[id];
-    c.yawT = c.yaw + wrapAngle(yaw - c.yaw); c.pitchT = Math.max(0.08, this.pitchFloor(c));
+    const R = this.rig3, yaw = R.yawMax != null ? clamp(S[id], -R.yawMax, R.yawMax) : S[id], L = R.xLine;
+    c.yawT = c.yaw + wrapAngle(yaw - c.yaw);
+    if (L && (id === 'x' || id === '-x')) {
+      const gap = c.distT - Math.max(0, P.hw - Math.abs(c.txT - P.o[0]));
+      Object.assign(c, { txT: P.o[0] + (id === 'x' ? P.hw : -P.hw), tyT: P.o[1] + L[0], tzT: P.o[2] + L[1], distT: Math.max(this.dist0() * 0.14, gap) });
+      c.pitchT = Math.max(0, this.pitchFloor(c));
+      return;
+    }
+    c.pitchT = Math.max(0.08, this.pitchFloor(c));
   },
   /* For the director's camera: a world point on the plane as an orbit target in the scene, and how many scene units
      one world unit is there. */

@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Story Narrator (digiSpace Edition - v2.18)
+    - Title: Story Narrator (digiSpace Edition - v2.27)
     - File Name: story.js
     - Relative Path: js/shell/story.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: a moment's math field,
+      rows of expression, value and note, drawn as a block under the body by
+      mathHTML() and given to storyOf() as plain lines by mathText().
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       on Dennis's call to turn Insights from factoids into a narrator: the
       Story of a run, a timeline of the moments each lab's narrator finds,
@@ -69,8 +73,9 @@ function book(lab) {
 
 /* The narrator's handle, one object for every call: the time, whether the story just began (a lab rebuilds its watch
    then), add() for a moment and said() for one that should only ever be told once. A moment is { kind, title, body,
-   tone ('event', 'key' or 'warn'), group (a plural noun, so repeats fold into one entry), key (told once per story),
-   show ({ label, run, can }), fixes ([{ label, run }]), t (when it happened, if not now) }. */
+   math (its figures, set apart: see mathHTML), tone ('event', 'key' or 'warn'), group (a plural noun, so repeats fold
+   into one entry), key (told once per story), show ({ label, run, can }), fixes ([{ label, run }]), t (when it
+   happened, if not now) }. */
 let cur = null;
 export const narrator = {
   t: 0, fresh: false, lab: null,
@@ -80,7 +85,7 @@ export const narrator = {
 function addMoment(b, m) {
   if (m.key && b.keys.has(m.key)) return null;
   if (m.key) b.keys.add(m.key);
-  const now = { t: m.t != null ? m.t : narrator.t, title: m.title, body: m.body, tone: m.tone || 'event', show: m.show || null, fixes: m.fixes || null, key: m.key || null };
+  const now = { t: m.t != null ? m.t : narrator.t, title: m.title, body: m.body, math: m.math || null, tone: m.tone || 'event', show: m.show || null, fixes: m.fixes || null, key: m.key || null };
   let e = null, i = 0;
   // The newest entry of the same kind takes the repeat if it is among the newest few, or came within FOLD_SPAN of
   // simulated time: a burst of mergers in a crowded disk reads as one entry, not a page of them.
@@ -140,9 +145,21 @@ export function tickStory(lab) {
   refresh(lab);
 }
 function refresh(lab) { const b = book(lab); if (viewing()) b.unread = 0; render(lab, b); }
+/* A card's figures, set apart from its prose so they can be scanned: the Story's moments and the Now view's cards both
+   carry them as math, rows of [expression, value, note], each cell the lab's own HTML. The values stand in one column,
+   to be read down the card. A row with no expression gives another value for the row above; a row with no value is a
+   law or a relation on its own, across both columns; a falsy row is left out, so a lab can write one on a condition. */
+export function mathHTML(rows) {
+  return (rows || []).filter(Boolean).map(([x, v, n]) => `<div class="mm-row">${v == null || v === '' ? `<span class="mm-x mm-law">${x}</span>` : `<span class="mm-x">${x || ''}</span><span class="mm-v">${v}</span>`}<span class="mm-n">${n || ''}</span></div>`).join('');
+}
+/* The same rows as plain text, one string a row, for the automation surface. */
+const plain = document.createElement('div');
+export function mathText(rows) {
+  return (rows || []).filter(Boolean).map(r => { plain.innerHTML = r.filter(c => c != null && c !== '').join(' '); return plain.textContent; });
+}
 /* The story as plain data, for the automation surface. */
 export function storyOf(lab) {
-  return book(lab).list.map(e => ({ kind: e.kind, title: e.now.title, body: e.now.body, t: e.now.t, tone: e.now.tone, n: e.n, group: e.group, show: !!e.now.show, earlier: e.earlier.map(p => p.title) }));
+  return book(lab).list.map(e => ({ kind: e.kind, title: e.now.title, body: e.now.body, math: mathText(e.now.math), t: e.now.t, tone: e.now.tone, n: e.n, group: e.group, show: !!e.now.show, earlier: e.earlier.map(p => p.title) }));
 }
 export const storyUnread = lab => book(lab).unread;
 
@@ -174,9 +191,9 @@ const nodes = new Map();
 let shownLab = null, shownVer = -1, badgeK = -1, badgeN = -1;
 const stamp = (lab, t) => `t = ${t.toFixed(2)} s${lab.timeNote ? lab.timeNote(t) : ''}`;
 function makeNode() {
-  const ico = msEl('info', 'moment-ico'), time = el('p', { class: 'moment-time' }), h = el('h4', { class: 'moment-title' }), body = el('p', { class: 'moment-body' });
+  const ico = msEl('info', 'moment-ico'), time = el('p', { class: 'moment-time' }), h = el('h4', { class: 'moment-title' }), body = el('p', { class: 'moment-body' }), math = el('div', { class: 'moment-math' });
   const acts = el('div', { class: 'moment-acts' }), sum = el('summary', { 'data-fk': 'more' }), ul = el('ul'), more = el('details', { class: 'moment-more' }, sum, ul);
-  return { li: el('li', { class: 'moment' }, ico, el('div', { class: 'moment-main' }, el('div', { class: 'moment-head' }, h, time), body, acts, more)), ico, time, h, body, acts, sum, ul, more, rev: 0, show: null, fixes: [], showBtn: null, actsKey: null };
+  return { li: el('li', { class: 'moment' }, ico, el('div', { class: 'moment-main' }, el('div', { class: 'moment-head' }, h, time), body, math, acts, more)), ico, time, h, body, math, acts, sum, ul, more, rev: 0, show: null, fixes: [], showBtn: null, actsKey: null };
 }
 function applyFix(f) { f.run(); announce(`Applied: ${f.label}`); syncPanel(); }
 function fill(n, e, lab) {
@@ -187,6 +204,7 @@ function fill(n, e, lab) {
   n.time.textContent = stamp(lab, v.t);
   n.h.textContent = v.title;
   n.body.innerHTML = v.body;
+  n.math.innerHTML = mathHTML(v.math);
   // The buttons act on whatever the entry shows now and are rebuilt only when their labels change, under stable keys,
   // so a repeat folding in keeps keyboard focus where it was.
   const key = JSON.stringify([v.show && v.show.label, ...n.fixes.map(f => f.label)]);

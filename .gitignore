@@ -1,16 +1,19 @@
 # ✒ Metadata
-#     - Title: Git Ignore Rules (digiSpace Edition - v2.13)
+#     - Title: Git Ignore Rules (digiSpace Edition - v2.27)
 #     - File Name: .gitignore
 #     - Relative Path: .gitignore
 #     - Artifact Type: config
-#     - Version: 2.13.0
-#     - Date: 11/16/2026
-#     - Update: Monday, November 16, 2026
+#     - Version: 2.27.0
+#     - Date: 12/03/2026
+#     - Update: Thursday, December 3, 2026
 #     - Author: Dennis 'dendogg' Smaltz
 #     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
 #     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 #
 # ✒ Changelog:
+#     - 2.27.0 (12/03/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+#       Dennis's call: ignores tests/screenshots/, where screenshots of the
+#       page's parts are kept by release and lab.
 #     - 2.13.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Ignores
 #       .venv/, the Python environment CONTRIBUTING.md sets up for the browser
 #       tests.
@@ -26,7 +29,8 @@
 # ✒ Key Features:
 #     - Ignores node_modules and npm logs.
 #     - Ignores OS and editor files.
-#     - Ignores local test output (screenshots, traces).
+#     - Ignores local test output (screenshots, traces), and
+#       tests/screenshots/, kept as <release>/<lab>/<name>.png.
 #     - Ignores _site/, the Pages copy tools/site.mjs stages for deploys.
 #     - Ignores .venv/, the Python environment the contributing guide sets
 #       up for the browser tests.
@@ -44,6 +48,7 @@ desktop.ini
 .vscode/
 .idea/
 shots/
+tests/screenshots/
 test-results/
 __pycache__/
 .venv/

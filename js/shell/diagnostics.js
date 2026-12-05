@@ -1,17 +1,21 @@
 /*
 ✒ Metadata
-    - Title: Diagnostics (digiSpace Edition - v2.19)
+    - Title: Diagnostics (digiSpace Edition - v2.27)
     - File Name: diagnostics.js
     - Relative Path: js/shell/diagnostics.js
     - Artifact Type: javascript
-    - Version: 2.19.0
-    - Date: 11/17/2026
-    - Update: Tuesday, November 17, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: a Now card draws its
+      insight's math rows in the Story's block, under the body, and redraws
+      them only when they change.
     - 2.19.0 (11/17/2026) [dendogg + Anthropic - Claude Opus 5.5] — On
       Dennis's call for chips that do not look clickable: the stage's
       real-time chip is gone; the Now view's Real time figure and the slow-run
@@ -28,9 +32,6 @@
       pane's Now view, which counts them in the colour of the worst; the HUD's
       alert, or opening the pane while a warning stands, shows Now, and
       init() wires the Story's views.
-    - 2.7.0 (11/10/2026) [dendogg + Anthropic - Claude Opus 5.5] — The
-      warnings and critical notices also light the head-up display's caution
-      lights.
     Earlier entries: see CHANGELOG.md
 
 ✒ Description:
@@ -69,7 +70,7 @@ import { setSpeed } from './transport.js';
 import { showPane } from './deck.js';
 import { ICON } from '../core/icons.js';
 import { hudCautions } from './headsup.js';
-import { initStory, openInsights, showView } from './story.js';
+import { initStory, mathHTML, openInsights, showView } from './story.js';
 
 /* ---------- diagnostics ---------- */
 export const insightsEl = $('#insights'), insightCards = new Map();
@@ -163,8 +164,8 @@ export function renderInsights(list) {
     seen.add(ins.id);
     let card = insightCards.get(ins.id);
     if (!card) {
-      const h4 = el('h4'), p = el('p'), fixes = el('div', { class: 'insight-fixes' });
-      card = { el: el('article', { class: 'insight' }, h4, p, fixes), h4, p, fixes, key: '' };
+      const h4 = el('h4'), p = el('p'), math = el('div', { class: 'moment-math' }), fixes = el('div', { class: 'insight-fixes' });
+      card = { el: el('article', { class: 'insight' }, h4, p, math, fixes), h4, p, math, fixes, key: '', mathKey: '' };
       insightCards.set(ins.id, card);
     }
     card.ins = ins;
@@ -172,6 +173,9 @@ export function renderInsights(list) {
     const head = `<span class="ms" aria-hidden="true">${ICON[ins.level]}</span><span class="tag">${LEVEL_TAG[ins.level]}</span>${ins.title}`;
     if (card.h4.innerHTML !== head) card.h4.innerHTML = head;
     if (card.p.innerHTML !== ins.body) card.p.innerHTML = ins.body;
+    // The card's figures, set apart under its prose; rewritten only when they change, as the cards refresh often.
+    const mk = mathHTML(ins.math);
+    if (card.mathKey !== mk) { card.mathKey = mk; card.math.innerHTML = mk; }
     const fk = (ins.fixes || []).map(f => f.label).join('|');
     if (card.key !== fk) {
       card.key = fk; card.fixes.replaceChildren();

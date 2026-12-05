@@ -1,17 +1,20 @@
 /*
 ✒ Metadata
-    - Title: Cloth Narrator (digiSpace Edition - v2.18)
+    - Title: Cloth Narrator (digiSpace Edition - v2.27)
     - File Name: cloth.js
     - Relative Path: js/labs/story/cloth.js
     - Artifact Type: javascript
-    - Version: 2.18.0
-    - Date: 11/16/2026
-    - Update: Monday, November 16, 2026
+    - Version: 2.27.0
+    - Date: 12/04/2026
+    - Update: Friday, December 4, 2026
     - Author: Dennis 'dendogg' Smaltz
     - A.I. Acknowledgement: Anthropic - Claude Opus 5.5
     - Signature: ︻デ═─── ✦ ✦ ✦ | Aim Twice, Shoot Once!
 
 ✒ Changelog:
+    - 2.27.0 (12/04/2026) [dendogg + Anthropic - Claude Fable 5.2] — On
+      Dennis's call for math that is easier to scan: the lean's tan θ law and
+      its two angles leave the prose for math rows.
     - 2.18.0 (11/16/2026) [dendogg + Anthropic - Claude Opus 5.5] — Created
       on Dennis's call for Insights that narrate the run: the first tear and
       where it starts, a rip running, the cloth settling, its lean in the
@@ -114,7 +117,8 @@ export const clothStory = {
       if (S.cnt >= 16 && !N.said('lean')) {
         const m = S.sum / S.cnt, th = Math.atan2(0.62 * w, g);
         if (Math.abs(m - th) < 0.17) N.add({ kind: 'lean', key: 'lean', title: `The ${L.presetId === 'flag' ? 'flag' : 'cloth'} leans ${deg(Math.abs(m))} in the wind`,
-          body: `Averaged over the gusts, the cloth hangs <b>${deg(Math.abs(m))}</b> from vertical. The wind pushes every point on average with 0.62 × ${acc(L, Math.abs(w))} while gravity pulls with ${acc(L, g)}, and a sheet hanging from its pins settles along the sum of the two, at tan θ = 0.62·wind/g, which is <b>${deg(Math.abs(th))}</b>. A plumb line in a steadily accelerating car leans the same way.` });
+          body: `Averaged over the gusts, the cloth hangs <b>${deg(Math.abs(m))}</b> from vertical. The wind pushes every point on average with 0.62 × ${acc(L, Math.abs(w))} while gravity pulls with ${acc(L, g)}, and a sheet hanging from its pins settles along the sum of the two. A plumb line in a steadily accelerating car leans the same way.`,
+          math: [['tan θ = 0.62·wind / g', null, 'where the two pulls balance'], ['θ', deg(Math.abs(th)), 'predicted'], ['', deg(Math.abs(m)), 'measured, averaged over the gusts']] });
       }
       // The swing of its centre about the average, timed from upward crossings.
       if (!Number.isFinite(S.mean)) S.mean = sh.fx; else S.mean += (sh.fx - S.mean) * 0.05;
